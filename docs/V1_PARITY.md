@@ -1,7 +1,7 @@
 # Setly v1 parity contract
 
 ## Scope
-Independent Android workout logger matching the supplied FitNotes 25.1 APK's functional behavior. No AI in v1. Preserve fast, simple logging; use original Setly code and branding.
+Independent Android workout logger matching the supplied FitNotes 25.1 APK's UI and functional behavior. The requested reference target includes screen structure, layouts, navigation, dialogs, gestures, transitions, animations, settings, defaults and edge cases. No AI in v1. Implement with original Setly code and branding. The current Compose UI is a prototype and does not satisfy visual parity.
 
 Reference: FitNotes.apk, package com.github.jamesgay.fitnotes, version 25.1 (64).
 SHA-256: e5309a1ab6e08a5800e638a28e027459b9e1871d28b517d8add91d2a7c019a3c.
@@ -72,4 +72,4 @@ Never claim 100% parity from a feature-name checklist.
 ## Product decisions
 - Use local Git now. The user will set up GitHub later; no remote is configured.
 - FitNotes is the functional reference. Importing the user's personal history is not an established requirement. Reference backup/restore behavior remains in the parity investigation.
-- Visual default: retain a simple date-first logging flow with original Setly branding; exact pixel matching is not assumed.
+- Updated visual requirement: reproduce the reference UI and interactions before the later visual redesign. Compare screenshots under controlled device/theme/font conditions and measure transitions. Preserve original Setly identity; do not describe similarity or a later redesign as establishing legal clearance.
