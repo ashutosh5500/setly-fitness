@@ -17,7 +17,7 @@ SHA-256: e5309a1ab6e08a5800e638a28e027459b9e1871d28b517d8add91d2a7c019a3c.
 These are static JADX observations, not runtime validation. Class names establish candidates, not full behavior. Exact formulas, defaults, limits, import formats and edge cases remain unresolved.
 
 ## Feature inventory and acceptance work
-Initial implementation: Room-backed daily logging (add/edit/delete/complete), date navigation, custom exercises, all ten tracking types, notes, and an initial daily-maximum history chart. These are a first slice, not full parity; runtime verification is pending. All other areas remain unimplemented.
+Implemented portions: Room-backed daily logging, date selection, workout copying, custom exercises, ten tracking types, notes, category selection, inline tracking and expanded per-exercise graphs. Eleven unit tests and five device tests pass. These validate Setly behavior, not full reference parity. Routines, supersets, measurements, goals, timers, plate calculator, backup/restore/export, Drive and most settings remain unimplemented. Graphs and records remain partial; see IMPLEMENTATION_STATUS.md. No percentage-complete estimate or full-parity claim is established.
 
 | Area | Evidence observed | Required investigation and acceptance |
 | --- | --- | --- |

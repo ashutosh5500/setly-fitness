@@ -1,0 +1,193 @@
+package com.setly.fitness.feature.log
+
+import android.graphics.Paint
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.setly.fitness.domain.*
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.time.LocalDate
+import java.util.Locale
+import kotlin.math.hypot
+
+private enum class GraphPeriod(val label: String, val months: Long?) {
+    ALL("All", null), MONTH("One Month", 1), THREE_MONTHS("Three Months", 3),
+    SIX_MONTHS("Six Months", 6), YEAR("One Year", 12), CUSTOM("Custom Date", null)
+}
+
+@Composable
+internal fun HistoryChart(exercise: Exercise, history: List<WorkoutSet>) {
+    val available = remember(exercise.type) { GraphMetric.entries.filter { it.supports(exercise.type) } }
+    var metricName by rememberSaveable(exercise.id) { mutableStateOf(available.first().name) }
+    var periodName by rememberSaveable(exercise.id) { mutableStateOf(GraphPeriod.ALL.name) }
+    var groupingName by rememberSaveable(exercise.id) { mutableStateOf(GraphGrouping.WORKOUT.name) }
+    var startText by rememberSaveable(exercise.id) { mutableStateOf(LocalDate.now().minusMonths(1).toString()) }
+    var endText by rememberSaveable(exercise.id) { mutableStateOf(LocalDate.now().toString()) }
+    var repsText by rememberSaveable(exercise.id) { mutableStateOf("") }
+    var fromZero by rememberSaveable(exercise.id) { mutableStateOf(false) }
+    var showPoints by rememberSaveable(exercise.id) { mutableStateOf(true) }
+    var showTrend by rememberSaveable(exercise.id) { mutableStateOf(false) }
+    val metric = GraphMetric.valueOf(metricName)
+    val period = GraphPeriod.valueOf(periodName)
+    val grouping = GraphGrouping.valueOf(groupingName)
+    val start = if (period == GraphPeriod.CUSTOM) parseDate(startText) else period.months?.let { LocalDate.now().minusMonths(it) }
+    val end = if (period == GraphPeriod.CUSTOM) parseDate(endText) else null
+    val invalidDate = period == GraphPeriod.CUSTOM && (start == null || end == null || start.isAfter(end))
+    val repCurves = metric == GraphMetric.WEIGHT_FOR_REPS || metric == GraphMetric.PERSONAL_RECORDS
+    val repTokens = repsText.split(',').map { it.trim() }.filter { it.isNotEmpty() }
+    val invalidReps = repCurves && repTokens.any { it.toIntOrNull()?.let { n -> n <= 0 } != false }
+    val repCounts = if (repCurves) repTokens.mapNotNull { it.toIntOrNull() }.toSet() else emptySet()
+    val graph by produceState<ExerciseGraph?>(null, exercise, history, metric, start, end, grouping, repsText, invalidDate) {
+        value = null
+        value = if (invalidDate || invalidReps) ExerciseGraph(emptyList()) else withContext(Dispatchers.Default) {
+            exerciseGraph(exercise, history, metric, start, end, grouping, repCounts)
+        }
+    }
+
+    GraphChoice("Graph", metric.title, available.map { it.title }) { title ->
+        metricName = available.first { it.title == title }.name
+    }
+    GraphChoice("Date", period.label, GraphPeriod.entries.map { it.label }) { title ->
+        periodName = GraphPeriod.entries.first { it.label == title }.name
+    }
+    if (period == GraphPeriod.CUSTOM) {
+        OutlinedTextField(startText, { startText = it }, singleLine = true,
+            label = { Text("Start date (YYYY-MM-DD)") }, isError = invalidDate, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(endText, { endText = it }, singleLine = true,
+            label = { Text("End date (YYYY-MM-DD)") }, isError = invalidDate, modifier = Modifier.fillMaxWidth())
+        if (invalidDate) Text("Enter valid dates; start must not be after end.", color = MaterialTheme.colorScheme.error)
+    }
+    if (repCurves) {
+        OutlinedTextField(repsText, { repsText = it }, singleLine = true,
+            label = { Text("Rep counts (for example 5,8,10)") }, supportingText = { Text("Leave empty for all rep counts") },
+            isError = invalidReps, modifier = Modifier.fillMaxWidth())
+    } else {
+        GraphChoice("Group", grouping.title, GraphGrouping.entries.map { it.title }) { title ->
+            groupingName = GraphGrouping.entries.first { it.title == title }.name
+        }
+    }
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        FilterChip(fromZero, { fromZero = !fromZero }, label = { Text("Axis from 0") })
+        FilterChip(showPoints, { showPoints = !showPoints }, label = { Text("Points") })
+        FilterChip(showTrend, { showTrend = !showTrend }, label = { Text("Trend") })
+    }
+    val currentGraph = graph
+    when {
+        invalidDate || invalidReps -> Unit
+        currentGraph == null -> LinearProgressIndicator(Modifier.fillMaxWidth())
+        currentGraph.points.isEmpty() -> Text("No records found for the selected time period", Modifier.padding(vertical = 24.dp))
+        else -> {
+            Text(metric.unit, style = MaterialTheme.typography.labelMedium)
+            GraphPlot(currentGraph, metric, fromZero, showPoints, showTrend)
+            Text("Completed sets only", style = MaterialTheme.typography.labelSmall)
+        }
+    }
+}
+
+@Composable
+private fun GraphChoice(label: String, value: String, choices: List<String>, onSelect: (String) -> Unit) {
+    var expanded by remember { mutableStateOf(false) }
+    Box(Modifier.fillMaxWidth()) {
+        TextButton(onClick = { expanded = true }, modifier = Modifier.fillMaxWidth()) { Text("$label: $value  ▾") }
+        DropdownMenu(expanded, onDismissRequest = { expanded = false }) {
+            choices.forEach { choice ->
+                DropdownMenuItem(text = { Text(choice) }, onClick = { onSelect(choice); expanded = false })
+            }
+        }
+    }
+    HorizontalDivider()
+}
+
+@Composable
+private fun GraphPlot(graph: ExerciseGraph, metric: GraphMetric, fromZero: Boolean, showPoints: Boolean, showTrend: Boolean) {
+    val palette = listOf(MaterialTheme.colorScheme.primary, Color(0xFFEF6C00), Color(0xFF43A047),
+        Color(0xFFAB47BC), Color(0xFFEF5350), Color(0xFF26A69A), Color(0xFF8D6E63), Color(0xFF78909C))
+    val trends = remember(graph, showTrend) { if (showTrend) graph.series.map { trendLine(it.points) } else emptyList() }
+    val data = graph.points
+    val allValues = data.map { it.value } + trends.flatten().map { it.value }
+    val firstDay = data.minOf { it.date }.toEpochDay()
+    val lastDay = data.maxOf { it.date }.toEpochDay()
+    val days = (lastDay - firstDay).coerceAtLeast(1)
+    val lowest = if (fromZero) 0.0 else allValues.min()
+    val highest = allValues.max()
+    val bottom = if (highest == lowest && !fromZero) lowest - maxOf(1.0, kotlin.math.abs(lowest) * .1) else lowest
+    val top = if (highest == bottom) bottom + 1.0 else highest
+    var selection by rememberSaveable(graph) { mutableStateOf<String?>(null) }
+    val selected = graph.series.flatMap { series -> series.points.map { series.label to it } }
+        .find { (label, point) -> "$label|${point.date}" == selection }
+    val density = LocalDensity.current
+    val left = with(density) { 48.dp.toPx() }
+    val right = with(density) { 12.dp.toPx() }
+    val upper = with(density) { 12.dp.toPx() }
+    val lower = with(density) { 32.dp.toPx() }
+    val textColor = MaterialTheme.colorScheme.onSurface.toArgb()
+    val paint = remember(textColor, density) {
+        Paint(Paint.ANTI_ALIAS_FLAG).apply { color = textColor; textSize = with(density) { 10.sp.toPx() } }
+    }
+    val grid = MaterialTheme.colorScheme.onSurface.copy(alpha = .18f)
+    Canvas(Modifier.fillMaxWidth().height(260.dp).semantics {
+        contentDescription = metric.title + ", " + graph.series.joinToString { series ->
+            series.label + ": " + series.points.take(20).joinToString { "${it.date} ${formatValue(it.value)}" }
+        }
+    }.pointerInput(graph, bottom, top) {
+        detectTapGestures { tap ->
+            val width = (size.width - left - right).coerceAtLeast(1f)
+            val height = (size.height - upper - lower).coerceAtLeast(1f)
+            val nearest = graph.series.flatMap { series -> series.points.map { point ->
+                val x = left + (point.date.toEpochDay() - firstDay).toFloat() / days * width
+                val y = upper + (1 - (point.value - bottom) / (top - bottom)).toFloat() * height
+                Triple(series.label, point, hypot(tap.x - x, tap.y - y))
+            } }.minByOrNull { it.third }
+            selection = nearest?.let { "${it.first}|${it.second.date}" }
+        }
+    }) {
+        val width = (size.width - left - right).coerceAtLeast(1f)
+        val height = (size.height - upper - lower).coerceAtLeast(1f)
+        fun position(point: GraphPoint) = Offset(
+            left + (point.date.toEpochDay() - firstDay).toFloat() / days * width,
+            upper + (1 - (point.value - bottom) / (top - bottom)).toFloat() * height)
+        repeat(5) { index ->
+            val y = upper + height * index / 4
+            drawLine(grid, Offset(left, y), Offset(left + width, y))
+            drawContext.canvas.nativeCanvas.drawText(formatValue(top - (top - bottom) * index / 4), 0f, y + 4.dp.toPx(), paint)
+        }
+        graph.series.forEachIndexed { index, series ->
+            val color = palette[index % palette.size]
+            val offsets = series.points.map(::position)
+            offsets.zipWithNext().forEach { (a, b) -> drawLine(color, a, b, 2.dp.toPx()) }
+            if (showPoints || offsets.size == 1) offsets.forEach { drawCircle(color, 3.dp.toPx(), it) }
+            if (showTrend) trends[index].map(::position).zipWithNext().forEach { (a, b) ->
+                drawLine(color.copy(alpha = .65f), a, b, 1.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 8f)))
+            }
+        }
+        selected?.let { (_, point) -> drawCircle(palette.first(), 6.dp.toPx(), position(point), style = androidx.compose.ui.graphics.drawscope.Stroke(2.dp.toPx())) }
+        drawContext.canvas.nativeCanvas.drawText(LocalDate.ofEpochDay(firstDay).toString(), left, size.height - 4.dp.toPx(), paint)
+        val last = LocalDate.ofEpochDay(lastDay).toString()
+        if (lastDay != firstDay) drawContext.canvas.nativeCanvas.drawText(last, left + width - paint.measureText(last), size.height - 4.dp.toPx(), paint)
+    }
+    selected?.let { (label, point) ->
+        Text("${point.date} · $label · ${formatValue(point.value)} ${metric.unit}", modifier = Modifier.padding(vertical = 8.dp))
+    }
+    graph.series.forEachIndexed { index, series ->
+        Text("●  ${series.label}", color = palette[index % palette.size], style = MaterialTheme.typography.labelMedium)
+    }
+}
+
+private fun parseDate(text: String): LocalDate? = runCatching { LocalDate.parse(text.trim()) }.getOrNull()
+private fun formatValue(value: Double): String = String.format(Locale.getDefault(), "%.1f", value)

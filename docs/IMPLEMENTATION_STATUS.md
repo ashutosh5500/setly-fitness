@@ -22,11 +22,22 @@
 - This remains partial visual parity: full menus, drawer, reference calendar, catalogue, unit preferences, first-use dialogs and measured animation timing are pending.
 - Copy semantics and increment defaults are Setly's current implementation choices pending further reference verification.
 
+## Expanded exercise graphs
+- Added applicable maxima for weight, reps, distance, time, volume, speed and pace.
+- Added per-exercise totals for volume, weight, reps, distance, time, sets and workout counts.
+- Added max-weight-for-reps and record curves; record baselines use history before the selected date range.
+- Added all/one/three/six month/year/custom filters and workout/week/month/year grouping for ordinary metrics.
+- Added rep-count filtering, zero-axis option, points toggle, least-squares trend lines and tap-to-inspect points.
+- Graph calculations run off the main thread and handle empty/invalid ranges.
+- Volume = metric weight × reps is confirmed by APK method evidence ev_840599358a7b9b0065cc64b0b4474dd7ff78c53c402c8a8956431b5665fc1ecd.
+- Estimated 1RM remains pending: the inspected APK method delegates to another helper whose formula has not yet been traced.
+- Completion filtering, date boundaries, grouping, pace, record tie rules and trend behavior are current Setly choices until reference scenario comparisons verify them.
+
 ## Verification
 - Gradle sync succeeded.
 - Debug APK assembled.
-- Four unit tests passed (including starter test).
-- Four instrumented tests passed on emulator-5554 (including starter test).
+- Eleven unit tests passed (including starter test).
+- Five instrumented tests passed on emulator-5554 (including starter test).
 - Storage test covers idempotent seeding, date filtering, edits, completion and deleted-set exclusion from history.
 - Updated app deployed successfully and its daily screen was inspected on the phone emulator. Exact screenshot parity remains pending.
 - UI test covers category/exercise selection, inline save/update, history tab, navigation back to home, and date switching.
@@ -34,7 +45,7 @@
 
 ## Known gaps
 This is not full FitNotes parity. See V1_PARITY.md for the complete scope.
-Current chart supports only daily maxima with metric selection; chart ranges, comparisons, favourites and other aggregates are pending.
+Graphs remain partial: estimated 1RM, exercise comparisons, favourites, sharing, whole-workout analysis, exact reference filters/defaults/styles and gesture parity are pending.
 Current starter library is intentionally small, not the full reference catalogue.
 Current input units are kg, km and seconds; unit preferences and conversion are pending.
 Routines, timers, measurements, goals, records, plate calculation, backup/import/export and Google Drive are not yet implemented.
