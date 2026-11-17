@@ -17,7 +17,7 @@ SHA-256: e5309a1ab6e08a5800e638a28e027459b9e1871d28b517d8add91d2a7c019a3c.
 These are static JADX observations, not runtime validation. Class names establish candidates, not full behavior. Exact formulas, defaults, limits, import formats and edge cases remain unresolved.
 
 ## Feature inventory and acceptance work
-All rows are unimplemented and unverified in Setly.
+Initial implementation: Room-backed daily logging (add/edit/delete/complete), date navigation, custom exercises, all ten tracking types, notes, and an initial daily-maximum history chart. These are a first slice, not full parity; runtime verification is pending. All other areas remain unimplemented.
 
 | Area | Evidence observed | Required investigation and acceptance |
 | --- | --- | --- |
@@ -62,6 +62,12 @@ Each feature needs reference steps, expected outputs, evidence, Setly implementa
 Test calculation boundaries and unit conversions with fixtures; database relations, transactions and migrations with integration tests; core logging and restore flows with UI tests.
 Exercise process recreation, rotation, background timers, locale/decimal input, empty history, large history and failed imports.
 Never claim 100% parity from a feature-name checklist.
+
+## Google Drive and data portability (explicit v1 requirement)
+- Manual file export/import and Google Drive backup/restore must support changing devices.
+- Continuous device synchronization is in scope, including stable record IDs, deletion tombstones, conflict resolution and visible sync status.
+- Current local entities use UUIDs for new records, update timestamps and set tombstones. This is groundwork only; Drive authentication, backup, restore and synchronization are not implemented.
+- Before shipping: configure an Android OAuth client for Setly, use least-privilege Drive access, test interrupted uploads and restore, concurrent device edits, deletes, offline work and account changes. Do not silently overwrite conflicting edits.
 
 ## Product decisions
 - Use local Git now. The user will set up GitHub later; no remote is configured.
