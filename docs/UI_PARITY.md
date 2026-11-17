@@ -3,7 +3,7 @@
 ## Target and current status
 Reference: supplied FitNotes 25.1 (64), SHA-256 e5309a1ab6e08a5800e638a28e027459b9e1871d28b517d8add91d2a7c019a3c.
 Match screen layout, visual states, navigation, dialogs, gestures, transitions, animations and functionality before a later redesign. Keep Setly's own code and app identity.
-The current Setly screen is a prototype, not a matching implementation. No screen is marked parity-complete.
+Setly now implements an initial reference-oriented daily home, full-screen category/exercise selector and inline tracking screen with swipeable Track/History/Graph tabs. No screen is marked parity-complete. Menus, exact geometry/icons, first-run dialogs, full catalogue, settings and animation timing still require work.
 
 ## Observed reference flow
 Observed on emulator-5554, phone display 1080 x 2160. Runtime screenshots and UI hierarchy observations are evidence for these particular states, not all configurations.

@@ -18,11 +18,17 @@ class WorkoutViewModel(private val repository: WorkoutRepository, private val sa
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     val history = selectedId.flatMapLatest { repository.history(it) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    private val _busy = MutableStateFlow(false)
+    val busy = _busy.asStateFlow()
     private val _error = MutableStateFlow<String?>(null)
     val error = _error.asStateFlow()
     init { perform { repository.initialize() } }
     fun moveDate(days: Long) { saved["date"] = LocalDate.parse(date.value).plusDays(days).toString() }
-    fun today() { saved["date"] = LocalDate.now().toString() }
+    fun today() { setDate(LocalDate.now()) }
+    fun setDate(date: LocalDate) { saved["date"] = date.toString() }
+    fun copyPreviousWorkout(done: (Int) -> Unit) = perform {
+        done(repository.copyPreviousWorkout(LocalDate.parse(date.value)))
+    }
     fun select(id: String) { saved["exercise"] = id }
     fun clearError() { _error.value = null }
     fun addExercise(exercise: Exercise, done: () -> Unit) = perform {
@@ -37,11 +43,14 @@ class WorkoutViewModel(private val repository: WorkoutRepository, private val sa
     }
     fun delete(id: String) = perform { repository.deleteSet(id) }
     private fun perform(action: suspend () -> Unit) {
+        if (_busy.value) return
+        _busy.value = true
         viewModelScope.launch {
             try { action() }
             catch (e: CancellationException) { throw e }
             catch (e: IllegalArgumentException) { _error.value = e.message ?: "Check the entered values." }
-            catch (e: Exception) { _error.value = "Unable to save. Check for a duplicate exercise name and try again." }
+            catch (_: Exception) { _error.value = "Unable to save. Check for a duplicate exercise name and try again." }
+            finally { _busy.value = false }
         }
     }
 }

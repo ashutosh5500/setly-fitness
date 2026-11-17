@@ -51,6 +51,7 @@ interface WorkoutRepository {
     fun exercises(): Flow<List<Exercise>>
     fun sets(date: LocalDate): Flow<List<WorkoutSet>>
     fun history(exerciseId: String): Flow<List<WorkoutSet>>
+    suspend fun copyPreviousWorkout(date: LocalDate): Int
     suspend fun initialize()
     suspend fun saveExercise(exercise: Exercise)
     suspend fun saveSet(set: WorkoutSet)

@@ -11,6 +11,8 @@ class LocalWorkoutRepository(private val dao: WorkoutDao) : WorkoutRepository {
     override fun sets(date: LocalDate) = dao.sets(date.toString()).map { it.map(SetEntity::toDomain) }
     override fun history(exerciseId: String) = dao.history(exerciseId).map { it.map(SetEntity::toDomain) }
 
+    override suspend fun copyPreviousWorkout(date: LocalDate) = dao.copyPreviousWorkout(date.toString())
+
     override suspend fun initialize() {
         // Small original starter library; full reference catalogue is tracked in the parity checklist.
         dao.seed(listOf(

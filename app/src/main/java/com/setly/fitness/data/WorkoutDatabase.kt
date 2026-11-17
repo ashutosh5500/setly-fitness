@@ -43,6 +43,23 @@ interface WorkoutDao {
     @Query("SELECT * FROM workout_sets WHERE exerciseId = :id AND deleted = 0 ORDER BY date, createdAt, id")
     fun history(id: String): Flow<List<SetEntity>>
 
+    @Query("SELECT * FROM workout_sets WHERE deleted = 0 AND date = (SELECT MAX(date) FROM workout_sets WHERE date < :date AND deleted = 0) ORDER BY createdAt, id")
+    suspend fun previousWorkout(date: String): List<SetEntity>
+
+    @Insert
+    suspend fun insertSets(sets: List<SetEntity>)
+
+    @Transaction
+    suspend fun copyPreviousWorkout(date: String): Int {
+        val now = System.currentTimeMillis()
+        val copies = previousWorkout(date).mapIndexed { index, set ->
+            set.copy(id = java.util.UUID.randomUUID().toString(), date = date,
+                completed = false, createdAt = now + index, updatedAt = now)
+        }
+        insertSets(copies)
+        return copies.size
+    }
+
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun seed(exercises: List<ExerciseEntity>)
 
