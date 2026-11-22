@@ -31,7 +31,7 @@ class WorkoutFlowTest {
             compose.onNodeWithText("Start New Workout").performClick()
             compose.waitUntil(5000) { compose.onAllNodesWithText("Chest").fetchSemanticsNodes().isNotEmpty() }
             compose.onNodeWithText("Chest").performClick()
-            compose.onNodeWithText("Bench Press").performClick()
+            compose.onNodeWithText("Flat Barbell Bench Press").performClick()
             compose.onNodeWithContentDescription("Weight (kg)").performTextInput("50")
             compose.onNodeWithContentDescription("Reps").performTextInput("8")
             compose.onNodeWithText("SAVE").performClick()
@@ -48,11 +48,30 @@ class WorkoutFlowTest {
             compose.onNodeWithText("HISTORY").performClick()
             compose.onNode(hasText("50.0 kgs · 10 reps") and hasAnyAncestor(hasTestTag("exercise-history"))).assertIsDisplayed()
             repeat(3) { compose.onNodeWithContentDescription("Navigate up").performClick() }
+            compose.onNodeWithContentDescription("Overflow").performClick()
+            compose.onNodeWithText("Workout comment").performClick()
+            compose.onNodeWithText("Comment").performTextInput("Controlled tempo")
+            compose.onNodeWithText("Save comment").performClick()
+            compose.waitUntil(5000) { compose.onAllNodesWithText("Controlled tempo").fetchSemanticsNodes().isNotEmpty() }
+
             compose.onNodeWithContentDescription("Next Day").performClick()
+            compose.onNodeWithText("Controlled tempo").assertDoesNotExist()
             compose.onNodeWithText("Workout Log Empty").assertIsDisplayed()
             compose.onNodeWithContentDescription("Previous Day").performClick()
             compose.waitUntil(5000) { compose.onAllNodesWithText("50.0 kgs · 10 reps").fetchSemanticsNodes().isNotEmpty() }
             compose.onNodeWithText("50.0 kgs · 10 reps").assertIsDisplayed()
+            compose.onNodeWithText("Controlled tempo").performClick()
+            compose.onNodeWithText("Comment").performTextReplacement("")
+            compose.onNodeWithText("Remove comment").performClick()
+            compose.waitUntil(5000) { compose.onAllNodesWithText("Controlled tempo").fetchSemanticsNodes().isEmpty() }
+            compose.onNodeWithText("50.0 kgs · 10 reps").assertIsDisplayed()
+            compose.onNodeWithText("Flat Barbell Bench Press").performClick()
+            compose.waitUntil(5000) {
+                compose.onAllNodes(hasContentDescription("Reps") and hasText("10")).fetchSemanticsNodes().isNotEmpty()
+            }
+            compose.onNodeWithContentDescription("Weight (kg)").assertTextContains("50")
+            compose.onNodeWithText("CLEAR").performClick()
+            compose.onNodeWithContentDescription("Reps").assertTextEquals("")
         } finally { database.close() }
     }
 }

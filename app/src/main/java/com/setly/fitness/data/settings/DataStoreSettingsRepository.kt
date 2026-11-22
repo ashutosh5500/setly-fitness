@@ -1,0 +1,57 @@
+package com.setly.fitness.data.settings
+
+import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.doublePreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import com.setly.fitness.domain.settings.AppSettings
+import com.setly.fitness.domain.settings.AppTheme
+import com.setly.fitness.domain.settings.SettingsRepository
+import com.setly.fitness.domain.settings.UnitSystem
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+
+private val Context.setlyPreferences by preferencesDataStore(name = "setly_settings")
+
+class DataStoreSettingsRepository(private val store: DataStore<Preferences>) : SettingsRepository {
+    constructor(context: Context) : this(context.applicationContext.setlyPreferences)
+
+    override val settings: Flow<AppSettings> = store.data.map(::decode)
+
+    override suspend fun update(transform: (AppSettings) -> AppSettings) {
+        store.edit { preferences ->
+            val updated = transform(decode(preferences))
+            require(updated.weightIncrementKg.isFinite() && updated.weightIncrementKg > 0) {
+                "Weight increment must be greater than zero"
+            }
+            preferences[theme] = updated.theme.name
+            preferences[units] = updated.unitSystem.name
+            preferences[onboarding] = updated.onboardingComplete
+            preferences[completion] = updated.showCompletedSets
+            preferences[awake] = updated.keepScreenOn
+            preferences[increment] = updated.weightIncrementKg
+        }
+    }
+
+    private fun decode(preferences: Preferences) = AppSettings(
+        theme = AppTheme.entries.find { it.name == preferences[theme] } ?: AppTheme.LIGHT,
+        unitSystem = UnitSystem.entries.find { it.name == preferences[units] } ?: UnitSystem.METRIC,
+        onboardingComplete = preferences[onboarding] ?: false,
+        showCompletedSets = preferences[completion] ?: false,
+        keepScreenOn = preferences[awake] ?: false,
+        weightIncrementKg = preferences[increment]?.takeIf { it.isFinite() && it > 0 } ?: 2.5
+    )
+
+    private companion object {
+        val theme = stringPreferencesKey("theme")
+        val units = stringPreferencesKey("unit_system")
+        val onboarding = booleanPreferencesKey("onboarding_complete")
+        val completion = booleanPreferencesKey("show_completed_sets")
+        val awake = booleanPreferencesKey("keep_screen_on")
+        val increment = doublePreferencesKey("weight_increment_kg")
+    }
+}

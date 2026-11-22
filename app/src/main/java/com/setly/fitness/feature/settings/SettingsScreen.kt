@@ -1,0 +1,136 @@
+package com.setly.fitness.feature.settings
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.DialogProperties
+import com.setly.fitness.domain.settings.*
+import com.setly.fitness.ui.theme.ReferenceAccent
+
+@Composable
+fun WelcomeDialog(saving: Boolean, onComplete: (AppTheme, UnitSystem) -> Unit) {
+    var theme by rememberSaveable { mutableStateOf(AppTheme.LIGHT.name) }
+    var units by rememberSaveable { mutableStateOf<String?>(null) }
+    AlertDialog(onDismissRequest = {}, properties = DialogProperties(
+        dismissOnBackPress = false, dismissOnClickOutside = false),
+        title = { Text("Welcome to Setly") },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                Text("Theme")
+                AppTheme.entries.forEach { option ->
+                    ChoiceRow(option.name.lowercase().replaceFirstChar { it.uppercase() }, theme == option.name, !saving) { theme = option.name }
+                }
+                HorizontalDivider(Modifier.padding(vertical = 8.dp))
+                Text("Unit System")
+                UnitSystem.entries.forEach { option ->
+                    ChoiceRow(if (option == UnitSystem.METRIC) "Metric (kgs)" else "Imperial (lbs)", units == option.name, !saving) { units = option.name }
+                }
+                Text("Your selections can be changed from the Settings menu later.", Modifier.padding(top = 16.dp))
+            }
+        },
+        confirmButton = { TextButton(enabled = units != null && !saving,
+            onClick = { units?.let { onComplete(AppTheme.valueOf(theme), UnitSystem.valueOf(it)) } }) { Text("OK") } })
+}
+
+@Composable
+fun SettingsScreen(settings: AppSettings, busy: Boolean, onChange: (AppSettings) -> Unit, onBack: () -> Unit) {
+    var dialog by rememberSaveable { mutableStateOf<String?>(null) }
+    Surface(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize().safeDrawingPadding().imePadding()) {
+            Row(Modifier.fillMaxWidth().height(48.dp).background(Color(0xFF303030)), verticalAlignment = Alignment.CenterVertically) {
+                TextButton(onBack, modifier = Modifier.size(48.dp).semantics { contentDescription = "Navigate up" }) {
+                    Text("‹", color = Color.White, fontSize = 32.sp)
+                }
+                Text("Settings", color = Color.White, fontSize = 20.sp)
+            }
+            Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
+                Text("SETTINGS", color = ReferenceAccent, modifier = Modifier.padding(vertical = 12.dp))
+                SettingRow("Theme", if (settings.theme == AppTheme.LIGHT) "Light" else "Dark", !busy) { dialog = "theme" }
+                SettingRow("Unit System", if (settings.unitSystem == UnitSystem.METRIC) "Metric" else "Imperial", !busy) { dialog = "units" }
+                SettingRow("Default Weight Increment",
+                    "${editableNumber(settings.unitSystem.displayWeight(settings.weightIncrementKg))} ${settings.unitSystem.weightUnit}", !busy) { dialog = "increment" }
+                ToggleSetting("Mark Sets Complete", "Display a checkbox next to each set to indicate that it is complete",
+                    settings.showCompletedSets, !busy) { onChange(settings.copy(showCompletedSets = it)) }
+                ToggleSetting("Keep Screen On", "Prevent the device from sleeping while the training screen is open",
+                    settings.keepScreenOn, !busy) { onChange(settings.copy(keepScreenOn = it)) }
+            }
+        }
+    }
+    when (dialog) {
+        "theme" -> SelectionDialog("Theme", listOf("Light", "Dark"), settings.theme.ordinal,
+            onDismiss = { dialog = null }, onSelect = { onChange(settings.copy(theme = AppTheme.entries[it])); dialog = null })
+        "units" -> SelectionDialog("Unit System", listOf("Metric (kgs)", "Imperial (lbs)"), settings.unitSystem.ordinal,
+            onDismiss = { dialog = null }, onSelect = { onChange(settings.copy(unitSystem = UnitSystem.entries[it])); dialog = null })
+        "increment" -> IncrementDialog(settings, onDismiss = { dialog = null }, onSave = {
+            onChange(settings.copy(weightIncrementKg = it)); dialog = null
+        })
+    }
+}
+
+@Composable
+private fun ChoiceRow(label: String, selected: Boolean, enabled: Boolean = true, onClick: () -> Unit) {
+    Row(Modifier.fillMaxWidth().selectable(selected, enabled = enabled, role = Role.RadioButton, onClick = onClick)
+        .padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        RadioButton(selected, onClick = null, enabled = enabled)
+        Text(label, Modifier.padding(start = 12.dp))
+    }
+}
+
+@Composable
+private fun SettingRow(title: String, summary: String, enabled: Boolean, onClick: () -> Unit) {
+    Column(Modifier.fillMaxWidth().clickable(enabled = enabled, onClick = onClick).padding(vertical = 12.dp)) {
+        Text(title, fontSize = 18.sp)
+        Text(summary, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp)
+    }
+    HorizontalDivider()
+}
+
+@Composable
+private fun ToggleSetting(title: String, summary: String, checked: Boolean, enabled: Boolean, onChange: (Boolean) -> Unit) {
+    Row(Modifier.fillMaxWidth().toggleable(checked, enabled = enabled, role = Role.Checkbox, onValueChange = onChange)
+        .padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(title, fontSize = 18.sp)
+            Text(summary, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp)
+        }
+        Checkbox(checked, onCheckedChange = null, enabled = enabled)
+    }
+    HorizontalDivider()
+}
+
+@Composable
+private fun SelectionDialog(title: String, options: List<String>, selected: Int, onDismiss: () -> Unit, onSelect: (Int) -> Unit) {
+    AlertDialog(onDismissRequest = onDismiss, title = { Text(title) }, text = {
+        Column { options.forEachIndexed { index, option -> ChoiceRow(option, selected == index) { onSelect(index) } } }
+    }, confirmButton = {}, dismissButton = { TextButton(onDismiss) { Text("Cancel") } })
+}
+
+@Composable
+private fun IncrementDialog(settings: AppSettings, onDismiss: () -> Unit, onSave: (Double) -> Unit) {
+    var input by rememberSaveable { mutableStateOf(editableNumber(settings.unitSystem.displayWeight(settings.weightIncrementKg))) }
+    val value = input.replace(',', '.').toDoubleOrNull()
+    val valid = value != null && value.isFinite() && value > 0 && settings.unitSystem.storedWeight(value).isFinite()
+    AlertDialog(onDismissRequest = onDismiss, title = { Text("Default Weight Increment") }, text = {
+        OutlinedTextField(input, { input = it }, label = { Text(settings.unitSystem.weightUnit) },
+            singleLine = true, isError = !valid, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+            supportingText = { if (!valid) Text("Enter a number greater than zero") })
+    }, confirmButton = { TextButton(enabled = valid, onClick = { value?.let { onSave(settings.unitSystem.storedWeight(it)) } }) { Text("OK") } },
+        dismissButton = { TextButton(onDismiss) { Text("Cancel") } })
+}

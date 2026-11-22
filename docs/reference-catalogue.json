@@ -1,0 +1,590 @@
+{
+  "reference": {
+    "package": "com.github.jamesgay.fitnotes",
+    "version": "25.1",
+    "sha256": "e5309a1ab6e08a5800e638a28e027459b9e1871d28b517d8add91d2a7c019a3c"
+  },
+  "evidence": [
+    "ev_72ad01aafb6f9df31fb5a6dd419ef7e112760a50e3b2b51a7246fc02d9b33b51",
+    "ev_0adbacfc90efd52840725de398a27e55fc0d3e74ddb7d4fb2b1ab849a1215164"
+  ],
+  "coverage": "Complete entries of static default-seed methods; fresh runtime catalogue and later migration additions still require comparison.",
+  "entries": [
+    {
+      "name": "Overhead Press",
+      "category": "Shoulders",
+      "referenceCategoryId": 1,
+      "type": "WEIGHT_REPS"
+    },
+    {
+      "name": "Seated Dumbbell Press",
+      "category": "Shoulders",
+      "referenceCategoryId": 1,
+      "type": "WEIGHT_REPS"
+    },
+    {
+      "name": "Lateral Dumbbell Raise",
+      "category": "Shoulders",
+      "referenceCategoryId": 1,
+      "type": "WEIGHT_REPS"
+    },
+    {
+      "name": "Front Dumbbell Raise",
+      "category": "Shoulders",
+      "referenceCategoryId": 1,
+      "type": "WEIGHT_REPS"
+    },
+    {
+      "name": "Push Press",
+      "category": "Shoulders",
+      "referenceCategoryId": 1,
+      "type": "WEIGHT_REPS"
+    },
+    {
+      "name": "Behind The Neck Barbell Press",
+      "category": "Shoulders",
+      "referenceCategoryId": 1,
+      "type": "WEIGHT_REPS"
+    },
+    {
+      "name": "Hammer Strength Shoulder Press",
+      "category": "Shoulders",
+      "referenceCategoryId": 1,
+      "type": "WEIGHT_REPS"
+    },
+    {
+      "name": "Seated Dumbbell Lateral Raise",
+      "category": "Shoulders",
+      "referenceCategoryId": 1,
+      "type": "WEIGHT_REPS"
+    },
+    {
+      "name": "Lateral Machine Raise",
+      "category": "Shoulders",
+      "referenceCategoryId": 1,
+      "type": "WEIGHT_REPS"
+    },
+    {
+      "name": "Rear Delt Dumbbell Raise",
+      "category": "Shoulders",
+      "referenceCategoryId": 1,
+      "type": "WEIGHT_REPS"
+    },
+    {
+      "name": "Rear Delt Machine Fly",
+      "category": "Shoulders",
+      "referenceCategoryId": 1,
+      "type": "WEIGHT_REPS"
+    },
+    {
+      "name": "Arnold Dumbbell Press",
+      "category": "Shoulders",
+      "referenceCategoryId": 1,
+      "type": "WEIGHT_REPS"
+    },
+    {
+      "name": "One-Arm Standing Dumbbell Press",
+      "category": "Shoulders",
+      "referenceCategoryId": 1,
+      "type": "WEIGHT_REPS"
+    },
+    {
+      "name": "Cable Face Pull",
+      "category": "Shoulders",
+      "referenceCategoryId": 1,
+      "type": "WEIGHT_REPS"
+    },
+    {
+      "name": "Log Press",
+      "category": "Shoulders",
+      "referenceCategoryId": 1,
+      "type": "WEIGHT_REPS"
+    },
+    {
+      "name": "Smith Machine Overhead Press",
+      "category": "Shoulders",
+      "referenceCategoryId": 1,
+      "type": "WEIGHT_REPS"
+    },
+    {
+      "name": "Close Grip Barbell Bench Press",
+      "category": "Triceps",
+      "referenceCategoryId": 2,
+      "type": "WEIGHT_REPS"
+    },
+    {
+      "name": "V-Bar Push Down",
+      "category": "Triceps",
+      "referenceCategoryId": 2,
+      "type": "WEIGHT_REPS"
+    },
+    {
+      "name": "Parallel Bar Triceps Dip",
+      "category": "Triceps",
+      "referenceCategoryId": 2,
+      "type": "WEIGHT_REPS"
+    },
+    {
+      "name": "Lying Triceps Extension",
+      "category": "Triceps",
+      "referenceCategoryId": 2,
+      "type": "WEIGHT_REPS"
+    },
+    {
+      "name": "Rope Push Down",
+      "category": "Triceps",
+      "referenceCategoryId": 2,
+      "type": "WEIGHT_REPS"
+    },
+    {
+      "name": "Cable Overhead Triceps Extension",
+      "category": "Triceps",
+      "referenceCategoryId": 2,
+      "type": "WEIGHT_REPS"
+    },
+    {
+      "name": "EZ-Bar Skullcrusher",
+      "category": "Triceps",
+      "referenceCategoryId": 2,
+      "type": "WEIGHT_REPS"
+    },
+    {
+      "name": "Dumbbell Overhead Triceps Extension",
+      "category": "Triceps",
+      "referenceCategoryId": 2,
+      "type": "WEIGHT_REPS"
+    },
+    {
+      "name": "Ring Dip",
+      "category": "Triceps",
+      "referenceCategoryId": 2,
+      "type": "WEIGHT_REPS"
+    },
+    {
+      "name": "Smith Machine Close Grip Bench Press",
+      "category": "Triceps",
+      "referenceCategoryId": 2,
+      "type": "WEIGHT_REPS"
+    },
+    {
+      "name": "Barbell Curl",
+      "category": "Biceps",
+      "referenceCategoryId": 3,
+      "type": "WEIGHT_REPS"
+    },
+    {
+      "name": "EZ-Bar Curl",
+      "category": "Biceps",
+      "referenceCategoryId": 3,
+      "type": "WEIGHT_REPS"
+    },
+    {
+      "name": "Dumbbell Curl",
+      "category": "Biceps",
+      "referenceCategoryId": 3,
+      "type": "WEIGHT_REPS"
+    },
+    {
+      "name": "Seated Incline Dumbbell Curl",
+      "category": "Biceps",
+      "referenceCategoryId": 3,
+      "type": "WEIGHT_REPS"
+    },
+    {
+      "name": "Seated Machine Curl",
+      "category": "Biceps",
+      "referenceCategoryId": 3,
+      "type": "WEIGHT_REPS"
+    },
+    {
+      "name": "Dumbbell Hammer Curl",
+      "category": "Biceps",
+      "referenceCategoryId": 3,
+      "type": "WEIGHT_REPS"
+    },
+    {
+      "name": "Cable Curl",
+      "category": "Biceps",
+      "referenceCategoryId": 3,
+      "type": "WEIGHT_REPS"
+    },
+    {
+      "name": "EZ-Bar Preacher Curl",
+      "category": "Biceps",
+      "referenceCategoryId": 3,
+      "type": "WEIGHT_REPS"
+    },
+    {
+      "name": "Dumbbell Concentration Curl",
+      "category": "Biceps",
+      "referenceCategoryId": 3,
+      "type": "WEIGHT_REPS"
+    },
+    {
+      "name": "Dumbbell Preacher Curl",
+      "category": "Biceps",
+      "referenceCategoryId": 3,
+      "type": "WEIGHT_REPS"
+    },
+    {
+      "name": "Flat Barbell Bench Press",
+      "category": "Chest",
+      "referenceCategoryId": 4,
+      "type": "WEIGHT_REPS"
+    },
+    {
+      "name": "Flat Dumbbell Bench Press",
+      "category": "Chest",
+      "referenceCategoryId": 4,
+      "type": "WEIGHT_REPS"
+    },
+    {
+      "name": "Incline Barbell Bench Press",
+      "category": "Chest",
+      "referenceCategoryId": 4,
+      "type": "WEIGHT_REPS"
+    },
+    {
+      "name": "Decline Barbell Bench Press",
+      "category": "Chest",
+      "referenceCategoryId": 4,
+      "type": "WEIGHT_REPS"
+    },
+    {
+      "name": "Incline Dumbbell Bench Press",
+      "category": "Chest",
+      "referenceCategoryId": 4,
+      "type": "WEIGHT_REPS"
+    },
+    {
+      "name": "Flat Dumbbell Fly",
+      "category": "Chest",
+      "referenceCategoryId": 4,
+      "type": "WEIGHT_REPS"
+    },
+    {
+      "name": "Incline Dumbbell Fly",
+      "category": "Chest",
+      "referenceCategoryId": 4,
+      "type": "WEIGHT_REPS"
+    },
+    {
+      "name": "Cable Crossover",
+      "category": "Chest",
+      "referenceCategoryId": 4,
+      "type": "WEIGHT_REPS"
+    },
+    {
+      "name": "Incline Hammer Strength Chest Press",
+      "category": "Chest",
+      "referenceCategoryId": 4,
+      "type": "WEIGHT_REPS"
+    },
+    {
+      "name": "Decline Hammer Strength Chest Press",
+      "category": "Chest",
+      "referenceCategoryId": 4,
+      "type": "WEIGHT_REPS"
+    },
+    {
+      "name": "Seated Machine Fly",
+      "category": "Chest",
+      "referenceCategoryId": 4,
+      "type": "WEIGHT_REPS"
+    },
+    {
+      "name": "Deadlift",
+      "category": "Back",
+      "referenceCategoryId": 5,
+      "type": "WEIGHT_REPS"
+    },
+    {
+      "name": "Pull Up",
+      "category": "Back",
+      "referenceCategoryId": 5,
+      "type": "WEIGHT_REPS"
+    },
+    {
+      "name": "Chin Up",
+      "category": "Back",
+      "referenceCategoryId": 5,
+      "type": "WEIGHT_REPS"
+    },
+    {
+      "name": "Neutral Chin Up",
+      "category": "Back",
+      "referenceCategoryId": 5,
+      "type": "WEIGHT_REPS"
+    },
+    {
+      "name": "Dumbbell Row",
+      "category": "Back",
+      "referenceCategoryId": 5,
+      "type": "WEIGHT_REPS"
+    },
+    {
+      "name": "Barbell Row",
+      "category": "Back",
+      "referenceCategoryId": 5,
+      "type": "WEIGHT_REPS"
+    },
+    {
+      "name": "Pendlay Row",
+      "category": "Back",
+      "referenceCategoryId": 5,
+      "type": "WEIGHT_REPS"
+    },
+    {
+      "name": "Lat Pulldown",
+      "category": "Back",
+      "referenceCategoryId": 5,
+      "type": "WEIGHT_REPS"
+    },
+    {
+      "name": "Hammer Strength Row",
+      "category": "Back",
+      "referenceCategoryId": 5,
+      "type": "WEIGHT_REPS"
+    },
+    {
+      "name": "Seated Cable Row",
+      "category": "Back",
+      "referenceCategoryId": 5,
+      "type": "WEIGHT_REPS"
+    },
+    {
+      "name": "T-Bar Row",
+      "category": "Back",
+      "referenceCategoryId": 5,
+      "type": "WEIGHT_REPS"
+    },
+    {
+      "name": "Barbell Shrug",
+      "category": "Back",
+      "referenceCategoryId": 5,
+      "type": "WEIGHT_REPS"
+    },
+    {
+      "name": "Machine Shrug",
+      "category": "Back",
+      "referenceCategoryId": 5,
+      "type": "WEIGHT_REPS"
+    },
+    {
+      "name": "Straight-Arm Cable Pushdown",
+      "category": "Back",
+      "referenceCategoryId": 5,
+      "type": "WEIGHT_REPS"
+    },
+    {
+      "name": "Rack Pull",
+      "category": "Back",
+      "referenceCategoryId": 5,
+      "type": "WEIGHT_REPS"
+    },
+    {
+      "name": "Good Morning",
+      "category": "Back",
+      "referenceCategoryId": 5,
+      "type": "WEIGHT_REPS"
+    },
+    {
+      "name": "Barbell Squat",
+      "category": "Legs",
+      "referenceCategoryId": 6,
+      "type": "WEIGHT_REPS"
+    },
+    {
+      "name": "Barbell Front Squat",
+      "category": "Legs",
+      "referenceCategoryId": 6,
+      "type": "WEIGHT_REPS"
+    },
+    {
+      "name": "Leg Press",
+      "category": "Legs",
+      "referenceCategoryId": 6,
+      "type": "WEIGHT_REPS"
+    },
+    {
+      "name": "Leg Extension Machine",
+      "category": "Legs",
+      "referenceCategoryId": 6,
+      "type": "WEIGHT_REPS"
+    },
+    {
+      "name": "Seated Leg Curl Machine",
+      "category": "Legs",
+      "referenceCategoryId": 6,
+      "type": "WEIGHT_REPS"
+    },
+    {
+      "name": "Standing Calf Raise Machine",
+      "category": "Legs",
+      "referenceCategoryId": 6,
+      "type": "WEIGHT_REPS"
+    },
+    {
+      "name": "Donkey Calf Raise",
+      "category": "Legs",
+      "referenceCategoryId": 6,
+      "type": "WEIGHT_REPS"
+    },
+    {
+      "name": "Barbell Calf Raise",
+      "category": "Legs",
+      "referenceCategoryId": 6,
+      "type": "WEIGHT_REPS"
+    },
+    {
+      "name": "Barbell Glute Bridge",
+      "category": "Legs",
+      "referenceCategoryId": 6,
+      "type": "WEIGHT_REPS"
+    },
+    {
+      "name": "Glute-Ham Raise",
+      "category": "Legs",
+      "referenceCategoryId": 6,
+      "type": "WEIGHT_REPS"
+    },
+    {
+      "name": "Lying Leg Curl Machine",
+      "category": "Legs",
+      "referenceCategoryId": 6,
+      "type": "WEIGHT_REPS"
+    },
+    {
+      "name": "Romanian Deadlift",
+      "category": "Legs",
+      "referenceCategoryId": 6,
+      "type": "WEIGHT_REPS"
+    },
+    {
+      "name": "Stiff-Legged Deadlift",
+      "category": "Legs",
+      "referenceCategoryId": 6,
+      "type": "WEIGHT_REPS"
+    },
+    {
+      "name": "Sumo Deadlift",
+      "category": "Legs",
+      "referenceCategoryId": 6,
+      "type": "WEIGHT_REPS"
+    },
+    {
+      "name": "Seated Calf Raise Machine",
+      "category": "Legs",
+      "referenceCategoryId": 6,
+      "type": "WEIGHT_REPS"
+    },
+    {
+      "name": "Ab-Wheel Rollout",
+      "category": "Abs",
+      "referenceCategoryId": 7,
+      "type": "WEIGHT_REPS"
+    },
+    {
+      "name": "Cable Crunch",
+      "category": "Abs",
+      "referenceCategoryId": 7,
+      "type": "WEIGHT_REPS"
+    },
+    {
+      "name": "Crunch",
+      "category": "Abs",
+      "referenceCategoryId": 7,
+      "type": "WEIGHT_REPS"
+    },
+    {
+      "name": "Crunch Machine",
+      "category": "Abs",
+      "referenceCategoryId": 7,
+      "type": "WEIGHT_REPS"
+    },
+    {
+      "name": "Decline Crunch",
+      "category": "Abs",
+      "referenceCategoryId": 7,
+      "type": "WEIGHT_REPS"
+    },
+    {
+      "name": "Dragon Flag",
+      "category": "Abs",
+      "referenceCategoryId": 7,
+      "type": "WEIGHT_REPS"
+    },
+    {
+      "name": "Hanging Knee Raise",
+      "category": "Abs",
+      "referenceCategoryId": 7,
+      "type": "WEIGHT_REPS"
+    },
+    {
+      "name": "Hanging Leg Raise",
+      "category": "Abs",
+      "referenceCategoryId": 7,
+      "type": "WEIGHT_REPS"
+    },
+    {
+      "name": "Plank",
+      "category": "Abs",
+      "referenceCategoryId": 7,
+      "type": "WEIGHT_TIME"
+    },
+    {
+      "name": "Side Plank",
+      "category": "Abs",
+      "referenceCategoryId": 7,
+      "type": "WEIGHT_TIME"
+    },
+    {
+      "name": "Cycling",
+      "category": "Cardio",
+      "referenceCategoryId": 8,
+      "type": "DISTANCE_TIME"
+    },
+    {
+      "name": "Walking",
+      "category": "Cardio",
+      "referenceCategoryId": 8,
+      "type": "DISTANCE_TIME"
+    },
+    {
+      "name": "Rowing Machine",
+      "category": "Cardio",
+      "referenceCategoryId": 8,
+      "type": "DISTANCE_TIME"
+    },
+    {
+      "name": "Stationary Bike",
+      "category": "Cardio",
+      "referenceCategoryId": 8,
+      "type": "DISTANCE_TIME"
+    },
+    {
+      "name": "Swimming",
+      "category": "Cardio",
+      "referenceCategoryId": 8,
+      "type": "DISTANCE_TIME"
+    },
+    {
+      "name": "Running (Treadmill)",
+      "category": "Cardio",
+      "referenceCategoryId": 8,
+      "type": "DISTANCE_TIME"
+    },
+    {
+      "name": "Running (Outdoor)",
+      "category": "Cardio",
+      "referenceCategoryId": 8,
+      "type": "DISTANCE_TIME"
+    },
+    {
+      "name": "Elliptical Trainer",
+      "category": "Cardio",
+      "referenceCategoryId": 8,
+      "type": "DISTANCE_TIME"
+    }
+  ]
+}

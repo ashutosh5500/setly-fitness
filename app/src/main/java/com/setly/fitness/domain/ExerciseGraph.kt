@@ -59,7 +59,7 @@ fun exerciseGraph(
     if (metric == GraphMetric.WEIGHT_FOR_REPS || metric == GraphMetric.PERSONAL_RECORDS) {
         val best = mutableMapOf<Int, Double>()
         val curves = sortedMapOf<Int, MutableList<GraphPoint>>()
-        valid.groupBy { it.date }.forEach { (date, sets) ->
+        valid.filter { (it.reps ?: 0) > 0 }.groupBy { it.date }.forEach { (date, sets) ->
             sets.groupBy { it.reps!! }.forEach { (reps, entries) ->
                 val weight = entries.maxOf { it.weightKg!! }
                 val record = best[reps]?.let { weight > it } ?: true
@@ -81,8 +81,13 @@ fun exerciseGraph(
                     GraphMetric.MAX_DISTANCE, GraphMetric.WORKOUT_DISTANCE -> set.distanceKm
                     GraphMetric.MAX_TIME, GraphMetric.WORKOUT_TIME -> set.durationSeconds?.toDouble()
                     GraphMetric.MAX_VOLUME, GraphMetric.WORKOUT_VOLUME -> set.weightKg?.let { w -> set.reps?.let { w * it } }
-                    GraphMetric.MAX_SPEED -> if ((set.durationSeconds ?: 0) > 0) set.distanceKm?.let { it * 3600.0 / set.durationSeconds!! } else null
-                    GraphMetric.MAX_PACE -> if ((set.distanceKm ?: 0.0) > 0) set.durationSeconds?.let { it / 60.0 / set.distanceKm!! } else null
+                    GraphMetric.MAX_SPEED, GraphMetric.MAX_PACE -> {
+                        val distance = set.distanceKm ?: 0.0
+                        val seconds = set.durationSeconds ?: 0
+                        if (distance <= 0.0 || seconds <= 0) null
+                        else if (metric == GraphMetric.MAX_SPEED) distance * 3600.0 / seconds
+                        else seconds / 60.0 / distance
+                    }
                     GraphMetric.SETS -> 1.0
                     GraphMetric.WORKOUTS -> 1.0
                     else -> null

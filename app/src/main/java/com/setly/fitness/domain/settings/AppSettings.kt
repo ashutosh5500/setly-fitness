@@ -1,0 +1,21 @@
+package com.setly.fitness.domain.settings
+
+import kotlinx.coroutines.flow.Flow
+
+enum class AppTheme { LIGHT, DARK }
+enum class UnitSystem { METRIC, IMPERIAL }
+
+/** Stored independently of workout data: changing display settings never rewrites recorded values. */
+data class AppSettings(
+    val theme: AppTheme = AppTheme.LIGHT,
+    val unitSystem: UnitSystem = UnitSystem.METRIC,
+    val onboardingComplete: Boolean = false,
+    val showCompletedSets: Boolean = false,
+    val keepScreenOn: Boolean = false,
+    val weightIncrementKg: Double = 2.5
+)
+
+interface SettingsRepository {
+    val settings: Flow<AppSettings>
+    suspend fun update(transform: (AppSettings) -> AppSettings)
+}

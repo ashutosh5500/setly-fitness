@@ -1,6 +1,9 @@
 package com.setly.fitness.feature.log
 
+import android.content.ActivityNotFoundException
+import android.content.Intent
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -18,6 +21,10 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
+import com.setly.fitness.domain.settings.*
+import com.setly.fitness.feature.settings.SettingsScreen
 import androidx.compose.ui.platform.testTag as androidxTestTag
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
@@ -38,13 +45,12 @@ import androidx.navigationevent.compose.rememberNavigationEventState
 import com.setly.fitness.domain.*
 import com.setly.fitness.ui.theme.ReferenceAccent
 import kotlinx.coroutines.launch
-import java.time.Instant
 import java.time.LocalDate
-import java.time.ZoneOffset
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun WorkoutScreen(model: WorkoutViewModel) {
+fun WorkoutScreen(model: WorkoutViewModel, settings: AppSettings = AppSettings(), settingsBusy: Boolean = false,
+    onSettingsChange: (AppSettings) -> Unit = {}) {
     val exercises by model.exercises.collectAsStateWithLifecycle()
     val observedSets by model.sets.collectAsStateWithLifecycle()
     val observedHistory by model.history.collectAsStateWithLifecycle()
@@ -53,21 +59,33 @@ fun WorkoutScreen(model: WorkoutViewModel) {
     val error by model.error.collectAsStateWithLifecycle()
     val busy by model.busy.collectAsStateWithLifecycle()
     val date = LocalDate.parse(dateText)
+    val commentFlow = remember(model, date) { model.workoutComment(date) }
+    val comment by key(date) { commentFlow.collectAsStateWithLifecycle(initialValue = null) }
+    var editingComment by rememberSaveable(dateText) { mutableStateOf(false) }
     val sets = observedSets.filter { it.date == date }
     val history = observedHistory.filter { it.exerciseId == selectedId }
     val selected = exercises.find { it.id == selectedId }
     var route by rememberSaveable { mutableStateOf("home") }
     var returnRoute by rememberSaveable { mutableStateOf("home") }
+    var settingsReturnRoute by rememberSaveable { mutableStateOf("home") }
     var category by rememberSaveable { mutableStateOf("") }
     var search by rememberSaveable { mutableStateOf("") }
+    var showArchived by rememberSaveable { mutableStateOf(false) }
+    var archiveExerciseId by rememberSaveable { mutableStateOf<String?>(null) }
+    var editExerciseId by rememberSaveable { mutableStateOf<String?>(null) }
     var create by rememberSaveable { mutableStateOf(false) }
     var calendar by rememberSaveable { mutableStateOf(false) }
-    var copy by rememberSaveable { mutableStateOf(false) }
+    var transfer by rememberSaveable { mutableStateOf<WorkoutTransfer?>(null) }
+    var transferDayText by rememberSaveable { mutableStateOf<String?>(null) }
     var notice by rememberSaveable { mutableStateOf<String?>(null) }
     var deletingId by rememberSaveable { mutableStateOf<String?>(null) }
+    var exerciseAction by rememberSaveable(dateText) { mutableStateOf<String?>(null) }
+    var actionExerciseId by rememberSaveable(dateText) { mutableStateOf<String?>(null) }
     val back = {
         when {
+            route == "settings" -> route = settingsReturnRoute
             route == "track" -> route = returnRoute
+            route == "list" && showArchived -> { showArchived = false; search = "" }
             route == "list" && category.isNotEmpty() -> category = ""
             else -> route = "home"
         }
@@ -76,14 +94,47 @@ fun WorkoutScreen(model: WorkoutViewModel) {
         state = rememberNavigationEventState(currentInfo = NavigationEventInfo.None),
         isBackEnabled = route != "home", onBackCompleted = back
     )
-    val openLibrary = { category = ""; search = ""; route = "list" }
+    val context = LocalContext.current
+    val view = LocalView.current
+    DisposableEffect(view, settings.keepScreenOn, route) {
+        val previous = view.keepScreenOn
+        view.keepScreenOn = settings.keepScreenOn && route == "track"
+        onDispose { view.keepScreenOn = previous }
+    }
+    if (route == "settings") {
+        SettingsScreen(settings, settingsBusy, onSettingsChange, back)
+        return
+    }
+    val openLibrary = { showArchived = false; category = ""; search = ""; route = "list" }
     Surface(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().safeDrawingPadding().imePadding()) {
-            ReferenceToolbar(
+            WorkoutToolbar(
                 title = when (route) { "list" -> if (category.isEmpty()) "All Exercises" else category; "track" -> selected?.name ?: "Exercise"; else -> "Setly" },
                 canGoBack = route != "home", onBack = back,
                 onCalendar = if (route != "list") ({ calendar = true }) else null,
-                onAdd = if (route == "list") ({ create = true }) else openLibrary
+                onAdd = if (route == "list") ({ create = true }) else openLibrary,
+                onSettings = { settingsReturnRoute = route; route = "settings" },
+                onCopyThis = if (route == "home" && sets.isNotEmpty() && !busy) ({
+                    transfer = WorkoutTransfer.COPY_FROM_CURRENT
+                }) else null,
+                onComment = if (route == "home" && comment != null && !busy) ({
+                    editingComment = true
+                }) else null,
+                onMoveThis = if (route == "home" && sets.isNotEmpty() && !busy) ({
+                    transfer = WorkoutTransfer.MOVE_FROM_CURRENT
+                }) else null,
+                onShare = if (route == "home" && sets.isNotEmpty()) ({
+                    val body = workoutShareText(date, sets, exercises, settings.unitSystem)
+                    val intent = Intent(Intent.ACTION_SEND).apply {
+                        type = "text/plain"
+                        putExtra(Intent.EXTRA_TEXT, body)
+                    }
+                    try {
+                        context.startActivity(Intent.createChooser(intent, "Share workout"))
+                    } catch (_: ActivityNotFoundException) {
+                        notice = "No app is available to share this workout."
+                    }
+                }) else null
             )
             when (route) {
                 "home" -> {
@@ -98,63 +149,90 @@ fun WorkoutScreen(model: WorkoutViewModel) {
                         )
                     }) {
                         DateNavigation(date, { model.moveDate(-1) }, { model.moveDate(1) }, { calendar = true })
+                        comment?.takeIf { it.isNotBlank() }?.let { text ->
+                            WorkoutCommentPreview(text, onClick = { editingComment = true })
+                        }
                         if (sets.isEmpty()) {
                             Column(Modifier.fillMaxSize().padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                                 Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                                     Text("Workout Log Empty", color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
-                                EmptyAction("+", "Start New Workout", openLibrary)
-                                EmptyAction("▤", "Copy Previous Workout") { copy = true }
+                                Column(
+                                    Modifier.widthIn(max = 480.dp).fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Button(openLibrary, Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                                        ReferenceActionIcon("+", MaterialTheme.colorScheme.onPrimary)
+                                        Spacer(Modifier.width(8.dp))
+                                        Text("Start New Workout")
+                                    }
+                                    OutlinedButton({ transfer = WorkoutTransfer.COPY_TO_CURRENT }, Modifier.fillMaxWidth().heightIn(min = 48.dp), enabled = !busy) {
+                                        Text("Copy Previous Workout")
+                                    }
+                                }
                             }
                         } else {
                             LazyColumn(Modifier.weight(1f)) {
                                 sets.groupBy { it.exerciseId }.forEach { (id, group) ->
                                     val exercise = exercises.find { it.id == id }
                                     item(key = "header-$id") {
-                                        Row(Modifier.fillMaxWidth().clickable {
-                                            model.select(id); returnRoute = "home"; route = "track"
-                                        }.padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                                            Column {
+                                        Row(
+                                            Modifier.fillMaxWidth().padding(start = 12.dp, end = 4.dp),
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Column(Modifier.weight(1f).clickable {
+                                                model.select(id)
+                                                returnRoute = "home"
+                                                route = "track"
+                                            }.padding(vertical = 10.dp)) {
                                                 Text(exercise?.name ?: "Exercise", fontSize = 18.sp)
-                                                Text(exercise?.category.orEmpty(), fontSize = 12.sp, color = ReferenceAccent)
+                                                Text(exercise?.category.orEmpty(), fontSize = 12.sp,
+                                                    color = MaterialTheme.colorScheme.primary)
                                             }
-                                            Text("›", fontSize = 28.sp, color = ReferenceAccent)
+                                            if (exercise != null) {
+                                                ExerciseActions(
+                                                    exercise = exercise,
+                                                    enabled = !busy,
+                                                    onReplace = { actionExerciseId = id; exerciseAction = "replace" },
+                                                    onRemove = { actionExerciseId = id; exerciseAction = "remove" }
+                                                )
+                                            }
                                         }
                                     }
                                     items(group, key = { it.id }) { set ->
-                                        SetRow(exercise, set, busy,
+                                        SetRow(exercise, set, busy, settings,
                                             onComplete = { exercise?.let { model.save(it, set.copy(completed = !set.completed)) {} } },
                                             onSelect = { model.select(id); returnRoute = "home"; route = "track" })
                                     }
                                 }
                             }
                             TextButton(onClick = openLibrary, modifier = Modifier.fillMaxWidth()) { Text("+  Add Exercise") }
-                            TextButton(onClick = { copy = true }, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text("Copy Previous Workout") }
+                            TextButton(onClick = { transfer = WorkoutTransfer.COPY_TO_CURRENT }, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text("Copy Previous Workout") }
                         }
                     }
                 }
-                "list" -> {
-                    OutlinedTextField(search, { search = it }, modifier = Modifier.fillMaxWidth().padding(10.dp),
-                        singleLine = true, placeholder = { Text("Search exercises") })
-                    LazyColumn {
-                        if (category.isEmpty() && search.isBlank()) {
-                            items(exercises.map { it.category }.distinct().sorted(), key = { it }) { name ->
-                                ReferenceListRow(name) { category = name }
-                            }
-                        } else {
-                            items(exercises.filter {
-                                (category.isEmpty() || it.category == category) &&
-                                    (it.name.contains(search, true) || it.category.contains(search, true))
-                            }, key = { it.id }) { exercise ->
-                                ReferenceListRow(exercise.name) {
-                                    model.select(exercise.id); returnRoute = "list"; route = "track"
-                                }
-                            }
-                        }
+                "list" -> Column(Modifier.fillMaxSize()) {
+                    TextButton(onClick = { showArchived = !showArchived; category = ""; search = "" }) {
+                        Text(if (showArchived) "Show exercise library" else "Show hidden exercises")
                     }
+                    ExerciseLibrary(
+                    exercises = exercises.filter { it.archived == showArchived },
+                    browseCategories = !showArchived,
+                    category = category,
+                    search = search,
+                    onSearchChange = { search = it },
+                    onCategorySelected = { category = it },
+                    onEditExercise = { editExerciseId = it.id },
+                    onArchiveExercise = { archiveExerciseId = it.id },
+                    onExerciseSelected = { exercise ->
+                        model.select(exercise.id)
+                        returnRoute = "list"
+                        route = "track"
+                    }
+                    )
                 }
                 "track" -> if (selected != null) {
-                    ExerciseTracking(selected, date, sets.filter { it.exerciseId == selected.id }, history, busy,
+                    ExerciseTracking(selected, date, sets.filter { it.exerciseId == selected.id }, history, busy, settings,
                         onSave = { set, done -> model.save(selected, set, done) },
                         onComplete = { model.save(selected, it.copy(completed = !it.completed)) {} },
                         onDelete = { deletingId = it.id })
@@ -162,27 +240,129 @@ fun WorkoutScreen(model: WorkoutViewModel) {
             }
         }
     }
+    exercises.find { it.id == actionExerciseId }?.let { exercise ->
+        when (exerciseAction) {
+            "replace" -> ReplaceExerciseDialog(
+                exercise = exercise,
+                candidates = exercises.filter { !it.archived && it.id != exercise.id && it.type == exercise.type },
+                busy = busy,
+                onDismiss = { exerciseAction = null },
+                onReplace = { replacement ->
+                    model.replaceExercise(date, exercise.id, replacement.id) { exerciseAction = null }
+                }
+            )
+            "remove" -> AlertDialog(
+                onDismissRequest = { if (!busy) exerciseAction = null },
+                title = { Text("Remove ${exercise.name}?") },
+                text = { Text("Remove all sets for this exercise from the workout on $date? Other days and the exercise library are unaffected.") },
+                confirmButton = {
+                    TextButton(enabled = !busy, onClick = {
+                        model.removeExercise(date, exercise.id) { exerciseAction = null }
+                    }) { Text("Remove") }
+                },
+                dismissButton = { TextButton(enabled = !busy, onClick = { exerciseAction = null }) { Text("Cancel") } }
+            )
+        }
+    }
+    exercises.find { it.id == archiveExerciseId }?.let { exercise ->
+        val action = if (exercise.archived) "Restore" else "Hide"
+        AlertDialog(
+            onDismissRequest = { if (!busy) archiveExerciseId = null },
+            title = { Text("$action ${exercise.name}?") },
+            text = {
+                Text(if (exercise.archived) "Return this exercise to the library."
+                    else "Hide this exercise from the library. Its logged sets and history will remain available.")
+            },
+            confirmButton = {
+                TextButton(enabled = !busy, onClick = {
+                    model.setExerciseArchived(exercise.id, !exercise.archived) { archiveExerciseId = null }
+                }) { Text(action) }
+            },
+            dismissButton = {
+                TextButton(enabled = !busy, onClick = { archiveExerciseId = null }) { Text("Cancel") }
+            }
+        )
+    }
+    exercises.find { it.id == editExerciseId }?.let { exercise ->
+        ExerciseDialog(
+            existing = exercise,
+            busy = busy,
+            onDismiss = { if (!busy) editExerciseId = null },
+            onSave = { updated ->
+                model.updateExerciseDetails(updated) {
+                    if (category == exercise.category) category = updated.category
+                    editExerciseId = null
+                }
+            }
+        )
+    }
     if (create) ExerciseDialog(onDismiss = { create = false }, onSave = {
         model.addExercise(it) { create = false; returnRoute = "list"; route = "track" }
     })
-    if (calendar) {
-        val picker = rememberDatePickerState(initialSelectedDateMillis = date.atStartOfDay().toInstant(ZoneOffset.UTC).toEpochMilli())
-        DatePickerDialog(onDismissRequest = { calendar = false }, confirmButton = {
-            TextButton(onClick = {
-                picker.selectedDateMillis?.let { model.setDate(Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate()) }
-                calendar = false
-            }) { Text("OK") }
-        }, dismissButton = { TextButton(onClick = { calendar = false }) { Text("Cancel") } }) {
-            DatePicker(picker)
-            TextButton(onClick = { model.today(); calendar = false }) { Text("Today") }
+    if (editingComment) {
+        comment?.let { current ->
+            WorkoutCommentDialog(
+                date = date,
+                comment = current,
+                busy = busy,
+                onDismiss = { editingComment = false },
+                onSave = { updated ->
+                    model.saveWorkoutComment(date, updated) { editingComment = false }
+                }
+            )
         }
     }
-    if (copy) AlertDialog(onDismissRequest = { copy = false }, title = { Text("Copy Previous Workout") },
-        text = { Text("Copy the most recent workout before $date to this date? Copied sets will be incomplete.") },
-        confirmButton = { TextButton(enabled = !busy, onClick = {
-            model.copyPreviousWorkout { count -> copy = false; notice = if (count == 0) "No previous workout found" else "$count sets copied" }
-        }) { Text("Copy") } },
-        dismissButton = { TextButton(onClick = { copy = false }) { Text("Cancel") } })
+    if (calendar) {
+        WorkoutCalendar(date, exercises, model::workoutDates, onDismiss = { calendar = false }, onSelect = {
+            model.setDate(it)
+            calendar = false
+        })
+    }
+    transfer?.let { operation ->
+        val day = transferDayText?.let(LocalDate::parse)
+        val copyingToCurrent = operation == WorkoutTransfer.COPY_TO_CURRENT
+        val moving = operation == WorkoutTransfer.MOVE_FROM_CURRENT
+        if (day == null) {
+            WorkoutCalendar(
+                date = date,
+                exercises = exercises,
+                datesFor = model::workoutDates,
+                choosingCopySource = copyingToCurrent,
+                choosingDestination = !copyingToCurrent,
+                onDismiss = { transfer = null },
+                onSelect = { transferDayText = it.toString() }
+            )
+        } else {
+            val source = if (copyingToCurrent) day else date
+            val destination = if (copyingToCurrent) date else day
+            val sourceFlow = remember(source) { model.setsForDay(source) }
+            val sourceSets by key(source) { sourceFlow.collectAsStateWithLifecycle(initialValue = null) }
+            CopyWorkoutSelection(
+                source = source,
+                destination = destination,
+                sets = sourceSets,
+                exercises = exercises,
+                units = settings.unitSystem,
+                busy = busy,
+                moving = moving,
+                onDismiss = { transferDayText = null },
+                onTransfer = { selectedIds ->
+                    val applyTransfer = if (moving) model::moveWorkout else model::copyWorkout
+                    applyTransfer(source, destination, selectedIds) { count ->
+                        transfer = null
+                        transferDayText = null
+                        if (count > 0) model.setDate(destination)
+                        val verb = if (moving) "moved" else "copied"
+                        notice = when (count) {
+                            0 -> "No selected sets were available"
+                            1 -> "1 set $verb"
+                            else -> "$count sets $verb"
+                        }
+                    }
+                }
+            )
+        }
+    }
     deletingId?.let { id ->
         AlertDialog(onDismissRequest = { deletingId = null }, title = { Text("Delete Set") },
             text = { Text("Are you sure you want to delete the selected set?") },
@@ -197,76 +377,93 @@ fun WorkoutScreen(model: WorkoutViewModel) {
 }
 
 @Composable
-private fun ReferenceToolbar(title: String, canGoBack: Boolean, onBack: () -> Unit,
-    onCalendar: (() -> Unit)?, onAdd: () -> Unit) {
-    Row(Modifier.fillMaxWidth().height(48.dp).background(Color(0xFF303030)),
+private fun WorkoutToolbar(title: String, canGoBack: Boolean, onBack: () -> Unit,
+    onCalendar: (() -> Unit)?, onAdd: () -> Unit, onSettings: () -> Unit, onShare: (() -> Unit)?,
+    onCopyThis: (() -> Unit)?, onMoveThis: (() -> Unit)?, onComment: (() -> Unit)?) {
+    var menu by remember { mutableStateOf(false) }
+    val foreground = MaterialTheme.colorScheme.onSurface
+    Row(Modifier.fillMaxWidth().height(56.dp).background(MaterialTheme.colorScheme.surfaceContainer),
         verticalAlignment = Alignment.CenterVertically) {
         if (canGoBack) ToolbarAction("‹", "Navigate up", onBack)
-        else Box(Modifier.padding(8.dp).size(30.dp).background(ReferenceAccent), contentAlignment = Alignment.Center) {
-            Text("S", color = Color.White, fontSize = 22.sp)
-        }
-        Text(title, color = Color.White, fontSize = 20.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+        else Spacer(Modifier.width(16.dp))
+        Text(title, color = foreground, fontWeight = FontWeight.SemiBold, fontSize = 20.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f))
         onCalendar?.let { action ->
             IconButton(onClick = action, modifier = Modifier.semantics { contentDescription = "Calendar" }) {
                 Canvas(Modifier.size(24.dp)) {
                     val stroke = 2.dp.toPx()
-                    drawRect(Color.White, topLeft = androidx.compose.ui.geometry.Offset(stroke, stroke * 2),
+                    drawRect(foreground, topLeft = androidx.compose.ui.geometry.Offset(stroke, stroke * 2),
                         size = androidx.compose.ui.geometry.Size(size.width - stroke * 2, size.height - stroke * 3),
                         style = androidx.compose.ui.graphics.drawscope.Stroke(stroke))
-                    drawLine(Color.White, androidx.compose.ui.geometry.Offset(stroke, size.height * .4f),
+                    drawLine(foreground, androidx.compose.ui.geometry.Offset(stroke, size.height * .4f),
                         androidx.compose.ui.geometry.Offset(size.width - stroke, size.height * .4f), stroke)
                 }
             }
         }
         ToolbarAction("+", "Add exercise", onAdd)
+        Box {
+            ToolbarAction("⋮", "Overflow") { menu = true }
+            DropdownMenu(menu, onDismissRequest = { menu = false }) {
+                if (onCopyThis != null) {
+                    DropdownMenuItem(
+                        text = { Text("Copy this workout") },
+                        onClick = { menu = false; onCopyThis() }
+                    )
+                }
+                if (onMoveThis != null) {
+                    DropdownMenuItem(
+                        text = { Text("Move this workout") },
+                        onClick = { menu = false; onMoveThis() }
+                    )
+                }
+                if (onComment != null) {
+                    DropdownMenuItem(
+                        text = { Text("Workout comment") },
+                        onClick = { menu = false; onComment() }
+                    )
+                }
+                if (onShare != null) {
+                    DropdownMenuItem(
+                        text = { Text("Share workout") },
+                        onClick = { menu = false; onShare() }
+                    )
+                }
+                DropdownMenuItem(text = { Text("Settings") }, onClick = { menu = false; onSettings() })
+            }
+        }
     }
 }
 
 @Composable
 private fun ToolbarAction(symbol: String, description: String, action: () -> Unit) {
     TextButton(onClick = action, modifier = Modifier.size(48.dp).semantics { contentDescription = description },
-        contentPadding = PaddingValues(0.dp)) { Text(symbol, color = Color.White, fontSize = 32.sp) }
+        contentPadding = PaddingValues(0.dp)) { ReferenceActionIcon(symbol, MaterialTheme.colorScheme.onSurface) }
 }
 
 @Composable
 private fun DateNavigation(date: LocalDate, previous: () -> Unit, next: () -> Unit, choose: () -> Unit) {
-    Row(Modifier.fillMaxWidth().height(44.dp).background(Color(0xFF171717)), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp)
+        .background(MaterialTheme.colorScheme.surfaceContainerHigh, RoundedCornerShape(14.dp)),
+        verticalAlignment = Alignment.CenterVertically) {
         TextButton(previous, modifier = Modifier.width(56.dp).semantics { contentDescription = "Previous Day" }) {
             Text("‹", color = ReferenceAccent, fontSize = 32.sp)
         }
-        Text(if (date == LocalDate.now()) "TODAY" else date.toString(), color = Color.White,
+        Text(if (date == LocalDate.now()) "TODAY" else date.toString(), color = MaterialTheme.colorScheme.onSurface,
             fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
             modifier = Modifier.weight(1f).clickable(onClick = choose).padding(12.dp))
         TextButton(next, modifier = Modifier.width(56.dp).semantics { contentDescription = "Next Day" }) {
             Text("›", color = ReferenceAccent, fontSize = 32.sp)
         }
     }
-    HorizontalDivider(thickness = 3.dp, color = ReferenceAccent)
 }
 
 @Composable
-private fun EmptyAction(symbol: String, label: String, action: () -> Unit) {
-    Column(Modifier.fillMaxWidth().clickable(onClick = action).padding(vertical = 14.dp),
-        horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(symbol, color = ReferenceAccent, fontSize = 36.sp)
-        Text(label, fontSize = 16.sp)
-    }
-}
-
-@Composable
-private fun ReferenceListRow(name: String, onClick: () -> Unit) {
-    Text(name, fontSize = 18.sp, modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(16.dp))
-    HorizontalDivider()
-}
-
-@Composable
-private fun SetRow(exercise: Exercise?, set: WorkoutSet, busy: Boolean, onComplete: () -> Unit, onSelect: () -> Unit) {
+private fun SetRow(exercise: Exercise?, set: WorkoutSet, busy: Boolean, settings: AppSettings, onComplete: () -> Unit, onSelect: () -> Unit) {
     Row(Modifier.fillMaxWidth().clickable(onClick = onSelect).padding(horizontal = 20.dp),
         verticalAlignment = Alignment.CenterVertically) {
-        Text(setDescription(exercise, set), modifier = Modifier.weight(1f), fontSize = 18.sp)
-        Checkbox(checked = set.completed, enabled = !busy, onCheckedChange = { onComplete() },
-            modifier = Modifier.semantics { contentDescription = "Complete set: ${setDescription(exercise, set)}" })
+        Text(setDescription(exercise, set, settings.unitSystem), modifier = Modifier.weight(1f), fontSize = 18.sp)
+        if (settings.showCompletedSets) Checkbox(checked = set.completed, enabled = !busy, onCheckedChange = { onComplete() },
+            modifier = Modifier.semantics { contentDescription = "Complete set: ${setDescription(exercise, set, settings.unitSystem)}" })
     }
     if (set.note.isNotBlank()) Text(set.note, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 20.dp))
     HorizontalDivider()
@@ -274,25 +471,47 @@ private fun SetRow(exercise: Exercise?, set: WorkoutSet, busy: Boolean, onComple
 
 @Composable
 private fun ExerciseTracking(exercise: Exercise, date: LocalDate, sets: List<WorkoutSet>, history: List<WorkoutSet>,
-    busy: Boolean, onSave: (WorkoutSet, () -> Unit) -> Unit, onComplete: (WorkoutSet) -> Unit, onDelete: (WorkoutSet) -> Unit) {
+    busy: Boolean, settings: AppSettings, onSave: (WorkoutSet, () -> Unit) -> Unit, onComplete: (WorkoutSet) -> Unit, onDelete: (WorkoutSet) -> Unit) {
     val pager = rememberPagerState { 3 }
     val scope = rememberCoroutineScope()
-    var editId by rememberSaveable(exercise.id, date.toString()) { mutableStateOf<String?>(null) }
-    var weight by rememberSaveable(exercise.id, date.toString()) { mutableStateOf("") }
-    var reps by rememberSaveable(exercise.id, date.toString()) { mutableStateOf("") }
-    var distance by rememberSaveable(exercise.id, date.toString()) { mutableStateOf("") }
-    var seconds by rememberSaveable(exercise.id, date.toString()) { mutableStateOf("") }
-    var note by rememberSaveable(exercise.id, date.toString()) { mutableStateOf("") }
+    var editId by rememberSaveable(exercise.id, date.toString(), settings.unitSystem.name) { mutableStateOf<String?>(null) }
+    var weight by rememberSaveable(exercise.id, date.toString(), settings.unitSystem.name) { mutableStateOf("") }
+    var reps by rememberSaveable(exercise.id, date.toString(), settings.unitSystem.name) { mutableStateOf("") }
+    var distance by rememberSaveable(exercise.id, date.toString(), settings.unitSystem.name) { mutableStateOf("") }
+    var seconds by rememberSaveable(exercise.id, date.toString(), settings.unitSystem.name) { mutableStateOf("") }
+    var note by rememberSaveable(exercise.id, date.toString(), settings.unitSystem.name) { mutableStateOf("") }
     var validation by rememberSaveable { mutableStateOf(false) }
+    var showNote by rememberSaveable { mutableStateOf(false) }
+    var allowPrefill by rememberSaveable(exercise.id, date, settings.unitSystem) { mutableStateOf(true) }
+    var prefilledSetId by rememberSaveable(exercise.id, date, settings.unitSystem) { mutableStateOf<String?>(null) }
     val original = sets.find { it.id == editId }
+    val priorSet = remember(history, exercise, date) {
+        history.lastOrNull { it.date <= date && it.completed && validateSet(exercise, it) }
+    }
+    val prefilledSet = history.find { it.id == prefilledSetId }
+    val units = settings.unitSystem
+    LaunchedEffect(priorSet, allowPrefill) {
+        if (allowPrefill && priorSet != null) {
+            weight = priorSet.weightKg?.takeIf { it > 0 }?.let { editableNumber(units.displayWeight(it)) }.orEmpty()
+            reps = priorSet.reps?.takeIf { it > 0 }?.toString().orEmpty()
+            distance = priorSet.distanceKm?.takeIf { it > 0 }?.let { editableNumber(units.displayDistance(it)) }.orEmpty()
+            seconds = priorSet.durationSeconds?.takeIf { it > 0 }?.toString().orEmpty()
+            prefilledSetId = priorSet.id
+            allowPrefill = false
+        }
+    }
     Column(Modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxWidth().height(44.dp).background(Color(0xFF171717))) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp)
+            .height(48.dp).background(MaterialTheme.colorScheme.surfaceContainer, RoundedCornerShape(16.dp))) {
             listOf("TRACK", "HISTORY", "GRAPH").forEachIndexed { index, label ->
-                Column(Modifier.weight(1f).fillMaxHeight().clickable { scope.launch { pager.animateScrollToPage(index) } }) {
+                val active = pager.currentPage == index
+                Column(Modifier.weight(1f).fillMaxHeight().padding(4.dp)
+                    .background(if (active) MaterialTheme.colorScheme.primaryContainer else Color.Transparent, RoundedCornerShape(12.dp))
+                    .clickable { scope.launch { pager.animateScrollToPage(index) } }) {
                     Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                        Text(label, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                        Text(label, color = if (active) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                     }
-                    HorizontalDivider(thickness = 3.dp, color = if (pager.currentPage == index) ReferenceAccent else Color.Transparent)
                 }
             }
         }
@@ -303,35 +522,70 @@ private fun ExerciseTracking(exercise: Exercise, date: LocalDate, sets: List<Wor
                         Column(Modifier.padding(top = 10.dp)) {
                             exercise.type.fields.forEach { field ->
                                 val value = when (field) { LogField.WEIGHT -> weight; LogField.REPS -> reps; LogField.DISTANCE -> distance; LogField.TIME -> seconds }
-                                TrackingField(field, value) { input ->
+                                TrackingField(field, value, settings) { input ->
+                                    allowPrefill = false
                                     when (field) { LogField.WEIGHT -> weight = input; LogField.REPS -> reps = input; LogField.DISTANCE -> distance = input; LogField.TIME -> seconds = input }
                                     validation = false
                                 }
                             }
-                            OutlinedTextField(note, { note = it }, label = { Text("Set note") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                            if (validation) Text("Please enter a valid value for each field", color = MaterialTheme.colorScheme.error)
+                            if (showNote) OutlinedTextField(note, { note = it }, label = { Text("Set note") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                            if (validation) Text("Enter at least one positive value. Other fields can be blank or zero.", color = MaterialTheme.colorScheme.error)
                             Row(Modifier.padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 Button(onClick = {
-                                    val candidate = WorkoutSet(original?.id ?: java.util.UUID.randomUUID().toString(), exercise.id, date,
-                                        weight.replace(',', '.').toDoubleOrNull(), reps.toIntOrNull(), distance.replace(',', '.').toDoubleOrNull(),
-                                        seconds.toIntOrNull(), note, original?.completed ?: true, original?.createdAt ?: System.currentTimeMillis())
+                                    val fields = exercise.type.fields
+                                    val inputSource = original ?: prefilledSet
+                                    val candidate = WorkoutSet(
+                                        id = original?.id ?: java.util.UUID.randomUUID().toString(),
+                                        exerciseId = exercise.id,
+                                        date = date,
+                                        weightKg = if (LogField.WEIGHT in fields) {
+                                            storedInput(weight, inputSource?.weightKg, units::displayWeight, units::storedWeight)
+                                        } else null,
+                                        reps = if (LogField.REPS in fields) reps.trim().ifEmpty { "0" }.toIntOrNull() else null,
+                                        distanceKm = if (LogField.DISTANCE in fields) {
+                                            storedInput(distance, inputSource?.distanceKm, units::displayDistance, units::storedDistance)
+                                        } else null,
+                                        durationSeconds = if (LogField.TIME in fields) seconds.trim().ifEmpty { "0" }.toIntOrNull() else null,
+                                        note = note,
+                                        completed = original?.completed ?: true,
+                                        createdAt = original?.createdAt ?: System.currentTimeMillis()
+                                    )
                                     if (!validateSet(exercise, candidate)) validation = true
-                                    else onSave(candidate) { editId = null }
-                                }, enabled = !busy && (editId == null || original != null), shape = androidx.compose.foundation.shape.RoundedCornerShape(3.dp),
-                                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF149E88), contentColor = Color.White), modifier = Modifier.weight(1f)) {
+                                    else {
+                                        allowPrefill = false
+                                        onSave(candidate) { editId = null }
+                                    }
+                                }, enabled = !busy && (editId == null || original != null), shape = RoundedCornerShape(12.dp),
+                                    modifier = Modifier.weight(1f)) {
                                     Text(if (editId == null) "SAVE" else "UPDATE")
                                 }
-                                Button(onClick = { editId = null; weight = ""; reps = ""; distance = ""; seconds = ""; note = ""; validation = false },
-                                    shape = androidx.compose.foundation.shape.RoundedCornerShape(3.dp),
-                                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2980B9), contentColor = Color.White), modifier = Modifier.weight(1f)) { Text("CLEAR") }
+                                OutlinedButton(onClick = {
+                                    allowPrefill = false
+                                    prefilledSetId = null
+                                    editId = null
+                                    weight = ""
+                                    reps = ""
+                                    distance = ""
+                                    seconds = ""
+                                    note = ""
+                                    showNote = false
+                                    validation = false
+                                },
+                                    shape = RoundedCornerShape(12.dp),
+                                    modifier = Modifier.weight(1f)) { Text("CLEAR") }
                             }
                         }
                     }
+                    item {
+                        TextButton(onClick = { showNote = !showNote }) { Text(if (showNote) "Hide set note" else "Set note") }
+                    }
                     items(sets, key = { it.id }) { set ->
                         Column(Modifier.background(if (editId == set.id) ReferenceAccent.copy(alpha = .15f) else Color.Transparent)) {
-                            SetRow(exercise, set, busy, { onComplete(set) }, {
-                                editId = set.id; weight = set.weightKg?.toString().orEmpty(); reps = set.reps?.toString().orEmpty()
-                                distance = set.distanceKm?.toString().orEmpty(); seconds = set.durationSeconds?.toString().orEmpty(); note = set.note
+                            SetRow(exercise, set, busy, settings, { onComplete(set) }, {
+                                allowPrefill = false
+                                editId = set.id; weight = set.weightKg?.let { editableNumber(settings.unitSystem.displayWeight(it)) }.orEmpty(); reps = set.reps?.toString().orEmpty()
+                                distance = set.distanceKm?.let { editableNumber(settings.unitSystem.displayDistance(it)) }.orEmpty(); seconds = set.durationSeconds?.toString().orEmpty(); note = set.note
+                                showNote = note.isNotBlank()
                             })
                             if (editId == set.id) TextButton(onClick = { onDelete(set); editId = null }) { Text("Delete Set") }
                         }
@@ -342,37 +596,53 @@ private fun ExerciseTracking(exercise: Exercise, date: LocalDate, sets: List<Wor
                     history.asReversed().groupBy { it.date }.forEach { (day, daySets) ->
                         item(key = "date-$day") { Text(day.toString(), color = ReferenceAccent, modifier = Modifier.padding(12.dp)) }
                         items(daySets, key = { it.id }) { set ->
-                            Text(setDescription(exercise, set), fontSize = 18.sp, modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
+                            Text(setDescription(exercise, set, settings.unitSystem), fontSize = 18.sp, modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
                         }
                     }
                 }
-                2 -> Column(Modifier.fillMaxSize().padding(16.dp).verticalScroll(rememberScrollState())) { HistoryChart(exercise, history) }
+                2 -> Column(Modifier.fillMaxSize().padding(16.dp).verticalScroll(rememberScrollState())) { HistoryChart(exercise, history, settings.unitSystem) }
             }
         }
     }
 }
 
 @Composable
-private fun TrackingField(field: LogField, value: String, onChange: (String) -> Unit) {
+private fun TrackingField(field: LogField, value: String, settings: AppSettings, onChange: (String) -> Unit) {
     val integer = field == LogField.REPS || field == LogField.TIME
-    val step = when (field) { LogField.WEIGHT -> 2.5; LogField.DISTANCE -> 0.1; else -> 1.0 }
-    Column(Modifier.padding(bottom = 10.dp)) {
-        Text(field.label.uppercase(), fontSize = 14.sp, fontWeight = FontWeight.Bold)
+    val step = when (field) { LogField.WEIGHT -> settings.unitSystem.displayWeight(settings.weightIncrementKg); LogField.DISTANCE -> 0.1; else -> 1.0 }
+    Column(Modifier.padding(bottom = 16.dp)) {
+        Text(settings.unitSystem.fieldLabel(field).replace("Weight (kg)", "WEIGHT (kgs)").replace("Weight (lbs)", "WEIGHT (lbs)").let { if (field == LogField.WEIGHT) it else it.uppercase() }, fontSize = 14.sp, fontWeight = FontWeight.Bold)
         HorizontalDivider(color = ReferenceAccent, thickness = 2.dp)
-        Row(Modifier.fillMaxWidth().height(58.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = {
+        Row(Modifier.fillMaxWidth().height(68.dp).padding(top = 8.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+            Button(modifier = Modifier.size(48.dp, 40.dp), contentPadding = PaddingValues(0.dp),
+                shape = androidx.compose.foundation.shape.RoundedCornerShape(1.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = .08f), contentColor = MaterialTheme.colorScheme.onSurface),
+                onClick = {
                 val n = ((value.replace(',', '.').toDoubleOrNull() ?: 0.0) - step).coerceAtLeast(0.0)
-                onChange(if (integer) n.toInt().toString() else n.toString())
+                onChange(if (integer) n.toInt().toString() else editableNumber(n))
             }) { Text("−", fontSize = 32.sp) }
-            BasicTextField(value, onChange, modifier = Modifier.widthIn(min = 100.dp, max = 160.dp)
-                .semantics { contentDescription = field.label },
+            BasicTextField(value, onChange, modifier = Modifier.padding(horizontal = 8.dp).width(104.dp)
+                .semantics { contentDescription = settings.unitSystem.fieldLabel(field) },
                 textStyle = TextStyle(fontSize = 26.sp, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurface),
                 cursorBrush = SolidColor(ReferenceAccent), singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = if (integer) KeyboardType.Number else KeyboardType.Decimal))
-            TextButton(onClick = {
+                keyboardOptions = KeyboardOptions(keyboardType = if (integer) KeyboardType.Number else KeyboardType.Decimal),
+                decorationBox = { inner -> Column { Box(Modifier.fillMaxWidth().height(40.dp), contentAlignment = Alignment.Center) { inner() }; HorizontalDivider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = .35f)) } })
+            Button(modifier = Modifier.size(48.dp, 40.dp), contentPadding = PaddingValues(0.dp),
+                shape = androidx.compose.foundation.shape.RoundedCornerShape(1.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = .08f), contentColor = MaterialTheme.colorScheme.onSurface),
+                onClick = {
                 val n = (value.replace(',', '.').toDoubleOrNull() ?: 0.0) + step
-                onChange(if (integer) n.toInt().toString() else n.toString())
+                onChange(if (integer) n.toInt().toString() else editableNumber(n))
             }) { Text("+", fontSize = 32.sp) }
         }
     }
 }
+
+
+private fun storedInput(text: String, original: Double?, display: (Double) -> Double, store: (Double) -> Double): Double? {
+    // Preserve the exact base-unit value when an unrelated field is edited.
+    if (original != null && text == editableNumber(display(original))) return original
+    return text.trim().ifEmpty { "0" }.replace(',', '.').toDoubleOrNull()?.let(store)
+}
+
+private enum class WorkoutTransfer { COPY_TO_CURRENT, COPY_FROM_CURRENT, MOVE_FROM_CURRENT }

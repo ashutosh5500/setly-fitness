@@ -14,6 +14,7 @@ class WorkoutViewModel(private val repository: WorkoutRepository, private val sa
     val date = saved.getStateFlow("date", LocalDate.now().toString())
     val selectedId = saved.getStateFlow("exercise", "")
     val exercises = repository.exercises().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    fun workoutDates(category: String?, exerciseId: String?) = repository.workoutDates(category, exerciseId)
     val sets = date.flatMapLatest { repository.sets(LocalDate.parse(it)) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     val history = selectedId.flatMapLatest { repository.history(it) }
@@ -26,21 +27,59 @@ class WorkoutViewModel(private val repository: WorkoutRepository, private val sa
     fun moveDate(days: Long) { saved["date"] = LocalDate.parse(date.value).plusDays(days).toString() }
     fun today() { setDate(LocalDate.now()) }
     fun setDate(date: LocalDate) { saved["date"] = date.toString() }
-    fun copyPreviousWorkout(done: (Int) -> Unit) = perform {
-        done(repository.copyPreviousWorkout(LocalDate.parse(date.value)))
+    fun workoutComment(day: LocalDate) = repository.workoutComment(day)
+
+    fun saveWorkoutComment(day: LocalDate, comment: String, done: () -> Unit) = perform {
+        repository.saveWorkoutComment(day, comment)
+        done()
+    }
+
+    fun setsForDay(day: LocalDate) = repository.sets(day)
+
+    fun moveWorkout(source: LocalDate, destination: LocalDate, selectedIds: Set<String>, done: (Int) -> Unit) = perform {
+        done(repository.moveWorkout(source, destination, selectedIds))
+    }
+
+    fun copyWorkout(source: LocalDate, destination: LocalDate, selectedIds: Set<String>, done: (Int) -> Unit) = perform {
+        done(repository.copyWorkout(source, destination, selectedIds))
     }
     fun select(id: String) { saved["exercise"] = id }
     fun clearError() { _error.value = null }
+    fun renameExerciseCategory(from: String, to: String, done: () -> Unit) = perform {
+        repository.renameExerciseCategory(from, to)
+        done()
+    }
+
+    fun setExerciseArchived(id: String, archived: Boolean, done: () -> Unit) = perform {
+        repository.setExerciseArchived(id, archived)
+        done()
+    }
+
+    fun updateExerciseDetails(exercise: Exercise, done: () -> Unit) = perform {
+        repository.updateExerciseDetails(exercise.id, exercise.name, exercise.category)
+        done()
+    }
+
     fun addExercise(exercise: Exercise, done: () -> Unit) = perform {
         repository.saveExercise(exercise)
         select(exercise.id)
         done()
     }
     fun save(exercise: Exercise, set: WorkoutSet, done: () -> Unit) = perform {
-        require(validateSet(exercise, set)) { "Enter valid positive values. Weight may be zero." }
+        require(validateSet(exercise, set)) { "Enter at least one positive value and keep all other values nonnegative." }
         repository.saveSet(set)
         done()
     }
+    fun replaceExercise(day: LocalDate, exerciseId: String, replacementId: String, done: () -> Unit) = perform {
+        repository.replaceWorkoutExercise(day, exerciseId, replacementId)
+        done()
+    }
+
+    fun removeExercise(day: LocalDate, exerciseId: String, done: () -> Unit) = perform {
+        repository.removeWorkoutExercise(day, exerciseId)
+        done()
+    }
+
     fun delete(id: String) = perform { repository.deleteSet(id) }
     private fun perform(action: suspend () -> Unit) {
         if (_busy.value) return

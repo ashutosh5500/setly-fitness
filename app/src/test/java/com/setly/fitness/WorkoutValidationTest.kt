@@ -29,11 +29,13 @@ class WorkoutValidationTest {
         listOf(Double.NaN, Double.POSITIVE_INFINITY, -1.0).forEach {
             assertFalse(validateSet(exercise, set.copy(weightKg = it)))
         }
-        assertFalse(validateSet(exercise, set.copy(reps = 0)))
+        assertFalse(validateSet(exercise, set.copy(weightKg = 0.0, reps = 0)))
+        assertFalse(validateSet(exercise, set.copy(reps = -1)))
         assertFalse(validateSet(exercise, set.copy(exerciseId = "other")))
     }
 
-    @Test fun acceptsUnloadedWeight() {
+    @Test fun acceptsOnePositiveFieldWithZeroInTheOther() {
+        assertTrue(validateSet(exercise, set.copy(reps = 0)))
         assertTrue(validateSet(exercise, set.copy(weightKg = 0.0)))
     }
 }

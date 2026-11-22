@@ -1,0 +1,570 @@
+{
+  "schemaVersion": 1,
+  "referenceVersion": "25.1",
+  "referenceSha256": "e5309a1ab6e08a5800e638a28e027459b9e1871d28b517d8add91d2a7c019a3c",
+  "statusValues": [
+    "uninvestigated",
+    "specified",
+    "implemented",
+    "verified"
+  ],
+  "coverage": "Initial evidence-backed scenario catalogue. No scenario is marked verified. This file is a checklist, not an executable test runner.",
+  "scenarios": [
+    {
+      "id": "ONBOARD-01",
+      "area": "onboarding",
+      "status": "specified",
+      "evidenceType": "runtime",
+      "requirement": "Fresh welcome offers Light/Dark and Metric/Imperial; Light selected, units initially unselected.",
+      "steps": [
+        "Launch fresh install",
+        "Inspect defaults",
+        "Choose Metric and accept",
+        "Restart"
+      ],
+      "expected": [
+        "Welcome shows observed options",
+        "Chosen theme/unit survive restart"
+      ],
+      "evidence": [
+        "ev_0667835d898b4584d9b58aed49d424e62805d9ec6b2a2e68ab1f344f1a96efed"
+      ],
+      "unknowns": [
+        "No-unit acceptance/dismissal rules unresolved"
+      ],
+      "setlyVerification": {
+        "status": "not_run",
+        "artifact": null
+      }
+    },
+    {
+      "id": "SETTINGS-01",
+      "area": "settings",
+      "status": "specified",
+      "evidenceType": "runtime",
+      "requirement": "Observed defaults after Light/Metric setup: Sunday, 2.5kg increment, PR on; completion, auto-select, keep-screen off.",
+      "steps": [
+        "Fresh Light/Metric setup",
+        "Open Settings",
+        "Record values",
+        "Toggle each setting and restart"
+      ],
+      "expected": [
+        "Initial values match observed defaults",
+        "Changed values persist"
+      ],
+      "evidence": [
+        "ev_2ef53dcc6e824b7dc5c9d7ac8e242f6c312a9481200e1e2e5c3e35a86253de09"
+      ],
+      "unknowns": [
+        "Other settings/defaults require capture"
+      ],
+      "setlyVerification": {
+        "status": "not_run",
+        "artifact": null
+      }
+    },
+    {
+      "id": "CATALOGUE-01",
+      "area": "library",
+      "status": "specified",
+      "evidenceType": "static",
+      "requirement": "96 exercises in X.w.a0, eight categories in X.j.W; reference-catalogue.json contains entries.",
+      "steps": [
+        "Fresh install",
+        "Enumerate all categories and exercises",
+        "Compare names/types to catalogue JSON"
+      ],
+      "expected": [
+        "Every static seed entry found with same fields",
+        "Investigate extra runtime entries separately"
+      ],
+      "evidence": [
+        "ev_72ad01aafb6f9df31fb5a6dd419ef7e112760a50e3b2b51a7246fc02d9b33b51",
+        "ev_0adbacfc90efd52840725de398a27e55fc0d3e74ddb7d4fb2b1ab849a1215164"
+      ],
+      "unknowns": [
+        "Fresh runtime full enumeration",
+        "Later upgrade additions",
+        "Category colours"
+      ],
+      "setlyVerification": {
+        "status": "not_run",
+        "artifact": null
+      }
+    },
+    {
+      "id": "LOG-VALID-01",
+      "area": "logging",
+      "status": "specified",
+      "evidenceType": "static",
+      "requirement": "FieldValues.from valid if ANY applicable positive value; other fields remain zero.",
+      "steps": [
+        "Weight/reps exercise: save blank/blank",
+        "Save 50/blank",
+        "Save blank/8",
+        "Save 0/8",
+        "Repeat equivalent cases for ten types"
+      ],
+      "expected": [
+        "All-empty/all-zero invalid at field-model level",
+        "One positive applicable field valid at field-model level"
+      ],
+      "evidence": [
+        "ev_eea65cbb837738f1bce9e8e8db1ff2d6300cd886fb8f90350466d41ffbafc055"
+      ],
+      "unknowns": [
+        "Runtime save caller may apply additional checks",
+        "Nonfinite and negative keyboard entry",
+        "Integer rounding UI restrictions"
+      ],
+      "setlyVerification": {
+        "status": "not_run",
+        "artifact": null
+      }
+    },
+    {
+      "id": "LOG-PARSE-01",
+      "area": "logging",
+      "status": "specified",
+      "evidenceType": "static",
+      "requirement": "Numeric parse trims string, Double.parseDouble; NumberFormatException returns0. Reps result is cast to int.",
+      "steps": [
+        "Inspect decimal and whitespace input",
+        "Check invalid text",
+        "Check decimal reps via allowed input"
+      ],
+      "expected": [
+        "Parser behavior matches traced helper"
+      ],
+      "evidence": [
+        "ev_9605538a9b1a595f6110e61acffb449b1c153460e59725a098c8d8998485c991",
+        "ev_1c309937f079ca38b6b80acb70f6f1a0e018a9ff13b0a7bb4788e66bb2c63b48"
+      ],
+      "unknowns": [
+        "Allowed keyboard input and filters",
+        "Locale comma support"
+      ],
+      "setlyVerification": {
+        "status": "not_run",
+        "artifact": null
+      }
+    },
+    {
+      "id": "HOME-01",
+      "area": "home",
+      "status": "specified",
+      "evidenceType": "runtime",
+      "requirement": "Home date pager, arrows, calendar/add/overflow; empty start/copy actions.",
+      "steps": [
+        "Fresh empty home",
+        "Navigate day with arrows/swipe",
+        "Open menu",
+        "Return back"
+      ],
+      "expected": [
+        "Observed structure and menu entries match"
+      ],
+      "evidence": [
+        "ev_40e247727afb2328029a6463dc60aa6697d9cfffbd0085d9433ff8a4d60f46fd",
+        "ev_3c7b47b80d55a16237d51e7a97bd96ff9ff27f520ed2a875595b93f3a983cefd"
+      ],
+      "unknowns": [
+        "Long-press semantics",
+        "Animation timing"
+      ],
+      "setlyVerification": {
+        "status": "not_run",
+        "artifact": null
+      }
+    },
+    {
+      "id": "COPY-01",
+      "area": "copy",
+      "status": "uninvestigated",
+      "evidenceType": "none",
+      "requirement": "Do not assume current Setly nearest-previous append behavior is reference behavior.",
+      "steps": [
+        "Seed two past dates and occupied target",
+        "Try copy previous and menu copy",
+        "Inspect source selection, notes, ordering, completion, duplicates"
+      ],
+      "expected": [],
+      "evidence": [],
+      "unknowns": [
+        "Source selection",
+        "Destination merge/overwrite",
+        "Completion/notes/ordering",
+        "Empty source"
+      ],
+      "setlyVerification": {
+        "status": "not_run",
+        "artifact": null
+      }
+    },
+    {
+      "id": "HISTORY-01",
+      "area": "history",
+      "status": "uninvestigated",
+      "evidenceType": "none",
+      "requirement": "Capture history date navigation, context actions, notes, PR highlight and filters.",
+      "steps": [
+        "Create historical records",
+        "Open history",
+        "Select/long-press rows and dates",
+        "Edit and return"
+      ],
+      "expected": [],
+      "evidence": [],
+      "unknowns": [
+        "All behavior branches"
+      ],
+      "setlyVerification": {
+        "status": "not_run",
+        "artifact": null
+      }
+    },
+    {
+      "id": "ROUTINE-01",
+      "area": "routines",
+      "status": "uninvestigated",
+      "evidenceType": "resource",
+      "requirement": "Resources describe days, ordering, copy, target sets and none/previous/predefined population modes.",
+      "steps": [
+        "Create routine with two days",
+        "Test each population mode",
+        "Change previous values",
+        "Apply again"
+      ],
+      "expected": [],
+      "evidence": [
+        "ev_f07c84cb60fcb1e5b272195a6de9015da270837292e4a4b1524e053ae11efd25"
+      ],
+      "unknowns": [
+        "Runtime population and defaults"
+      ],
+      "setlyVerification": {
+        "status": "not_run",
+        "artifact": null
+      }
+    },
+    {
+      "id": "BACKUP-01",
+      "area": "backup",
+      "status": "specified",
+      "evidenceType": "static",
+      "requirement": "Backup is SQLite-derived; trim existing Drive backups to4 before upload; success timestamp and retry handling exist.",
+      "steps": [
+        "Backup fixture",
+        "Restore new installation",
+        "Compare all entities",
+        "Interrupt upload and retry",
+        "Exceed retention"
+      ],
+      "expected": [
+        "No lost data on successful roundtrip",
+        "Static pipeline corroborated at runtime"
+      ],
+      "evidence": [
+        "ev_9691180a9b6a562b59dee3201131db28f2b67ad738e8b19e4763bfaeb5aeaba4",
+        "ev_405fee1182801566fbbfa34e6926907c10668cdeba3cf80315e991b1b31a4bc4"
+      ],
+      "unknowns": [
+        "SQLite transforms/schema",
+        "OAuth runtime",
+        "Scheduling",
+        "Restore validation"
+      ],
+      "setlyVerification": {
+        "status": "not_run",
+        "artifact": null
+      }
+    },
+    {
+      "id": "GRAPH-01",
+      "area": "graphs",
+      "status": "uninvestigated",
+      "evidenceType": "mixed",
+      "requirement": "Volume weight*reps confirmed; other formula and filtering choices must be traced and compared.",
+      "steps": [
+        "Seed controlled datasets with ties, incomplete sets, future dates",
+        "Compare each graph metric/range/grouping",
+        "Test rep curves and 1RM limits"
+      ],
+      "expected": [
+        "Volume equals metricWeight * reps"
+      ],
+      "evidence": [
+        "ev_840599358a7b9b0065cc64b0b4474dd7ff78c53c402c8a8956431b5665fc1ecd"
+      ],
+      "unknowns": [
+        "1RM",
+        "PR ties",
+        "Completed filtering",
+        "Units/rounding",
+        "Grouping",
+        "Trend"
+      ],
+      "setlyVerification": {
+        "status": "not_run",
+        "artifact": null
+      }
+    },
+    {
+      "id": "CALENDAR-01",
+      "area": "calendar",
+      "status": "uninvestigated",
+      "evidenceType": "none",
+      "requirement": "Required v1 parity area; collect reference fixture before implementation.",
+      "steps": [
+        "Capture every entry point",
+        "Capture empty/populated/edit/error states",
+        "Replay with same data in Setly"
+      ],
+      "expected": [],
+      "evidence": [],
+      "unknowns": [
+        "Detailed behavior specification"
+      ],
+      "setlyVerification": {
+        "status": "not_run",
+        "artifact": null
+      }
+    },
+    {
+      "id": "EXERCISE_MANAGEMENT-01",
+      "area": "exercise_management",
+      "status": "uninvestigated",
+      "evidenceType": "none",
+      "requirement": "Required v1 parity area; collect reference fixture before implementation.",
+      "steps": [
+        "Capture every entry point",
+        "Capture empty/populated/edit/error states",
+        "Replay with same data in Setly"
+      ],
+      "expected": [],
+      "evidence": [],
+      "unknowns": [
+        "Detailed behavior specification"
+      ],
+      "setlyVerification": {
+        "status": "not_run",
+        "artifact": null
+      }
+    },
+    {
+      "id": "GROUPS_SUPERSETS-01",
+      "area": "groups_supersets",
+      "status": "uninvestigated",
+      "evidenceType": "none",
+      "requirement": "Required v1 parity area; collect reference fixture before implementation.",
+      "steps": [
+        "Capture every entry point",
+        "Capture empty/populated/edit/error states",
+        "Replay with same data in Setly"
+      ],
+      "expected": [],
+      "evidence": [],
+      "unknowns": [
+        "Detailed behavior specification"
+      ],
+      "setlyVerification": {
+        "status": "not_run",
+        "artifact": null
+      }
+    },
+    {
+      "id": "REST_TIMER-01",
+      "area": "rest_timer",
+      "status": "uninvestigated",
+      "evidenceType": "none",
+      "requirement": "Required v1 parity area; collect reference fixture before implementation.",
+      "steps": [
+        "Capture every entry point",
+        "Capture empty/populated/edit/error states",
+        "Replay with same data in Setly"
+      ],
+      "expected": [],
+      "evidence": [],
+      "unknowns": [
+        "Detailed behavior specification"
+      ],
+      "setlyVerification": {
+        "status": "not_run",
+        "artifact": null
+      }
+    },
+    {
+      "id": "WORKOUT_TIMER-01",
+      "area": "workout_timer",
+      "status": "uninvestigated",
+      "evidenceType": "none",
+      "requirement": "Required v1 parity area; collect reference fixture before implementation.",
+      "steps": [
+        "Capture every entry point",
+        "Capture empty/populated/edit/error states",
+        "Replay with same data in Setly"
+      ],
+      "expected": [],
+      "evidence": [],
+      "unknowns": [
+        "Detailed behavior specification"
+      ],
+      "setlyVerification": {
+        "status": "not_run",
+        "artifact": null
+      }
+    },
+    {
+      "id": "MEASUREMENTS-01",
+      "area": "measurements",
+      "status": "uninvestigated",
+      "evidenceType": "none",
+      "requirement": "Required v1 parity area; collect reference fixture before implementation.",
+      "steps": [
+        "Capture every entry point",
+        "Capture empty/populated/edit/error states",
+        "Replay with same data in Setly"
+      ],
+      "expected": [],
+      "evidence": [],
+      "unknowns": [
+        "Detailed behavior specification"
+      ],
+      "setlyVerification": {
+        "status": "not_run",
+        "artifact": null
+      }
+    },
+    {
+      "id": "GOALS-01",
+      "area": "goals",
+      "status": "uninvestigated",
+      "evidenceType": "none",
+      "requirement": "Required v1 parity area; collect reference fixture before implementation.",
+      "steps": [
+        "Capture every entry point",
+        "Capture empty/populated/edit/error states",
+        "Replay with same data in Setly"
+      ],
+      "expected": [],
+      "evidence": [],
+      "unknowns": [
+        "Detailed behavior specification"
+      ],
+      "setlyVerification": {
+        "status": "not_run",
+        "artifact": null
+      }
+    },
+    {
+      "id": "PLATE_CALCULATOR-01",
+      "area": "plate_calculator",
+      "status": "uninvestigated",
+      "evidenceType": "none",
+      "requirement": "Required v1 parity area; collect reference fixture before implementation.",
+      "steps": [
+        "Capture every entry point",
+        "Capture empty/populated/edit/error states",
+        "Replay with same data in Setly"
+      ],
+      "expected": [],
+      "evidence": [],
+      "unknowns": [
+        "Detailed behavior specification"
+      ],
+      "setlyVerification": {
+        "status": "not_run",
+        "artifact": null
+      }
+    },
+    {
+      "id": "EXPORT_IMPORT-01",
+      "area": "export_import",
+      "status": "uninvestigated",
+      "evidenceType": "none",
+      "requirement": "Required v1 parity area; collect reference fixture before implementation.",
+      "steps": [
+        "Capture every entry point",
+        "Capture empty/populated/edit/error states",
+        "Replay with same data in Setly"
+      ],
+      "expected": [],
+      "evidence": [],
+      "unknowns": [
+        "Detailed behavior specification"
+      ],
+      "setlyVerification": {
+        "status": "not_run",
+        "artifact": null
+      }
+    },
+    {
+      "id": "ANIMATIONS-01",
+      "area": "animations",
+      "status": "uninvestigated",
+      "evidenceType": "none",
+      "requirement": "Required v1 parity area; collect reference fixture before implementation.",
+      "steps": [
+        "Capture every entry point",
+        "Capture empty/populated/edit/error states",
+        "Replay with same data in Setly"
+      ],
+      "expected": [],
+      "evidence": [],
+      "unknowns": [
+        "Detailed behavior specification"
+      ],
+      "setlyVerification": {
+        "status": "not_run",
+        "artifact": null
+      }
+    },
+    {
+      "id": "LIFECYCLE-01",
+      "area": "lifecycle",
+      "status": "uninvestigated",
+      "evidenceType": "none",
+      "requirement": "Required v1 parity area; collect reference fixture before implementation.",
+      "steps": [
+        "Capture every entry point",
+        "Capture empty/populated/edit/error states",
+        "Replay with same data in Setly"
+      ],
+      "expected": [],
+      "evidence": [],
+      "unknowns": [
+        "Detailed behavior specification"
+      ],
+      "setlyVerification": {
+        "status": "not_run",
+        "artifact": null
+      }
+    },
+    {
+      "id": "SYNC-01",
+      "area": "sync",
+      "status": "uninvestigated",
+      "evidenceType": "product_requirement",
+      "requirement": "Continuous multi-device synchronization is a Setly addition, not established FitNotes behavior.",
+      "steps": [
+        "Edit offline on two devices",
+        "Reconnect",
+        "Resolve conflict",
+        "Delete and reconnect"
+      ],
+      "expected": [
+        "No silent conflicting overwrite",
+        "Deletes propagate without resurrection"
+      ],
+      "evidence": [],
+      "unknowns": [
+        "Sync protocol and conflict UI specification"
+      ],
+      "setlyVerification": {
+        "status": "not_run",
+        "artifact": null
+      }
+    }
+  ]
+}

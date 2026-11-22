@@ -1,0 +1,104 @@
+SETLY / FITNOTES PARITY AUDIT
+Date: 2026-11-21
+Setly baseline: commit 31cf23f; clean working tree at audit start.
+Reference: supplied FitNotes.apk, version 25.1 (64), package com.github.jamesgay.fitnotes.
+SHA-256: e5309a1ab6e08a5800e638a28e027459b9e1871d28b517d8add91d2a7c019a3c
+
+VERDICT
+Setly does not meet the requirement “identical except the app name.” It is a partial logging implementation with approximate styling. No complete screen or workflow has demonstrated full visual, behavioral and lifecycle parity. A defensible completion percentage cannot be calculated from the current evidence. Prior passing tests demonstrate selected Setly behavior, not equivalence with FitNotes.
+
+AUDIT METHOD AND LIMITS
+Reviewed production implementation, persistence, validation, navigation, graph calculations, manifest/backup configuration, and test coverage. Reused existing APK inventories, method evidence and screenshots. Added focused APK backup/method investigation and fresh emulator inspection of FitNotes onboarding, home, menu, settings and automatic backup setup. Inspected Setly's populated tracking screen without editing the user's sets.
+The reference initially had no launchable installation on the current emulator; installed the supplied APK with replacement/data-preserving mode and selected Light/Metric in its fresh welcome flow.
+This is an end-to-end implementation gap audit, not an exhaustive reverse engineering or successful replay of every FitNotes branch. Account authentication, cloud transfers, full routine/measurement/goal scenarios, all graph calculations, animation timing and failure recovery remain unverified. No cloud account was connected and no backup uploaded.
+No app code changed. Tests were reviewed, not rerun in this audit; previously recorded results are 11 unit and 5 instrumented tests.
+
+1. FEATURE AND WORKFLOW COVERAGE
+Onboarding — MISSING. Reference welcome includes theme/unit selection and contextual help. Setly enters home directly.
+Home — PARTIAL. Dates, empty/populated log, add and nearest-previous copy exist. Reference overflow exposes Settings, Copy Workout, Comment Workout, Time Workout, Share Workout, Body Tracker and Analysis; Setly has no overflow.
+Calendar — DIFFERENT/PARTIAL. Setly uses Material3 DatePicker. Reference has its own calendar workflow, workout indicators and filters. These are not implemented.
+Exercise library — PARTIAL. Only six starter exercises; different names/categories (Core vs reference Abs, Bench Press vs Flat Barbell Bench Press). No complete catalogue, category management, routine selector or edit/delete/reorder/replace workflows.
+Tracking types — PARTIAL. Ten field combinations represented. Full UI/input/formatting/default behavior for each type is not verified.
+Set CRUD — PARTIAL. Save/update/delete/completion and per-set notes exist. Exact selection, context menus, ordering, default previous values, multi-set operations and failure states are not matched.
+Units — MISSING PREFERENCES. Inputs are kg, km, integer seconds. No imperial conversion or per-exercise preferences; no matching time entry or precision rules.
+Workout metadata — MISSING. Only sets grouped by date; no separate workout model, workout comment/duration/group/order data.
+Copy/move — PARTIAL. Setly copies all undeleted sets from nearest earlier date, appends new IDs, retains values/notes and forces incomplete. Repeating creates duplicates. Arbitrary source selection, move and exact original copy semantics remain unimplemented/unverified.
+History — PARTIAL. Read-only date-grouped values. No historical row navigation/edit/copy/context actions, note/completion presentation or full filters.
+Exercise graphs — PARTIAL. Maxima, totals, rep curves, records, dates/grouping/trends/points exist. Estimated 1RM, comparisons, favourites, sharing, exact controls and gestures absent. Matching calculation labels is not proof of matching results.
+Whole-workout analysis — MISSING. Current totals are per exercise. No full analysis dashboard, distribution/breakdowns or rep-max grid.
+Records — PARTIAL. Current record graph is not the reference record-management, notification/highlight/recalculation workflow.
+Routines — MISSING. No named routine days/sections, ordering, target sets, previous-value population or apply/edit workflow.
+Supersets/groups — MISSING. No group persistence, sequencing or related timer behavior.
+Rest timer/workout timing — MISSING. No foreground/background timer, notification/sound/vibration behavior, workout duration editing or auto-start/stop.
+Body tracker/measurements/goals — MISSING. No entities or screens.
+Plate calculator — MISSING. No bars, plates, preferred configuration or target calculation.
+Settings — MISSING. No persisted theme/unit/settings screen or reference preference controls.
+Backup/restore/export — MISSING APPLICATION FLOWS. No manual files, CSV export, versioned restore validation or FitNotes backup importer.
+Google Drive — MISSING. No authentication, scheduled upload, backup listing, retention, restore, conflict handling or sync status.
+AI — CORRECTLY ABSENT per v1 scope.
+
+2. CONCRETE UI AND BEHAVIOR DIFFERENCES
+Reference toolbar exposes different actions for each screen; Setly reuses calendar/add on tracking instead of reference drawer/timer/statistics/notes/overflow.
+Setly uses text glyphs for navigation/add, custom calendar drawing, Material3 fields/dialogs/checkboxes and generic date picker. These differ from reference controls, typography, spacing, iconography and pressed states.
+Reference tracking screenshot has inset boxed +/- buttons and underlined input. Setly has plain +/- text buttons and a permanent outlined Set note field. That field moves SAVE/CLEAR and the set list lower.
+Themes in saved tracking screenshots differ, so they are not valid pixel-diff baselines. Structural/control differences remain observable. An external floating overlay is present in the current Setly device capture and must be excluded from future comparison baselines.
+Reference home uses ViewPager; Setly accumulates a horizontal drag and switches date after an 80dp threshold, without rendering the reference moving page.
+Reference day arrows are long-clickable; Setly day arrows have only click callbacks.
+No animation duration, easing, interruption or transition recording has been measured. Compose default pager animation is not verified parity.
+Fresh reference settings observed: Light/Metric selected during setup; calendar week start Sunday; weight increment 2.5kg; PR tracking checked; Mark Sets Complete, Auto-Select Next Set and Keep Screen On unchecked.
+Setly always displays completion checkboxes and offers no preference. The 2.5kg step matches the observed default only; reference makes it configurable. Setly graph weeks start Monday; whether the reference calendar-week preference affects graph grouping still needs a scenario check.
+Setly follows system theme, rather than the selected/persisted reference theme.
+
+3. DATA AND CALCULATION FINDINGS
+WorkoutDatabase.kt has only ExerciseEntity and SetEntity. Category is a freeform exercise string. There is no storage for the missing workflows listed above; UI additions alone cannot provide parity.
+Useful foundations: persistent Room database, foreign keys, indexes, UUIDs, set deletion tombstones and transactional copying. No destructive migration fallback observed. No demonstrated data loss was found in this audit.
+Validation requires all applicable metrics; weight >=0, other fields >0 and finite. These are current Setly rules, not reference-proven boundaries.
+Graph filtering includes only completed, valid sets; history includes incomplete sets. Reference completion filtering still needs verification, especially since completion display is optional.
+Current workout count = distinct dates containing this exercise. Grouping weeks = Monday. PR = strict increase of maximum weight separately per rep count, excluding ties. Trend = least-squares over elapsed calendar days. These remain assumptions.
+Rolling month/year graph ranges have a lower bound but no upper bound, so future-dated sets are included. Custom dates are inclusive. Confirm expected reference behavior before changing.
+Volume weight x reps is APK-confirmed (ev_840599358a7b9b0065cc64b0b4474dd7ff78c53c402c8a8956431b5665fc1ecd). Estimated 1RM helper formula still unresolved.
+Editor state is saveable while composed, but route changes remove the tracking composable; no draft store/SaveableStateHolder or unsaved-change prompt. Navigation-away draft persistence must be tested.
+ViewModel ignores writes while busy; custom exercise creation does not receive busy state. This is a UI/reporting risk, not proven corruption.
+Set validation lives above repository writes. Future import/sync must enforce invariants at a shared boundary.
+Exercise unique names are case-sensitive in storage while search is case-insensitive; exact reference duplicate rules remain unknown.
+Future schema changes require migrations and preservation tests.
+
+4. BACKUP EVIDENCE AND DEVICE TRANSFER
+Manifest has allowBackup=true and template backup XML. That does not establish tested platform restoration, explicit Google Drive integration, or user-controlled cross-device sync.
+APK method trace confirms a backup is derived from the live SQLite database and applies transformations to the copy before export through a URI. Setly's different Room schema cannot simply assume compatibility.
+Parents: ev_405fee1182801566fbbfa34e6926907c10668cdeba3cf80315e991b1b31a4bc4,
+ev_d5226d936f2b6c7c2a18d5526f575415a2370984cec8e35bed6e578a9c6fcf34,
+ev_19ad9a7bb5b5f531840e5727d4ec1e8de313ec2bc3b07c0db9dddfec458147a5.
+Drive backup trace trims existing list to four before uploading the next backup, aborts on failure, and records success timestamp:
+ev_9691180a9b6a562b59dee3201131db28f2b67ad738e8b19e4763bfaeb5aeaba4.
+Worker retry condition uses runAttemptCount < helper returning 5, followed by persisted failure/optional notification:
+ev_457ad7c304b780534a77e3f37703dd552653d0d85517d7fee0b5cb2910b840ee,
+ev_71657b72d7c4fa478d613974af561964b8218748f36d0be4da5fe68d402fa3da.
+These are static code observations, not successful cloud runs. Full format, transforms, restore validation and scheduling still require investigation.
+Reference automatic backup is established; continuous multi-device merge synchronization is a separate user-requested Setly addition, not established FitNotes behavior.
+
+5. TEST COVERAGE
+11 unit tests include a generated example test; 5 device tests include a generated example test.
+Storage tests use in-memory Room: no proof of disk/relaunch persistence, process-death recovery, migration or restore.
+Logger UI test covers one weight/reps path: category selection, save/update, history, back and date arrows.
+Graph UI test checks volume semantics and invalid custom date range, not screenshot geometry or original output.
+No differential FitNotes fixtures; no screenshot/animation acceptance; no complete ten-type UI suite; no account/restore/offline/conflict, locale, large history or lifecycle coverage.
+Build/test success must not be described as functional parity.
+
+6. REQUIRED WORK BEFORE A PARITY CLAIM
+A. Complete reference scenario catalogue: each screen/menu/dialog, entry/exit, defaults, input boundaries, empty/populated/error states and persisted outcomes.
+B. Resolve data schema, import format, units, copy semantics, calculations and settings before extending storage; protect current user data with migrations.
+C. Implement full daily workflow and catalogue/settings, then routines/groups/timers, analysis/records/measurements/goals/calculator, then portability/Drive.
+D. For each feature run identical fixture/steps in both apps; compare values, ordering, side effects, navigation and screenshots at same device/theme/font scale.
+E. Record and compare gestures/animations; exercise rotation, process recreation, background timing and failures.
+F. Only mark a feature complete when observed behavior and implementation evidence agree. Missing and unresolved are separate statuses.
+
+EVIDENCE INDEX
+Existing docs: V1_PARITY.md, UI_PARITY.md, IMPLEMENTATION_STATUS.md and fitnotes-*-evidence.json.
+New screenshots (relative to docs):
+audit/setly-track/screen.png — current populated tracker; ev_942499097441de32e6424f93fbbbbb4242a030118384a739b90f8acadf964a80.
+audit/reference-menu/screen.png — menu; ev_3c7b47b80d55a16237d51e7a97bd96ff9ff27f520ed2a875595b93f3a983cefd.
+audit/reference-settings/screen.png — settings/defaults; ev_2ef53dcc6e824b7dc5c9d7ac8e242f6c312a9481200e1e2e5c3e35a86253de09.
+audit/reference-auto-backup/screen.png — setup; ev_58513f1603064996b9e749d26b13c1eab5cde1dcd6c5c6c84971515ffb31b118.
+Prior reference/track-empty/screen.png — reviewed for structural comparison, not a matching-theme pixel baseline.
+New REA evidence exported to fitnotes-audit-evidence.json.

@@ -1,0 +1,52 @@
+FITNOTES 25.1 REFERENCE SPECIFICATION — INITIAL EVIDENCE BASELINE
+Updated 2026-11-22. Target SHA-256 e5309a1ab6e08a5800e638a28e027459b9e1871d28b517d8add91d2a7c019a3c.
+Independent Setly implementation; no AI. Functional and visual parity remain incomplete.
+
+Purpose
+reference-acceptance.json defines stable scenario IDs, observed expectations, evidence and unresolved questions. It is not an automated test suite. “Specified” means stated behavior has evidence; it does not mean every branch of the feature is understood. No scenario is parity-verified.
+
+New static discoveries
+1. The default seed method X.w.a0 contains 96 exercises. X.j.W seeds eight categories:
+1 Shoulders, 2 Triceps, 3 Biceps, 4 Chest, 5 Back, 6 Legs, 7 Abs, 8 Cardio.
+reference-catalogue.json contains all entries recovered from that method, with independent Setly type names.
+Evidence: ev_72ad01aafb6f9df31fb5a6dd419ef7e112760a50e3b2b51a7246fc02d9b33b51 and ev_0adbacfc90efd52840725de398a27e55fc0d3e74ddb7d4fb2b1ab849a1215164.
+Coverage is complete for the seed method, not proof that no upgrade path adds entries. Full fresh-install runtime comparison remains required.
+Notable: Pull Up is weight/reps; Plank and Side Plank are weight/time. Running has separate Outdoor and Treadmill entries. All other non-cardio seed entries are weight/reps.
+
+2. TrainingLogFieldValues.from marks valid when any applicable positive field exists; it does not require every field in a pair. Fields not set remain zero. Positive distance also requires a distance-unit selection. This contradicts Setly's original all-required-fields validator.
+Evidence ev_eea65cbb837738f1bce9e8e8db1ff2d6300cd886fb8f90350466d41ffbafc055.
+Runtime check on emulator-5554: Flat Barbell Bench Press saved 2.5 kg with the reps field blank. The row displayed 2.5 kgs and 0 reps, and the form retained the entered weight. Other tracking combinations and input edge cases still need comparison.
+
+3. TrainingLogEditView.d parses Double.parseDouble(trimmed input), returning zero on NumberFormatException. getRepsFieldValue casts that numeric result to int.
+Evidence ev_9605538a9b1a595f6110e61acffb449b1c153460e59725a098c8d8998485c991 and ev_1c309937f079ca38b6b80acb70f6f1a0e018a9ff13b0a7bb4788e66bb2c63b48.
+These helper observations do not prove that every string is reachable through the keyboard/filter UI. Nonfinite values, negatives and locale decimal behavior require runtime checks.
+
+Previous values on opening a tracker
+On emulator-5554, after saving a Flat Barbell Bench Press set with 2.5 kg and no reps, reopening from that day's workout and opening the same exercise on the following day both prefilled 2.5 kg and kept reps blank. Backdated sessions, mixed sets and completion status rules are still unverified.
+
+Prior runtime baseline
+Welcome theme/unit choices, home menu, category list, tracker structure and Settings defaults are in UI_PARITY.md and PARITY_AUDIT.txt. Fresh settings observed after selecting Light/Metric: Sunday week start, 2.5kg increment, PR tracking enabled; completion display, auto-select and keep screen on disabled.
+Reference tracker has timer/statistics/info/overflow actions, inset +/- controls and no permanent Setly-style note field. Exact geometry and animations are still unmeasured.
+
+Copy source selection
+On a fresh FitNotes 25.1 install, Copy Previous Workout on the empty home screen opens Calendar with the instruction "Select the workout you would like to copy". The calendar drawer offers Month View, List View, category filters and an exercise filter. A populated source opened a dialog with selected-by-default exercise and individual set checkboxes, plus Edit and Copy. Copy then asked for confirmation naming the destination. Copying a 2.5 kg / 0 reps test set into an occupied date appended a second set. The populated-day Copy Workout menu also offers Copy This Workout and Move This Workout. The Edit step, move behavior and completion flags still need verification.
+
+Data-preserving catalogue mapping recommendation
+Never replace existing exercise IDs or types based only on name. Existing Setly Pull Up and Plank use different types; preserve their records and semantics. Add canonical reference entries only where no exact match exists, with stable namespace IDs. Fresh installations can use the canonical catalogue exclusively. Upgrades must retain all legacy exercises and either keep a clearly distinguished legacy entry or provide an explicit user migration workflow; do not silently move sets to a different tracking type. Bench Press and Squat legacy names need the same care. A name-only unique constraint needs a conflict strategy before canonical same-name/different-type insertion.
+
+Estimated one-rep max
+The DEX reference for TrainingLog.getEstimatedOneRepMaxMetric calls R0.i.a(double, int), which delegates to R0.h.a.b. For positive weight w and rep count r:
+- r <= 10: w / (1.0278 - 0.0278 * r)
+- r > 10: w * (1 + r / 30.0)
+- Nonpositive weight or reps: 0
+For 100 kg, the helper returns approximately 133.39 kg at 10 reps and 136.67 kg at 11 reps before display rounding.
+The reverse helper for deriving weight at a target rep count applies the inverse of the same piecewise formulas.
+Static evidence: ev_46c81b9ce5804701390f46522084c1a588328b1c6fd2ac3ad2231a35e409422c (DEX caller), ev_7bff6e063556130873bc3bc504bdd043a1de3e8d658f16a252f11c669d46d048 (delegation), ev_361d7f28691b273302cb053fb42dcf083fb06b33b186185f8cf7b1daeac14738 (estimate), ev_7885f981c914ec18b5480b70fd84797e4a1ac46d73189a083f39258df47e5d33 (inverse). Bundle: fitnotes-rep-max-evidence.json.
+This resolves the base calculation. Rep-limit settings, graph aggregation and display rounding still need separate verification.
+
+Unresolved before dependent implementation
+Copy/move selection and merge behavior; previous-value defaults; category colours and sort settings; limits and time editor; all routine population edge cases; graph formula/default/rounding boundaries; rest/workout timer lifecycle; measurement/goal behavior; backup transformations and restore validation; complete menu/dialog inventory; animation measurements.
+Continuous sync is a separately requested Setly feature and must not be reported as observed FitNotes behavior.
+
+Acceptance discipline
+Use identical data, dates, theme, device density and font scale in both apps. Record entry/exit and Back paths; empty/populated/error/selected/edit states; resulting values and persistence; screenshots and timing. A feature may move to verified only with comparison artifacts and passing differential scenarios. Existing Setly tests are insufficient by themselves.

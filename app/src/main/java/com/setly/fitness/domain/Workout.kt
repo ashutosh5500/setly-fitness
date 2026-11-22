@@ -18,7 +18,7 @@ enum class ExerciseType(val title: String, val fields: List<LogField>) {
     REPS_TIME("Reps and time", listOf(LogField.REPS, LogField.TIME))
 }
 
-data class Exercise(val id: String, val name: String, val category: String, val type: ExerciseType)
+data class Exercise(val id: String, val name: String, val category: String, val type: ExerciseType, val archived: Boolean = false)
 
 data class WorkoutSet(
     val id: String,
@@ -40,20 +40,29 @@ data class WorkoutSet(
     }
 }
 
-fun validateSet(exercise: Exercise, set: WorkoutSet): Boolean =
-    set.exerciseId == exercise.id && exercise.type.fields.all { field ->
-        val value = set.value(field)
-        value != null && value.isFinite() && value >= 0 &&
-            (field == LogField.WEIGHT || value > 0)
-    }
+fun validateSet(exercise: Exercise, set: WorkoutSet): Boolean {
+    if (set.exerciseId != exercise.id) return false
+    val values = exercise.type.fields.map(set::value)
+    return values.all { it != null && it.isFinite() && it >= 0 } &&
+        values.any { it != null && it > 0 }
+}
 
 interface WorkoutRepository {
     fun exercises(): Flow<List<Exercise>>
+    fun workoutDates(category: String?, exerciseId: String?): Flow<List<LocalDate>>
+    fun workoutComment(date: LocalDate): Flow<String>
+    suspend fun saveWorkoutComment(date: LocalDate, comment: String)
     fun sets(date: LocalDate): Flow<List<WorkoutSet>>
     fun history(exerciseId: String): Flow<List<WorkoutSet>>
-    suspend fun copyPreviousWorkout(date: LocalDate): Int
+    suspend fun moveWorkout(source: LocalDate, destination: LocalDate, selectedIds: Set<String>): Int
+    suspend fun copyWorkout(source: LocalDate, destination: LocalDate, selectedIds: Set<String>? = null): Int
     suspend fun initialize()
+    suspend fun renameExerciseCategory(from: String, to: String)
+    suspend fun setExerciseArchived(id: String, archived: Boolean)
+    suspend fun updateExerciseDetails(id: String, name: String, category: String)
     suspend fun saveExercise(exercise: Exercise)
     suspend fun saveSet(set: WorkoutSet)
+    suspend fun replaceWorkoutExercise(date: LocalDate, exerciseId: String, replacementId: String)
+    suspend fun removeWorkoutExercise(date: LocalDate, exerciseId: String)
     suspend fun deleteSet(id: String)
 }

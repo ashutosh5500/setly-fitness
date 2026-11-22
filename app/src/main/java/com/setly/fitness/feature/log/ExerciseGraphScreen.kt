@@ -20,6 +20,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.setly.fitness.domain.*
+import com.setly.fitness.domain.settings.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
@@ -32,7 +33,7 @@ private enum class GraphPeriod(val label: String, val months: Long?) {
 }
 
 @Composable
-internal fun HistoryChart(exercise: Exercise, history: List<WorkoutSet>) {
+internal fun HistoryChart(exercise: Exercise, history: List<WorkoutSet>, units: UnitSystem = UnitSystem.METRIC) {
     val available = remember(exercise.type) { GraphMetric.entries.filter { it.supports(exercise.type) } }
     var metricName by rememberSaveable(exercise.id) { mutableStateOf(available.first().name) }
     var periodName by rememberSaveable(exercise.id) { mutableStateOf(GraphPeriod.ALL.name) }
@@ -87,14 +88,18 @@ internal fun HistoryChart(exercise: Exercise, history: List<WorkoutSet>) {
         FilterChip(showPoints, { showPoints = !showPoints }, label = { Text("Points") })
         FilterChip(showTrend, { showTrend = !showTrend }, label = { Text("Trend") })
     }
-    val currentGraph = graph
+    val currentGraph = remember(graph, units, metric) {
+        graph?.let { source -> ExerciseGraph(source.series.map { series ->
+            series.copy(points = series.points.map { it.copy(value = units.graphValue(metric, it.value)) })
+        }) }
+    }
     when {
         invalidDate || invalidReps -> Unit
         currentGraph == null -> LinearProgressIndicator(Modifier.fillMaxWidth())
         currentGraph.points.isEmpty() -> Text("No records found for the selected time period", Modifier.padding(vertical = 24.dp))
         else -> {
-            Text(metric.unit, style = MaterialTheme.typography.labelMedium)
-            GraphPlot(currentGraph, metric, fromZero, showPoints, showTrend)
+            Text(units.graphUnit(metric), style = MaterialTheme.typography.labelMedium)
+            GraphPlot(currentGraph, metric, units.graphUnit(metric), fromZero, showPoints, showTrend)
             Text("Completed sets only", style = MaterialTheme.typography.labelSmall)
         }
     }
@@ -115,7 +120,7 @@ private fun GraphChoice(label: String, value: String, choices: List<String>, onS
 }
 
 @Composable
-private fun GraphPlot(graph: ExerciseGraph, metric: GraphMetric, fromZero: Boolean, showPoints: Boolean, showTrend: Boolean) {
+private fun GraphPlot(graph: ExerciseGraph, metric: GraphMetric, unit: String, fromZero: Boolean, showPoints: Boolean, showTrend: Boolean) {
     val palette = listOf(MaterialTheme.colorScheme.primary, Color(0xFFEF6C00), Color(0xFF43A047),
         Color(0xFFAB47BC), Color(0xFFEF5350), Color(0xFF26A69A), Color(0xFF8D6E63), Color(0xFF78909C))
     val trends = remember(graph, showTrend) { if (showTrend) graph.series.map { trendLine(it.points) } else emptyList() }
@@ -182,7 +187,7 @@ private fun GraphPlot(graph: ExerciseGraph, metric: GraphMetric, fromZero: Boole
         if (lastDay != firstDay) drawContext.canvas.nativeCanvas.drawText(last, left + width - paint.measureText(last), size.height - 4.dp.toPx(), paint)
     }
     selected?.let { (label, point) ->
-        Text("${point.date} · $label · ${formatValue(point.value)} ${metric.unit}", modifier = Modifier.padding(vertical = 8.dp))
+        Text("${point.date} · $label · ${formatValue(point.value)} ${unit}", modifier = Modifier.padding(vertical = 8.dp))
     }
     graph.series.forEachIndexed { index, series ->
         Text("●  ${series.label}", color = palette[index % palette.size], style = MaterialTheme.typography.labelMedium)

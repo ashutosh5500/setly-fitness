@@ -49,7 +49,8 @@ class ExerciseGraphTest {
         val sets = listOf(
             WorkoutSet("a", run.id, day, distanceKm = 5.0, durationSeconds = 1800),
             WorkoutSet("b", run.id, day, distanceKm = 5.0, durationSeconds = 1500),
-            WorkoutSet("invalid", run.id, day, distanceKm = 0.0, durationSeconds = 0))
+            WorkoutSet("distance-only", run.id, day, distanceKm = 5.0, durationSeconds = 0),
+            WorkoutSet("time-only", run.id, day, distanceKm = 0.0, durationSeconds = 60))
         assertEquals(12.0, exerciseGraph(run, sets, GraphMetric.MAX_SPEED).points.single().value, .001)
         assertEquals(5.0, exerciseGraph(run, sets, GraphMetric.MAX_PACE).points.single().value, .001)
         assertTrue(exerciseGraph(run, sets, GraphMetric.WORKOUT_VOLUME).series.isEmpty())

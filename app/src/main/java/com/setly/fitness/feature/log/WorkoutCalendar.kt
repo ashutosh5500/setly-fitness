@@ -1,0 +1,223 @@
+package com.setly.fitness.feature.log
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.setly.fitness.domain.Exercise
+import kotlinx.coroutines.flow.Flow
+import java.time.DayOfWeek
+import java.time.LocalDate
+import java.time.YearMonth
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+import java.time.format.TextStyle
+import java.util.Locale
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun WorkoutCalendar(
+    date: LocalDate,
+    exercises: List<Exercise>,
+    datesFor: (category: String?, exerciseId: String?) -> Flow<List<LocalDate>>,
+    onDismiss: () -> Unit,
+    onSelect: (LocalDate) -> Unit,
+    choosingCopySource: Boolean = false,
+    choosingDestination: Boolean = false
+) {
+    var monthText by rememberSaveable(date) { mutableStateOf(YearMonth.from(date).toString()) }
+    var listMode by rememberSaveable { mutableStateOf(false) }
+    var jump by rememberSaveable { mutableStateOf(false) }
+    val month = YearMonth.parse(monthText)
+    var category by rememberSaveable { mutableStateOf<String?>(null) }
+    var exerciseId by rememberSaveable { mutableStateOf<String?>(null) }
+    val categories = remember(exercises) { exercises.map { it.category }.distinct().sorted() }
+    val candidates = remember(exercises, category) {
+        exercises.filter { category == null || it.category == category }.sortedBy { it.name }
+    }
+    val selectedExercise = candidates.find { it.id == exerciseId }
+    val dates = remember(category, exerciseId) { datesFor(category, exerciseId) }
+    val workoutDates by key(category, exerciseId) { dates.collectAsStateWithLifecycle(initialValue = emptyList()) }
+    val logged = remember(workoutDates) { workoutDates.toHashSet() }
+    val canOpen: (LocalDate) -> Boolean = { day ->
+        when {
+            choosingCopySource -> day != date && day in logged
+            choosingDestination -> day != date
+            else -> true
+        }
+    }
+    if (jump) {
+        val picker = rememberDatePickerState(
+            initialDisplayedMonthMillis = month.atDay(1).atStartOfDay(java.time.ZoneOffset.UTC).toInstant().toEpochMilli(),
+            initialDisplayMode = DisplayMode.Input
+        )
+        val target = picker.selectedDateMillis?.let {
+            java.time.Instant.ofEpochMilli(it).atZone(java.time.ZoneOffset.UTC).toLocalDate()
+        }
+        DatePickerDialog(
+            onDismissRequest = { jump = false },
+            confirmButton = {
+                TextButton(enabled = target != null && (choosingCopySource || canOpen(target)), onClick = {
+                    target?.let {
+                        if (choosingCopySource) {
+                            monthText = YearMonth.from(it).toString()
+                            jump = false
+                        } else {
+                            onSelect(it)
+                        }
+                    }
+                }) { Text(if (choosingCopySource) "Show month" else "Open day") }
+            },
+            dismissButton = { TextButton(onClick = { jump = false }) { Text("Back") } }
+        ) { DatePicker(picker) }
+        return
+    }
+
+    val locale = Locale.getDefault()
+    val start = month.atDay(1).dayOfWeek.value % 7
+    val weekCount = (start + month.lengthOfMonth() + 6) / 7
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(when {
+                choosingCopySource -> "Choose workout to copy"
+                choosingDestination -> "Choose destination"
+                else -> "Workout calendar"
+            })
+        },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                CalendarFilter("Category", category ?: "All categories", categories.map { it to it }, "All categories") {
+                    category = it
+                    exerciseId = null
+                }
+                CalendarFilter("Exercise", selectedExercise?.name ?: "All exercises",
+                    candidates.map { it.id to it.name }, "All exercises") {
+                    exerciseId = it
+                }
+                TextButton(onClick = { listMode = !listMode }) {
+                    Text(if (listMode) "Show month view" else "Show workout list")
+                }
+                if (listMode) {
+                    val selectableDates = workoutDates.asReversed().filter(canOpen)
+                    if (selectableDates.isEmpty()) {
+                        Text("No workouts match the selected filters.", modifier = Modifier.padding(vertical = 12.dp))
+                    } else {
+                        val formatter = DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL)
+                        LazyColumn(Modifier.fillMaxWidth().heightIn(max = 244.dp)) {
+                            items(selectableDates, key = { it.toEpochDay() }) { day ->
+                                TextButton(onClick = { onSelect(day) }, modifier = Modifier.fillMaxWidth()) {
+                                    Text(day.format(formatter))
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        MonthArrow("‹", "Previous month") { monthText = month.minusMonths(1).toString() }
+                        TextButton(onClick = { jump = true }, modifier = Modifier.weight(1f)) {
+                            Text(month.format(DateTimeFormatter.ofPattern("LLLL yyyy", locale)))
+                        }
+                        MonthArrow("›", "Next month") { monthText = month.plusMonths(1).toString() }
+                    }
+                    Row {
+                        for (index in 0..6) {
+                            val weekday = DayOfWeek.SUNDAY.plus(index.toLong())
+                            Box(Modifier.weight(1f).height(28.dp), contentAlignment = Alignment.Center) {
+                                Text(weekday.getDisplayName(TextStyle.NARROW, locale))
+                            }
+                        }
+                    }
+                    repeat(weekCount) { week ->
+                        Row {
+                            repeat(7) { column ->
+                                val day = week * 7 + column - start + 1
+                                Box(Modifier.weight(1f).height(42.dp), contentAlignment = Alignment.Center) {
+                                    if (day in 1..month.lengthOfMonth()) {
+                                        val dayDate = month.atDay(day)
+                                        val hasWorkout = dayDate in logged
+                                        val selected = dayDate == date
+                                        val label = dayDate.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL))
+                                        Surface(
+                                            shape = CircleShape,
+                                            color = if (hasWorkout) MaterialTheme.colorScheme.primaryContainer
+                                                else MaterialTheme.colorScheme.surface,
+                                            border = if (selected) androidx.compose.foundation.BorderStroke(
+                                                1.dp, MaterialTheme.colorScheme.primary
+                                            ) else null,
+                                            modifier = Modifier.fillMaxSize().padding(2.dp)
+                                                .selectable(selected, enabled = canOpen(dayDate), role = Role.Button, onClick = { onSelect(dayDate) })
+                                                .semantics { contentDescription = if (hasWorkout) "$label, workout logged" else label }
+                                        ) {
+                                            Box(contentAlignment = Alignment.Center) {
+                                                Text(day.toString(), color = if (canOpen(dayDate)) MaterialTheme.colorScheme.onSurface
+                                                    else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f))
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    Text("Highlighted days match the selected filters.", style = MaterialTheme.typography.bodySmall)
+                }
+            }
+        },
+        confirmButton = {
+            if (!choosingCopySource) {
+                val today = LocalDate.now()
+                TextButton(enabled = canOpen(today), onClick = { onSelect(today) }) { Text("Today") }
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+    )
+}
+
+@Composable
+private fun MonthArrow(symbol: String, label: String, onClick: () -> Unit) {
+    IconButton(onClick = onClick, modifier = Modifier.semantics { contentDescription = label }) {
+        Text(symbol, style = MaterialTheme.typography.headlineSmall)
+    }
+}
+
+
+@Composable
+private fun CalendarFilter(
+    label: String,
+    selection: String,
+    options: List<Pair<String, String>>,
+    allLabel: String,
+    onSelect: (String?) -> Unit
+) {
+    var expanded by remember { mutableStateOf(false) }
+    Box {
+        OutlinedButton(onClick = { expanded = true }, modifier = Modifier.fillMaxWidth()) {
+            Text("$label: $selection")
+        }
+        DropdownMenu(expanded, onDismissRequest = { expanded = false }, modifier = Modifier.heightIn(max = 300.dp)) {
+            DropdownMenuItem(text = { Text(allLabel) }, onClick = {
+                expanded = false
+                onSelect(null)
+            })
+            options.forEach { (id, name) ->
+                DropdownMenuItem(text = { Text(name) }, onClick = {
+                    expanded = false
+                    onSelect(id)
+                })
+            }
+        }
+    }
+}
