@@ -5,6 +5,50 @@ import kotlinx.coroutines.flow.map
 import java.time.LocalDate
 
 class LocalWorkoutRepository(private val dao: WorkoutDao) : WorkoutRepository {
+    override fun routines() = dao.routines().map { rows ->
+        rows.map { row ->
+            Routine(row.routine.id, row.routine.name, row.days.sortedBy { it.day.position }.map { day ->
+                RoutineDay(day.day.id, day.day.name, day.exercises.sortedBy { it.position }.map { entry ->
+                    RoutineExercise(entry.id, entry.exerciseId, entry.setCount,
+                        RoutineTarget(entry.weightKg, entry.reps, entry.distanceKm, entry.seconds))
+                })
+            })
+        }
+    }
+
+    override suspend fun saveRoutine(id: String, name: String) {
+        require(name.isNotBlank()) { "Enter a routine name." }
+        dao.saveRoutine(RoutineEntity(id, name.trim()))
+    }
+
+    override suspend fun deleteRoutine(id: String) = dao.deleteRoutine(id)
+
+    override suspend fun saveRoutineDay(routineId: String, id: String, name: String) {
+        require(name.isNotBlank()) { "Enter a day name." }
+        dao.saveRoutineDay(routineId, id, name.trim())
+    }
+
+    override suspend fun deleteRoutineDay(id: String) = dao.deleteRoutineDay(id)
+
+    override suspend fun moveRoutineDay(routineId: String, id: String, direction: Int) =
+        dao.moveRoutineDay(routineId, id, direction)
+
+    override suspend fun saveRoutineExercise(dayId: String, entry: RoutineExercise) {
+        require(entry.setCount in 1..100) { "Enter a set count from 1 to 100." }
+        val target = entry.target
+        require(listOfNotNull(target.weightKg, target.distanceKm).all { it.isFinite() && it >= 0 } &&
+            listOfNotNull(target.reps, target.seconds).all { it >= 0 }) { "Enter nonnegative targets or leave them blank." }
+        dao.saveRoutineExercise(dayId, entry)
+    }
+
+    override suspend fun deleteRoutineExercise(id: String) = dao.deleteRoutineExercise(id)
+
+    override suspend fun moveRoutineExercise(dayId: String, id: String, direction: Int) =
+        dao.moveRoutineExercise(dayId, id, direction)
+
+    override suspend fun startRoutineDay(dayId: String, date: LocalDate, mode: RoutineStartMode): String =
+        dao.startRoutineDay(dayId, date.toString(), mode)
+
     override fun exercises() = dao.exercises().map { rows ->
         rows.map { Exercise(it.id, it.name, it.category, ExerciseType.valueOf(it.type), it.archived) }
     }
@@ -58,7 +102,7 @@ class LocalWorkoutRepository(private val dao: WorkoutDao) : WorkoutRepository {
 
     override suspend fun saveSet(set: WorkoutSet) {
         dao.saveSet(SetEntity(set.id, set.exerciseId, set.date.toString(), set.weightKg, set.reps,
-            set.distanceKm, set.durationSeconds, set.note, set.completed, set.createdAt))
+            set.distanceKm, set.durationSeconds, set.note, set.completed, set.createdAt, routinePlanned = set.routinePlanned))
     }
 
     override suspend fun replaceWorkoutExercise(date: LocalDate, exerciseId: String, replacementId: String) {
@@ -73,4 +117,4 @@ class LocalWorkoutRepository(private val dao: WorkoutDao) : WorkoutRepository {
 }
 
 private fun SetEntity.toDomain() = WorkoutSet(id, exerciseId, LocalDate.parse(date), weightKg, reps,
-    distanceKm, durationSeconds, note, completed, createdAt)
+    distanceKm, durationSeconds, note, completed, createdAt, routinePlanned)

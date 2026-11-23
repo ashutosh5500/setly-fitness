@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.doublePreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.setly.fitness.domain.settings.AppSettings
 import com.setly.fitness.domain.settings.AppTheme
@@ -34,6 +35,7 @@ class DataStoreSettingsRepository(private val store: DataStore<Preferences>) : S
             preferences[completion] = updated.showCompletedSets
             preferences[awake] = updated.keepScreenOn
             preferences[increment] = updated.weightIncrementKg
+            preferences[guides] = updated.dismissedGuides
         }
     }
 
@@ -43,7 +45,8 @@ class DataStoreSettingsRepository(private val store: DataStore<Preferences>) : S
         onboardingComplete = preferences[onboarding] ?: false,
         showCompletedSets = preferences[completion] ?: false,
         keepScreenOn = preferences[awake] ?: false,
-        weightIncrementKg = preferences[increment]?.takeIf { it.isFinite() && it > 0 } ?: 2.5
+        weightIncrementKg = preferences[increment]?.takeIf { it.isFinite() && it > 0 } ?: 2.5,
+        dismissedGuides = preferences[guides].orEmpty()
     )
 
     private companion object {
@@ -52,6 +55,7 @@ class DataStoreSettingsRepository(private val store: DataStore<Preferences>) : S
         val onboarding = booleanPreferencesKey("onboarding_complete")
         val completion = booleanPreferencesKey("show_completed_sets")
         val awake = booleanPreferencesKey("keep_screen_on")
+        val guides = stringSetPreferencesKey("dismissed_guides")
         val increment = doublePreferencesKey("weight_increment_kg")
     }
 }

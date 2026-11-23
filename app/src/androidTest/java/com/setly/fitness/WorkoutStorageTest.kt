@@ -20,7 +20,7 @@ class WorkoutStorageTest {
             val date = LocalDate.of(2026, 1, 10)
             assertEquals(0, repository.copyWorkout(date.minusDays(2), date))
             repository.saveSet(WorkoutSet("older", "catalogue-flat-barbell-bench-press", date.minusDays(4), weightKg = 10.0, reps = 5))
-            val source = WorkoutSet("source", "catalogue-flat-barbell-bench-press", date.minusDays(5), weightKg = 50.0, reps = 8, note = "Retain note")
+            val source = WorkoutSet("source", "catalogue-flat-barbell-bench-press", date.minusDays(5), weightKg = 50.0, reps = 8, note = "Retain note", routinePlanned = true)
             repository.saveSet(source)
             val excluded = source.copy(id = "excluded", reps = 4)
             repository.saveSet(excluded)
@@ -38,6 +38,7 @@ class WorkoutStorageTest {
             assertEquals(source.weightKg, copied.weightKg)
             assertEquals(source.note, copied.note)
             assertFalse(copied.completed)
+            assertFalse(copied.routinePlanned)
             assertEquals(setOf(source, excluded), repository.sets(source.date).first().toSet())
         } finally { db.close() }
     }

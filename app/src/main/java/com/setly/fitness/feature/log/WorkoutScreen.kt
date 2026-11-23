@@ -66,6 +66,9 @@ fun WorkoutScreen(model: WorkoutViewModel, settings: AppSettings = AppSettings()
     val history = observedHistory.filter { it.exerciseId == selectedId }
     val selected = exercises.find { it.id == selectedId }
     var route by rememberSaveable { mutableStateOf("home") }
+    var routineId by rememberSaveable { mutableStateOf<String?>(null) }
+    var routineDayId by rememberSaveable { mutableStateOf<String?>(null) }
+    var timerDialog by rememberSaveable { mutableStateOf(false) }
     var returnRoute by rememberSaveable { mutableStateOf("home") }
     var settingsReturnRoute by rememberSaveable { mutableStateOf("home") }
     var category by rememberSaveable { mutableStateOf("") }
@@ -85,6 +88,8 @@ fun WorkoutScreen(model: WorkoutViewModel, settings: AppSettings = AppSettings()
         when {
             route == "settings" -> route = settingsReturnRoute
             route == "track" -> route = returnRoute
+            route == "routines" && routineDayId != null -> routineDayId = null
+            route == "routines" && routineId != null -> routineId = null
             route == "list" && showArchived -> { showArchived = false; search = "" }
             route == "list" && category.isNotEmpty() -> category = ""
             else -> route = "home"
@@ -105,14 +110,23 @@ fun WorkoutScreen(model: WorkoutViewModel, settings: AppSettings = AppSettings()
         SettingsScreen(settings, settingsBusy, onSettingsChange, back)
         return
     }
+    val dismissGuide: (String) -> Unit = { guide ->
+        onSettingsChange(settings.copy(dismissedGuides = settings.dismissedGuides + guide))
+    }
     val openLibrary = { showArchived = false; category = ""; search = ""; route = "list" }
     Surface(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().safeDrawingPadding().imePadding()) {
             WorkoutToolbar(
-                title = when (route) { "list" -> if (category.isEmpty()) "All Exercises" else category; "track" -> selected?.name ?: "Exercise"; else -> "Setly" },
+                title = when (route) { "list" -> if (category.isEmpty()) "All Exercises" else category; "track" -> selected?.name ?: "Exercise"; "routines" -> "Routines"; else -> "Setly" },
                 canGoBack = route != "home", onBack = back,
-                onCalendar = if (route != "list") ({ calendar = true }) else null,
-                onAdd = if (route == "list") ({ create = true }) else openLibrary,
+                onCalendar = if (route == "home" || route == "track") ({ calendar = true }) else null,
+                onAdd = when (route) {
+                    "routines" -> null
+                    "list" -> ({ create = true })
+                    else -> openLibrary
+                },
+                onRoutines = if (route == "home") ({ route = "routines" }) else null,
+                onTimer = if (route == "home" || route == "track") ({ timerDialog = true }) else null,
                 onSettings = { settingsReturnRoute = route; route = "settings" },
                 onCopyThis = if (route == "home" && sets.isNotEmpty() && !busy) ({
                     transfer = WorkoutTransfer.COPY_FROM_CURRENT
@@ -136,7 +150,39 @@ fun WorkoutScreen(model: WorkoutViewModel, settings: AppSettings = AppSettings()
                     }
                 }) else null
             )
+            RestTimerBar(model.restTimer)
+            if (route == "home" || route == "list") {
+                val heading = if (route == "home") "Your workout log" else "Find an exercise"
+                val message = if (route == "home") {
+                    "Use the date arrows or swipe to browse workouts. Tap the calendar to jump to a day, or start a workout to log an exercise."
+                } else {
+                    "Browse by category or search by name. Open the menu beside an exercise to edit or hide it."
+                }
+                FirstVisitGuide(
+                    visible = settings.onboardingComplete && route !in settings.dismissedGuides,
+                    heading = heading,
+                    message = message,
+                    busy = settingsBusy,
+                    onDismiss = { dismissGuide(route) }
+                )
+            }
             when (route) {
+                "routines" -> RoutineScreen(
+                    model = model,
+                    date = date,
+                    exercises = exercises,
+                    units = settings.unitSystem,
+                    busy = busy,
+                    routineId = routineId,
+                    dayId = routineDayId,
+                    onRoutine = { routineId = it; routineDayId = null },
+                    onDay = { routineDayId = it },
+                    onOpenExercise = { exerciseId ->
+                        model.select(exerciseId)
+                        returnRoute = "routines"
+                        route = "track"
+                    }
+                )
                 "home" -> {
                     var drag by remember { mutableFloatStateOf(0f) }
                     Column(Modifier.fillMaxSize().pointerInput(dateText) {
@@ -201,7 +247,13 @@ fun WorkoutScreen(model: WorkoutViewModel, settings: AppSettings = AppSettings()
                                     }
                                     items(group, key = { it.id }) { set ->
                                         SetRow(exercise, set, busy, settings,
-                                            onComplete = { exercise?.let { model.save(it, set.copy(completed = !set.completed)) {} } },
+                                            onComplete = {
+                                                exercise?.let {
+                                                    model.save(it, set.copy(completed = !set.completed)) {
+                                                        if (!set.completed) model.restTimer.startIfAutomatic()
+                                                    }
+                                                }
+                                            },
                                             onSelect = { model.select(id); returnRoute = "home"; route = "track" })
                                     }
                                 }
@@ -232,10 +284,35 @@ fun WorkoutScreen(model: WorkoutViewModel, settings: AppSettings = AppSettings()
                     )
                 }
                 "track" -> if (selected != null) {
+                    if (returnRoute == "routines") {
+                        val routines by model.routines.collectAsStateWithLifecycle()
+                        val entries = routines.find { it.id == routineId }?.days?.find { it.id == routineDayId }?.exercises.orEmpty()
+                        val index = entries.indexOfFirst { it.exerciseId == selected.id }
+                        val next = if (index >= 0) entries.getOrNull(index + 1) else null
+                        if (next != null) {
+                            val nextExercise = exercises.find { it.id == next.exerciseId && !it.archived }
+                            if (nextExercise != null) {
+                                TextButton(onClick = { model.select(nextExercise.id) }, enabled = !busy) {
+                                    Text("Next exercise: ${nextExercise.name}")
+                                }
+                            }
+                        }
+                    }
+                    key(selected.id) {
                     ExerciseTracking(selected, date, sets.filter { it.exerciseId == selected.id }, history, busy, settings,
-                        onSave = { set, done -> model.save(selected, set, done) },
-                        onComplete = { model.save(selected, it.copy(completed = !it.completed)) {} },
+                        onSave = { set, newlyLogged, done ->
+                            model.save(selected, set) {
+                                if (newlyLogged) model.restTimer.startIfAutomatic()
+                                done()
+                            }
+                        },
+                        onComplete = { set ->
+                            model.save(selected, set.copy(completed = !set.completed)) {
+                                if (!set.completed) model.restTimer.startIfAutomatic()
+                            }
+                        },
                         onDelete = { deletingId = it.id })
+                    }
                 }
             }
         }
@@ -299,6 +376,7 @@ fun WorkoutScreen(model: WorkoutViewModel, settings: AppSettings = AppSettings()
     if (create) ExerciseDialog(onDismiss = { create = false }, onSave = {
         model.addExercise(it) { create = false; returnRoute = "list"; route = "track" }
     })
+    if (timerDialog) RestTimerDialog(model.restTimer, onDismiss = { timerDialog = false })
     if (editingComment) {
         comment?.let { current ->
             WorkoutCommentDialog(
@@ -313,7 +391,11 @@ fun WorkoutScreen(model: WorkoutViewModel, settings: AppSettings = AppSettings()
         }
     }
     if (calendar) {
-        WorkoutCalendar(date, exercises, model::workoutDates, onDismiss = { calendar = false }, onSelect = {
+        WorkoutCalendar(date, exercises, model::workoutDates,
+            showGuide = settings.onboardingComplete && "calendar" !in settings.dismissedGuides,
+            guideBusy = settingsBusy,
+            onDismissGuide = { dismissGuide("calendar") },
+            onDismiss = { calendar = false }, onSelect = {
             model.setDate(it)
             calendar = false
         })
@@ -378,7 +460,8 @@ fun WorkoutScreen(model: WorkoutViewModel, settings: AppSettings = AppSettings()
 
 @Composable
 private fun WorkoutToolbar(title: String, canGoBack: Boolean, onBack: () -> Unit,
-    onCalendar: (() -> Unit)?, onAdd: () -> Unit, onSettings: () -> Unit, onShare: (() -> Unit)?,
+    onCalendar: (() -> Unit)?, onAdd: (() -> Unit)?, onSettings: () -> Unit, onShare: (() -> Unit)?,
+    onRoutines: (() -> Unit)?, onTimer: (() -> Unit)?,
     onCopyThis: (() -> Unit)?, onMoveThis: (() -> Unit)?, onComment: (() -> Unit)?) {
     var menu by remember { mutableStateOf(false) }
     val foreground = MaterialTheme.colorScheme.onSurface
@@ -400,10 +483,16 @@ private fun WorkoutToolbar(title: String, canGoBack: Boolean, onBack: () -> Unit
                 }
             }
         }
-        ToolbarAction("+", "Add exercise", onAdd)
+        if (onAdd != null) ToolbarAction("+", "Add exercise", onAdd)
         Box {
             ToolbarAction("⋮", "Overflow") { menu = true }
             DropdownMenu(menu, onDismissRequest = { menu = false }) {
+                if (onRoutines != null) DropdownMenuItem(
+                    text = { Text("Routines") }, onClick = { menu = false; onRoutines() }
+                )
+                if (onTimer != null) DropdownMenuItem(
+                    text = { Text("Rest timer") }, onClick = { menu = false; onTimer() }
+                )
                 if (onCopyThis != null) {
                     DropdownMenuItem(
                         text = { Text("Copy this workout") },
@@ -461,8 +550,14 @@ private fun DateNavigation(date: LocalDate, previous: () -> Unit, next: () -> Un
 private fun SetRow(exercise: Exercise?, set: WorkoutSet, busy: Boolean, settings: AppSettings, onComplete: () -> Unit, onSelect: () -> Unit) {
     Row(Modifier.fillMaxWidth().clickable(onClick = onSelect).padding(horizontal = 20.dp),
         verticalAlignment = Alignment.CenterVertically) {
-        Text(setDescription(exercise, set, settings.unitSystem), modifier = Modifier.weight(1f), fontSize = 18.sp)
-        if (settings.showCompletedSets) Checkbox(checked = set.completed, enabled = !busy, onCheckedChange = { onComplete() },
+        Column(Modifier.weight(1f)) {
+            Text(setDescription(exercise, set, settings.unitSystem), fontSize = 18.sp)
+            if (!set.completed) {
+                Text(if (set.routinePlanned) "Planned" else "Pending", style = MaterialTheme.typography.labelSmall)
+            }
+        }
+        if (settings.showCompletedSets) Checkbox(checked = set.completed,
+            enabled = !busy && exercise != null && validateSet(exercise, set), onCheckedChange = { onComplete() },
             modifier = Modifier.semantics { contentDescription = "Complete set: ${setDescription(exercise, set, settings.unitSystem)}" })
     }
     if (set.note.isNotBlank()) Text(set.note, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 20.dp))
@@ -471,7 +566,7 @@ private fun SetRow(exercise: Exercise?, set: WorkoutSet, busy: Boolean, settings
 
 @Composable
 private fun ExerciseTracking(exercise: Exercise, date: LocalDate, sets: List<WorkoutSet>, history: List<WorkoutSet>,
-    busy: Boolean, settings: AppSettings, onSave: (WorkoutSet, () -> Unit) -> Unit, onComplete: (WorkoutSet) -> Unit, onDelete: (WorkoutSet) -> Unit) {
+    busy: Boolean, settings: AppSettings, onSave: (WorkoutSet, Boolean, () -> Unit) -> Unit, onComplete: (WorkoutSet) -> Unit, onDelete: (WorkoutSet) -> Unit) {
     val pager = rememberPagerState { 3 }
     val scope = rememberCoroutineScope()
     var editId by rememberSaveable(exercise.id, date.toString(), settings.unitSystem.name) { mutableStateOf<String?>(null) }
@@ -547,17 +642,21 @@ private fun ExerciseTracking(exercise: Exercise, date: LocalDate, sets: List<Wor
                                         } else null,
                                         durationSeconds = if (LogField.TIME in fields) seconds.trim().ifEmpty { "0" }.toIntOrNull() else null,
                                         note = note,
-                                        completed = original?.completed ?: true,
-                                        createdAt = original?.createdAt ?: System.currentTimeMillis()
+                                        createdAt = original?.createdAt ?: System.currentTimeMillis(),
+                                        routinePlanned = original?.routinePlanned ?: false
                                     )
                                     if (!validateSet(exercise, candidate)) validation = true
                                     else {
                                         allowPrefill = false
-                                        onSave(candidate) { editId = null }
+                                        onSave(candidate, original?.completed != true) { editId = null }
                                     }
                                 }, enabled = !busy && (editId == null || original != null), shape = RoundedCornerShape(12.dp),
                                     modifier = Modifier.weight(1f)) {
-                                    Text(if (editId == null) "SAVE" else "UPDATE")
+                                    Text(when {
+                                        editId == null -> "SAVE"
+                                        original?.completed == false -> "LOG SET"
+                                        else -> "UPDATE"
+                                    })
                                 }
                                 OutlinedButton(onClick = {
                                     allowPrefill = false

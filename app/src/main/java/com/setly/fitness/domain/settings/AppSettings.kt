@@ -12,7 +12,8 @@ data class AppSettings(
     val onboardingComplete: Boolean = false,
     val showCompletedSets: Boolean = false,
     val keepScreenOn: Boolean = false,
-    val weightIncrementKg: Double = 2.5
+    val weightIncrementKg: Double = 2.5,
+    val dismissedGuides: Set<String> = emptySet()
 )
 
 interface SettingsRepository {

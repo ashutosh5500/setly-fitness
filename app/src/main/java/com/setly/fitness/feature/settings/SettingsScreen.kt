@@ -1,5 +1,8 @@
 package com.setly.fitness.feature.settings
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -14,6 +17,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -28,6 +35,17 @@ import com.setly.fitness.ui.theme.ReferenceAccent
 fun WelcomeDialog(saving: Boolean, onComplete: (AppTheme, UnitSystem) -> Unit) {
     var theme by rememberSaveable { mutableStateOf(AppTheme.LIGHT.name) }
     var units by rememberSaveable { mutableStateOf<String?>(null) }
+    var invalidAttempts by rememberSaveable { mutableIntStateOf(0) }
+    val shake = remember { Animatable(0f) }
+    val shakeDistance = with(LocalDensity.current) { 8.dp.toPx() }
+    LaunchedEffect(invalidAttempts, units) {
+        shake.snapTo(0f)
+        if (invalidAttempts > 0 && units == null) {
+            for (offset in listOf(-1f, 1f, -0.6f, 0.6f, 0f)) {
+                shake.animateTo(offset * shakeDistance, tween(55))
+            }
+        }
+    }
     AlertDialog(onDismissRequest = {}, properties = DialogProperties(
         dismissOnBackPress = false, dismissOnClickOutside = false),
         title = { Text("Welcome to Setly") },
@@ -38,15 +56,25 @@ fun WelcomeDialog(saving: Boolean, onComplete: (AppTheme, UnitSystem) -> Unit) {
                     ChoiceRow(option.name.lowercase().replaceFirstChar { it.uppercase() }, theme == option.name, !saving) { theme = option.name }
                 }
                 HorizontalDivider(Modifier.padding(vertical = 8.dp))
-                Text("Unit System")
-                UnitSystem.entries.forEach { option ->
-                    ChoiceRow(if (option == UnitSystem.METRIC) "Metric (kgs)" else "Imperial (lbs)", units == option.name, !saving) { units = option.name }
+                Column(Modifier.graphicsLayer { translationX = shake.value }) {
+                    Text("Unit System")
+                    UnitSystem.entries.forEach { option ->
+                        ChoiceRow(if (option == UnitSystem.METRIC) "Metric (kgs)" else "Imperial (lbs)",
+                            units == option.name, !saving) { units = option.name }
+                    }
+                }
+                AnimatedVisibility(invalidAttempts > 0 && units == null) {
+                    Text("Choose a unit system to continue.", color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
                 }
                 Text("Your selections can be changed from the Settings menu later.", Modifier.padding(top = 16.dp))
             }
         },
-        confirmButton = { TextButton(enabled = units != null && !saving,
-            onClick = { units?.let { onComplete(AppTheme.valueOf(theme), UnitSystem.valueOf(it)) } }) { Text("OK") } })
+        confirmButton = { TextButton(enabled = !saving, onClick = {
+            val selectedUnits = units
+            if (selectedUnits == null) invalidAttempts++
+            else onComplete(AppTheme.valueOf(theme), UnitSystem.valueOf(selectedUnits))
+        }) { Text("OK") } })
 }
 
 @Composable

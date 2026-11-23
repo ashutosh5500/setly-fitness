@@ -1,6 +1,10 @@
 package com.setly.fitness.data
 
 import androidx.room.*
+import com.setly.fitness.domain.ExerciseType
+import com.setly.fitness.domain.LogField
+import com.setly.fitness.domain.RoutineExercise
+import com.setly.fitness.domain.RoutineStartMode
 import kotlinx.coroutines.flow.Flow
 
 @Entity(tableName = "exercises", indices = [Index(value = ["name"], unique = true)])
@@ -30,7 +34,8 @@ data class SetEntity(
     val completed: Boolean,
     val createdAt: Long,
     val updatedAt: Long = System.currentTimeMillis(),
-    val deleted: Boolean = false
+    val deleted: Boolean = false,
+    @ColumnInfo(defaultValue = "0") val routinePlanned: Boolean = false
 )
 
 @Entity(tableName = "workout_comments")
@@ -41,6 +46,122 @@ data class WorkoutCommentEntity(
 
 @Dao
 interface WorkoutDao {
+    @Transaction
+    @Query("SELECT * FROM routines ORDER BY name COLLATE NOCASE, id")
+    fun routines(): Flow<List<RoutineWithDays>>
+
+    @Upsert
+    suspend fun saveRoutine(routine: RoutineEntity)
+
+    @Query("DELETE FROM routines WHERE id = :id")
+    suspend fun deleteRoutine(id: String)
+
+    @Query("SELECT * FROM routine_days WHERE routineId = :routineId ORDER BY position, id")
+    suspend fun routineDays(routineId: String): List<RoutineDayEntity>
+
+    @Upsert
+    suspend fun upsertRoutineDay(day: RoutineDayEntity)
+
+    @Transaction
+    suspend fun saveRoutineDay(routineId: String, id: String, name: String) {
+        val days = routineDays(routineId)
+        val position = days.find { it.id == id }?.position ?: ((days.lastOrNull()?.position ?: -1) + 1)
+        upsertRoutineDay(RoutineDayEntity(id, routineId, name, position))
+    }
+
+    @Query("DELETE FROM routine_days WHERE id = :id")
+    suspend fun deleteRoutineDay(id: String)
+
+    @Transaction
+    suspend fun moveRoutineDay(routineId: String, id: String, direction: Int) {
+        val days = routineDays(routineId)
+        val index = days.indexOfFirst { it.id == id }
+        if (index < 0) return
+        val day = days[index]
+        val neighbour = days.getOrNull(index + direction) ?: return
+        upsertRoutineDay(day.copy(position = neighbour.position))
+        upsertRoutineDay(neighbour.copy(position = day.position))
+    }
+
+    @Query("SELECT * FROM routine_exercises WHERE dayId = :dayId ORDER BY position, id")
+    suspend fun routineExercises(dayId: String): List<RoutineExerciseEntity>
+
+    @Upsert
+    suspend fun upsertRoutineExercise(entry: RoutineExerciseEntity)
+
+    @Transaction
+    suspend fun saveRoutineExercise(dayId: String, entry: RoutineExercise) {
+        val exercises = routineExercises(dayId)
+        require(exercises.none { it.id != entry.id && it.exerciseId == entry.exerciseId }) {
+            "This exercise is already on the routine day."
+        }
+        val position = exercises.find { it.id == entry.id }?.position ?: ((exercises.lastOrNull()?.position ?: -1) + 1)
+        val target = entry.target
+        upsertRoutineExercise(RoutineExerciseEntity(entry.id, dayId, entry.exerciseId, position, entry.setCount,
+            target.weightKg, target.reps, target.distanceKm, target.seconds))
+    }
+
+    @Query("DELETE FROM routine_exercises WHERE id = :id")
+    suspend fun deleteRoutineExercise(id: String)
+
+    @Transaction
+    suspend fun moveRoutineExercise(dayId: String, id: String, direction: Int) {
+        val exercises = routineExercises(dayId)
+        val index = exercises.indexOfFirst { it.id == id }
+        if (index < 0) return
+        val entry = exercises[index]
+        val neighbour = exercises.getOrNull(index + direction) ?: return
+        upsertRoutineExercise(entry.copy(position = neighbour.position))
+        upsertRoutineExercise(neighbour.copy(position = entry.position))
+    }
+
+    @Query("SELECT * FROM exercises WHERE id = :id")
+    suspend fun exerciseById(id: String): ExerciseEntity?
+
+    @Query("""
+        SELECT * FROM workout_sets WHERE exerciseId = :exerciseId AND completed = 1 AND deleted = 0
+          AND date = (SELECT MAX(date) FROM workout_sets WHERE exerciseId = :exerciseId
+              AND date < :date AND completed = 1 AND deleted = 0)
+        ORDER BY createdAt, id
+    """)
+    suspend fun previousCompletedSets(exerciseId: String, date: String): List<SetEntity>
+
+    @Transaction
+    suspend fun startRoutineDay(dayId: String, date: String, mode: RoutineStartMode): String {
+        val entries = routineExercises(dayId)
+        require(entries.isNotEmpty()) { "Add exercises before starting this routine day." }
+        val plannedSets = mutableListOf<SetEntity>()
+        val now = System.currentTimeMillis()
+        for (entry in entries) {
+            val exercise = exerciseById(entry.exerciseId)
+            require(exercise != null && !exercise.archived) {
+                "Restore or remove hidden exercises before starting this routine day."
+            }
+            if (mode == RoutineStartMode.MANUAL) continue
+            val fields = ExerciseType.valueOf(exercise.type).fields
+            val previous = previousCompletedSets(entry.exerciseId, date)
+            val useTargets = mode == RoutineStartMode.TARGETS
+            repeat(entry.setCount) { index ->
+                val prior = previous.getOrNull(index) ?: previous.lastOrNull()
+                plannedSets += SetEntity(
+                    id = java.util.UUID.randomUUID().toString(),
+                    exerciseId = entry.exerciseId,
+                    date = date,
+                    weightKg = if (LogField.WEIGHT in fields) entry.weightKg.takeIf { useTargets } ?: prior?.weightKg else null,
+                    reps = if (LogField.REPS in fields) entry.reps.takeIf { useTargets } ?: prior?.reps else null,
+                    distanceKm = if (LogField.DISTANCE in fields) entry.distanceKm.takeIf { useTargets } ?: prior?.distanceKm else null,
+                    durationSeconds = if (LogField.TIME in fields) entry.seconds.takeIf { useTargets } ?: prior?.durationSeconds else null,
+                    note = "",
+                    completed = false,
+                    createdAt = now + plannedSets.size,
+                    routinePlanned = true
+                )
+            }
+        }
+        if (plannedSets.isNotEmpty()) insertSets(plannedSets)
+        return entries.first().exerciseId
+    }
+
     @Query("SELECT comment FROM workout_comments WHERE date = :date")
     fun workoutComment(date: String): Flow<String?>
 
@@ -86,6 +207,7 @@ interface WorkoutDao {
                 date = destination,
                 completed = false,
                 createdAt = now + index,
+                routinePlanned = false,
                 updatedAt = now
             )
         }
@@ -143,9 +265,10 @@ interface WorkoutDao {
     suspend fun deleteSet(id: String, now: Long)
 }
 
-@Database(entities = [ExerciseEntity::class, SetEntity::class, WorkoutCommentEntity::class],
-    version = 3, exportSchema = true,
-    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)])
+@Database(entities = [ExerciseEntity::class, SetEntity::class, WorkoutCommentEntity::class,
+        RoutineEntity::class, RoutineDayEntity::class, RoutineExerciseEntity::class],
+    version = 5, exportSchema = true,
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4), AutoMigration(from = 4, to = 5)])
 abstract class WorkoutDatabase : RoomDatabase() {
     abstract fun workoutDao(): WorkoutDao
 }

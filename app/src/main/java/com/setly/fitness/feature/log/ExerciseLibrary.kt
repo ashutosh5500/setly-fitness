@@ -5,8 +5,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
@@ -90,16 +89,8 @@ internal fun ExerciseLibrary(
                             Box(Modifier.weight(1f)) {
                                 LibraryRow(exercise.name, detail, enabled = !exercise.archived) { onExerciseSelected(exercise) }
                             }
-                            if (onArchiveExercise != null) {
-                                TextButton(onClick = { onArchiveExercise(exercise) }) {
-                                    Text(if (exercise.archived) "Restore" else "Hide")
-                                }
-                            }
-                            if (onEditExercise != null && !exercise.archived) {
-                                TextButton(
-                                    onClick = { onEditExercise(exercise) },
-                                    modifier = Modifier.semantics { contentDescription = "Edit ${exercise.name}" }
-                                ) { Text("Edit") }
+                            if (onArchiveExercise != null || (!exercise.archived && onEditExercise != null)) {
+                                LibraryExerciseMenu(exercise, onEditExercise, onArchiveExercise)
                             }
                         }
                     }
@@ -127,6 +118,38 @@ private fun LibraryRow(title: String, detail: String, enabled: Boolean = true, o
                 Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Text("›", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
+        }
+    }
+}
+
+
+@Composable
+private fun LibraryExerciseMenu(
+    exercise: Exercise,
+    onEdit: ((Exercise) -> Unit)?,
+    onArchive: ((Exercise) -> Unit)?
+) {
+    var expanded by remember { mutableStateOf(false) }
+    Box {
+        IconButton(
+            onClick = { expanded = true },
+            modifier = Modifier.semantics { contentDescription = "Actions for ${exercise.name}" }
+        ) {
+            ReferenceActionIcon("⋮", MaterialTheme.colorScheme.onSurface)
+        }
+        DropdownMenu(expanded, onDismissRequest = { expanded = false }) {
+            if (!exercise.archived && onEdit != null) {
+                DropdownMenuItem(text = { Text("Edit exercise") }, onClick = {
+                    expanded = false
+                    onEdit(exercise)
+                })
+            }
+            if (onArchive != null) {
+                DropdownMenuItem(text = { Text(if (exercise.archived) "Restore exercise" else "Hide exercise") }, onClick = {
+                    expanded = false
+                    onArchive(exercise)
+                })
+            }
         }
     }
 }

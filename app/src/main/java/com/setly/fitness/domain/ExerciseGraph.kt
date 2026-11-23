@@ -6,6 +6,7 @@ import java.time.temporal.TemporalAdjusters
 
 enum class GraphMetric(val title: String, val unit: String, vararg val required: LogField) {
     MAX_WEIGHT("Max Weight", "kgs", LogField.WEIGHT),
+    ESTIMATED_ONE_REP_MAX("Estimated 1RM", "kgs", LogField.WEIGHT, LogField.REPS),
     MAX_REPS("Max Reps", "reps", LogField.REPS),
     MAX_DISTANCE("Max Distance", "km", LogField.DISTANCE),
     MAX_TIME("Max Time", "seconds", LogField.TIME),
@@ -77,6 +78,7 @@ fun exerciseGraph(
             val values = sets.mapNotNull { set ->
                 when (metric) {
                     GraphMetric.MAX_WEIGHT, GraphMetric.WORKOUT_WEIGHT -> set.weightKg
+                    GraphMetric.ESTIMATED_ONE_REP_MAX -> estimatedOneRepMax(set.weightKg ?: 0.0, set.reps ?: 0)
                     GraphMetric.MAX_REPS, GraphMetric.WORKOUT_REPS -> set.reps?.toDouble()
                     GraphMetric.MAX_DISTANCE, GraphMetric.WORKOUT_DISTANCE -> set.distanceKm
                     GraphMetric.MAX_TIME, GraphMetric.WORKOUT_TIME -> set.durationSeconds?.toDouble()
@@ -103,6 +105,12 @@ fun exerciseGraph(
             value?.takeIf { it.isFinite() }?.let { GraphPoint(date, it) }
         }
     return ExerciseGraph(if (points.isEmpty()) emptyList() else listOf(GraphSeries(metric.title, points)))
+}
+
+private fun estimatedOneRepMax(weight: Double, reps: Int): Double? {
+    if (weight <= 0.0 || reps <= 0) return null
+    return if (reps <= 10) weight / (1.0278 - 0.0278 * reps)
+    else weight * (1.0 + reps / 30.0)
 }
 
 /** Least-squares trend against calendar days, rather than evenly spaced array positions. */

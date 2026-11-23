@@ -41,9 +41,9 @@ internal fun ExerciseDialog(
 internal fun setDescription(exercise: Exercise?, set: WorkoutSet, units: UnitSystem = UnitSystem.METRIC): String =
     exercise?.type?.fields?.joinToString(" · ") { field ->
         when (field) {
-            LogField.WEIGHT -> "${set.weightKg?.let { if (units == UnitSystem.METRIC) it.toString() else editableNumber(units.displayWeight(it)) }} ${units.weightUnit}"
-            LogField.REPS -> "${set.reps} reps"
-            LogField.DISTANCE -> "${set.distanceKm?.let { if (units == UnitSystem.METRIC) it.toString() else editableNumber(units.displayDistance(it)) }} ${units.distanceUnit}"
-            LogField.TIME -> "${set.durationSeconds} seconds"
+            LogField.WEIGHT -> "${set.weightKg?.let { if (units == UnitSystem.METRIC) it.toString() else editableNumber(units.displayWeight(it)) } ?: "—"} ${units.weightUnit}"
+            LogField.REPS -> "${set.reps ?: "—"} reps"
+            LogField.DISTANCE -> "${set.distanceKm?.let { if (units == UnitSystem.METRIC) it.toString() else editableNumber(units.displayDistance(it)) } ?: "—"} ${units.distanceUnit}"
+            LogField.TIME -> "${set.durationSeconds ?: "—"} seconds"
         }
     } ?: ""

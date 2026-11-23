@@ -35,7 +35,7 @@ fun editableNumber(value: Double): String = if (value.isFinite()) {
 } else ""
 
 fun UnitSystem.graphValue(metric: GraphMetric, value: Double): Double = when (metric) {
-    GraphMetric.MAX_WEIGHT, GraphMetric.MAX_VOLUME, GraphMetric.WORKOUT_VOLUME,
+    GraphMetric.ESTIMATED_ONE_REP_MAX, GraphMetric.MAX_WEIGHT, GraphMetric.MAX_VOLUME, GraphMetric.WORKOUT_VOLUME,
     GraphMetric.WORKOUT_WEIGHT, GraphMetric.WEIGHT_FOR_REPS, GraphMetric.PERSONAL_RECORDS -> displayWeight(value)
     GraphMetric.MAX_DISTANCE, GraphMetric.WORKOUT_DISTANCE, GraphMetric.MAX_SPEED -> displayDistance(value)
     GraphMetric.MAX_PACE -> if (this == UnitSystem.IMPERIAL) value * KILOMETRES_PER_MILE else value
@@ -43,7 +43,7 @@ fun UnitSystem.graphValue(metric: GraphMetric, value: Double): Double = when (me
 }
 
 fun UnitSystem.graphUnit(metric: GraphMetric): String = when (metric) {
-    GraphMetric.MAX_WEIGHT, GraphMetric.WORKOUT_WEIGHT, GraphMetric.WEIGHT_FOR_REPS,
+    GraphMetric.ESTIMATED_ONE_REP_MAX, GraphMetric.MAX_WEIGHT, GraphMetric.WORKOUT_WEIGHT, GraphMetric.WEIGHT_FOR_REPS,
     GraphMetric.PERSONAL_RECORDS -> weightUnit
     GraphMetric.MAX_VOLUME, GraphMetric.WORKOUT_VOLUME -> "$weightUnit × reps"
     GraphMetric.MAX_DISTANCE, GraphMetric.WORKOUT_DISTANCE -> distanceUnit

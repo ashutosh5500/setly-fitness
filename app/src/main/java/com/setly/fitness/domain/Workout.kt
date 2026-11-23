@@ -30,7 +30,8 @@ data class WorkoutSet(
     val durationSeconds: Int? = null,
     val note: String = "",
     val completed: Boolean = true,
-    val createdAt: Long = System.currentTimeMillis()
+    val createdAt: Long = System.currentTimeMillis(),
+    val routinePlanned: Boolean = false
 ) {
     fun value(field: LogField): Double? = when (field) {
         LogField.WEIGHT -> weightKg
@@ -47,7 +48,7 @@ fun validateSet(exercise: Exercise, set: WorkoutSet): Boolean {
         values.any { it != null && it > 0 }
 }
 
-interface WorkoutRepository {
+interface WorkoutRepository : RoutineRepository {
     fun exercises(): Flow<List<Exercise>>
     fun workoutDates(category: String?, exerciseId: String?): Flow<List<LocalDate>>
     fun workoutComment(date: LocalDate): Flow<String>

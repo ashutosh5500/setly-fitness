@@ -1,0 +1,59 @@
+package com.setly.fitness.data
+
+import androidx.room.*
+
+@Entity(tableName = "routines")
+data class RoutineEntity(@PrimaryKey val id: String, val name: String)
+
+@Entity(
+    tableName = "routine_days",
+    foreignKeys = [ForeignKey(
+        entity = RoutineEntity::class, parentColumns = ["id"], childColumns = ["routineId"],
+        onDelete = ForeignKey.CASCADE
+    )],
+    indices = [Index("routineId")]
+)
+data class RoutineDayEntity(
+    @PrimaryKey val id: String,
+    val routineId: String,
+    val name: String,
+    val position: Int
+)
+
+@Entity(
+    tableName = "routine_exercises",
+    foreignKeys = [
+        ForeignKey(
+            entity = RoutineDayEntity::class, parentColumns = ["id"], childColumns = ["dayId"],
+            onDelete = ForeignKey.CASCADE
+        ),
+        ForeignKey(
+            entity = ExerciseEntity::class, parentColumns = ["id"], childColumns = ["exerciseId"],
+            onDelete = ForeignKey.RESTRICT
+        )
+    ],
+    indices = [Index("dayId", "exerciseId", unique = true), Index("exerciseId")]
+)
+data class RoutineExerciseEntity(
+    @PrimaryKey val id: String,
+    val dayId: String,
+    val exerciseId: String,
+    val position: Int,
+    val setCount: Int,
+    val weightKg: Double?,
+    val reps: Int?,
+    val distanceKm: Double?,
+    val seconds: Int?
+)
+
+data class RoutineDayWithExercises(
+    @Embedded val day: RoutineDayEntity,
+    @Relation(parentColumn = "id", entityColumn = "dayId")
+    val exercises: List<RoutineExerciseEntity>
+)
+
+data class RoutineWithDays(
+    @Embedded val routine: RoutineEntity,
+    @Relation(parentColumn = "id", entityColumn = "routineId", entity = RoutineDayEntity::class)
+    val days: List<RoutineDayWithExercises>
+)

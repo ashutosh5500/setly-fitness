@@ -14,6 +14,52 @@ class WorkoutViewModel(private val repository: WorkoutRepository, private val sa
     val date = saved.getStateFlow("date", LocalDate.now().toString())
     val selectedId = saved.getStateFlow("exercise", "")
     val exercises = repository.exercises().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    val routines = repository.routines().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    internal val restTimer = RestTimerState(saved)
+
+    fun saveRoutine(id: String, name: String, done: () -> Unit) = perform {
+        repository.saveRoutine(id, name)
+        done()
+    }
+
+    fun deleteRoutine(id: String, done: () -> Unit) = perform {
+        repository.deleteRoutine(id)
+        done()
+    }
+
+    fun saveRoutineDay(routineId: String, id: String, name: String, done: () -> Unit) = perform {
+        repository.saveRoutineDay(routineId, id, name)
+        done()
+    }
+
+    fun deleteRoutineDay(id: String, done: () -> Unit) = perform {
+        repository.deleteRoutineDay(id)
+        done()
+    }
+
+    fun moveRoutineDay(routineId: String, id: String, direction: Int) = perform {
+        repository.moveRoutineDay(routineId, id, direction)
+    }
+
+    fun saveRoutineExercise(dayId: String, entry: RoutineExercise, done: () -> Unit) = perform {
+        repository.saveRoutineExercise(dayId, entry)
+        done()
+    }
+
+    fun deleteRoutineExercise(id: String, done: () -> Unit) = perform {
+        repository.deleteRoutineExercise(id)
+        done()
+    }
+
+    fun moveRoutineExercise(dayId: String, id: String, direction: Int) = perform {
+        repository.moveRoutineExercise(dayId, id, direction)
+    }
+
+    fun startRoutineDay(dayId: String, day: LocalDate, mode: RoutineStartMode, done: (String) -> Unit) = perform {
+        val firstExercise = repository.startRoutineDay(dayId, day, mode)
+        done(firstExercise)
+    }
+
     fun workoutDates(category: String?, exerciseId: String?) = repository.workoutDates(category, exerciseId)
     val sets = date.flatMapLatest { repository.sets(LocalDate.parse(it)) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())

@@ -30,7 +30,9 @@ class SettingsFlowTest {
     @Test fun onboardingRequiresExplicitUnits() {
         var selection: Pair<AppTheme, UnitSystem>? = null
         compose.setContent { SetlyTheme { WelcomeDialog(false) { theme, units -> selection = theme to units } } }
-        compose.onNodeWithText("OK").assertIsNotEnabled()
+        compose.onNodeWithText("OK").performClick()
+        compose.onNodeWithText("Choose a unit system to continue.").assertIsDisplayed()
+        compose.runOnIdle { assertEquals(null, selection) }
         compose.onNodeWithText("Imperial (lbs)").performClick()
         compose.onNodeWithText("Dark").performClick()
         compose.onNodeWithText("OK").assertIsEnabled().performClick()
