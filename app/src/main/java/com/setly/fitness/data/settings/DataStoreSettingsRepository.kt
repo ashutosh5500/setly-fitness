@@ -15,6 +15,7 @@ import com.setly.fitness.domain.settings.SettingsRepository
 import com.setly.fitness.domain.settings.UnitSystem
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import java.time.DayOfWeek
 
 private val Context.setlyPreferences by preferencesDataStore(name = "setly_settings")
 
@@ -36,6 +37,7 @@ class DataStoreSettingsRepository(private val store: DataStore<Preferences>) : S
             preferences[awake] = updated.keepScreenOn
             preferences[increment] = updated.weightIncrementKg
             preferences[guides] = updated.dismissedGuides
+            preferences[weekStart] = updated.firstDayOfWeek.name
         }
     }
 
@@ -46,7 +48,8 @@ class DataStoreSettingsRepository(private val store: DataStore<Preferences>) : S
         showCompletedSets = preferences[completion] ?: false,
         keepScreenOn = preferences[awake] ?: false,
         weightIncrementKg = preferences[increment]?.takeIf { it.isFinite() && it > 0 } ?: 2.5,
-        dismissedGuides = preferences[guides].orEmpty()
+        dismissedGuides = preferences[guides].orEmpty(),
+        firstDayOfWeek = DayOfWeek.entries.firstOrNull { it.name == preferences[weekStart] } ?: DayOfWeek.SUNDAY
     )
 
     private companion object {
@@ -56,6 +59,7 @@ class DataStoreSettingsRepository(private val store: DataStore<Preferences>) : S
         val completion = booleanPreferencesKey("show_completed_sets")
         val awake = booleanPreferencesKey("keep_screen_on")
         val guides = stringSetPreferencesKey("dismissed_guides")
+        val weekStart = stringPreferencesKey("first_day_of_week")
         val increment = doublePreferencesKey("weight_increment_kg")
     }
 }

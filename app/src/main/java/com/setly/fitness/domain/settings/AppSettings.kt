@@ -1,6 +1,7 @@
 package com.setly.fitness.domain.settings
 
 import kotlinx.coroutines.flow.Flow
+import java.time.DayOfWeek
 
 enum class AppTheme { LIGHT, DARK }
 enum class UnitSystem { METRIC, IMPERIAL }
@@ -13,7 +14,8 @@ data class AppSettings(
     val showCompletedSets: Boolean = false,
     val keepScreenOn: Boolean = false,
     val weightIncrementKg: Double = 2.5,
-    val dismissedGuides: Set<String> = emptySet()
+    val dismissedGuides: Set<String> = emptySet(),
+    val firstDayOfWeek: DayOfWeek = DayOfWeek.SUNDAY
 )
 
 interface SettingsRepository {

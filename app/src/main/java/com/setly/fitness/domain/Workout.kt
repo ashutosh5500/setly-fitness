@@ -48,12 +48,16 @@ fun validateSet(exercise: Exercise, set: WorkoutSet): Boolean {
         values.any { it != null && it > 0 }
 }
 
-interface WorkoutRepository : RoutineRepository {
+interface WorkoutRepository : RoutineRepository, BodyMeasurementRepository {
     fun exercises(): Flow<List<Exercise>>
+    fun trainingTotals(start: LocalDate?, end: LocalDate, category: String?, exerciseId: String?): Flow<List<DailyTrainingTotals>>
     fun workoutDates(category: String?, exerciseId: String?): Flow<List<LocalDate>>
     fun workoutComment(date: LocalDate): Flow<String>
     suspend fun saveWorkoutComment(date: LocalDate, comment: String)
     fun sets(date: LocalDate): Flow<List<WorkoutSet>>
+    suspend fun importFitNotesSets(rows: List<FitNotesSet>): FitNotesImportResult
+    suspend fun importFitNotesBackup(data: FitNotesBackupData): FitNotesImportResult
+    suspend fun workoutExportRows(): List<WorkoutExportRow>
     fun history(exerciseId: String): Flow<List<WorkoutSet>>
     suspend fun moveWorkout(source: LocalDate, destination: LocalDate, selectedIds: Set<String>): Int
     suspend fun copyWorkout(source: LocalDate, destination: LocalDate, selectedIds: Set<String>? = null): Int

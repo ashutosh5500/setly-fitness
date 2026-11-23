@@ -1,0 +1,96 @@
+package com.setly.fitness
+
+import androidx.room.Room
+import androidx.test.platform.app.InstrumentationRegistry
+import com.setly.fitness.data.LocalWorkoutRepository
+import com.setly.fitness.data.PreparedWorkoutBackup
+import com.setly.fitness.data.WorkoutBackup
+import com.setly.fitness.data.WorkoutDatabase
+import com.setly.fitness.domain.GoalDirection
+import com.setly.fitness.domain.MeasurementEntry
+import com.setly.fitness.domain.MeasurementGoal
+import com.setly.fitness.domain.MeasurementType
+import com.setly.fitness.domain.WorkoutSet
+import com.setly.fitness.domain.RoutineExercise
+import com.setly.fitness.domain.RoutineTarget
+import com.setly.fitness.domain.RoutineStartMode
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.json.JSONArray
+import org.json.JSONObject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
+import java.time.LocalDate
+
+class WorkoutBackupTest {
+    @Test fun restoresLocalDataAndRollsBackAnInvalidForeignKey() = runBlocking {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val db = Room.inMemoryDatabaseBuilder(context, WorkoutDatabase::class.java).build()
+        try {
+            val repository = LocalWorkoutRepository(db.workoutDao())
+            val backup = WorkoutBackup(db)
+            repository.initialize()
+            val day = LocalDate.of(2026, 1, 5)
+            val exerciseId = "catalogue-flat-barbell-bench-press"
+            val original = WorkoutSet("saved", exerciseId, day, weightKg = 45.0, reps = 6, note = "First set")
+            val measurement = MeasurementEntry(MeasurementType.BODY_WEIGHT_ID, day, 75.0)
+            val goal = MeasurementGoal(measurement.typeId, 72.0, GoalDirection.AT_MOST)
+
+            repository.saveSet(original)
+            repository.saveWorkoutComment(day, "Session note")
+            repository.saveRoutine("routine", "Strength")
+            repository.saveRoutineDay("routine", "routine-day", "Upper")
+            val targets = listOf(RoutineTarget(weightKg = 40.0, reps = 8), RoutineTarget(weightKg = 45.0, reps = 6))
+            repository.saveRoutineExercise("routine-day", RoutineExercise(
+                "routine-exercise", exerciseId, 2, RoutineTarget(), targets, RoutineStartMode.TARGETS
+            ))
+            repository.saveMeasurement(measurement, editing = false)
+            repository.saveMeasurementGoal(goal)
+
+            val bytes = ByteArrayOutputStream()
+            backup.export { bytes }
+            val snapshot = backup.inspect { ByteArrayInputStream(bytes.toByteArray()) }
+
+            repository.saveSet(original.copy(id = "later"))
+            val invalidRows = snapshot.tableRows.toMutableMap()
+            invalidRows["workout_sets"] = invalidRows.getValue("workout_sets").map { row ->
+                row.map { if (it == exerciseId) "missing-exercise" else it }
+            }
+            val failed = runCatching { backup.restore(PreparedWorkoutBackup(snapshot.schemaVersion, invalidRows)) }
+            assertTrue(failed.isFailure)
+            assertEquals(setOf("saved", "later"), repository.sets(day).first().map { it.id }.toSet())
+
+            repository.deleteRoutine("routine")
+            repository.deleteMeasurement(measurement.id)
+            repository.deleteMeasurementGoal(measurement.typeId)
+            backup.restore(snapshot)
+            assertEquals(listOf(original), repository.sets(day).first())
+            assertEquals("Session note", repository.workoutComment(day).first())
+            val routine = repository.routines().first().single()
+            assertEquals("Strength", routine.name)
+            assertEquals(targets, routine.days.single().exercises.single().setTargets)
+            assertEquals(listOf(measurement), repository.measurements(measurement.typeId).first())
+            assertEquals(goal, repository.measurementGoal(measurement.typeId).first())
+
+            // Version 7 used [date, typeId, value] for each measurement entry.
+            val legacy = JSONObject(bytes.toString(Charsets.UTF_8.name())).put("schema", 7)
+            legacy.getJSONObject("tables").apply {
+                remove("routine_targets")
+                getJSONArray("routines").getJSONArray(0).remove(2)
+                getJSONArray("routine_exercises").getJSONArray(0).remove(8)
+                put("measurement_entries", JSONArray().put(
+                    JSONArray().put(day.toString()).put(measurement.typeId).put(measurement.value)
+                ))
+            }
+            val legacySnapshot = backup.inspect { legacy.toString().byteInputStream() }
+            repository.deleteMeasurement(measurement.id)
+            backup.restore(legacySnapshot)
+            assertEquals(listOf(measurement), repository.measurements(measurement.typeId).first())
+        } finally {
+            db.close()
+        }
+    }
+}

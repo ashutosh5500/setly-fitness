@@ -120,7 +120,7 @@ private fun GraphChoice(label: String, value: String, choices: List<String>, onS
 }
 
 @Composable
-private fun GraphPlot(graph: ExerciseGraph, metric: GraphMetric, unit: String, fromZero: Boolean, showPoints: Boolean, showTrend: Boolean) {
+internal fun GraphPlot(graph: ExerciseGraph, metric: GraphMetric, unit: String, fromZero: Boolean, showPoints: Boolean, showTrend: Boolean) {
     val palette = listOf(MaterialTheme.colorScheme.primary, Color(0xFFEF6C00), Color(0xFF43A047),
         Color(0xFFAB47BC), Color(0xFFEF5350), Color(0xFF26A69A), Color(0xFF8D6E63), Color(0xFF78909C))
     val trends = remember(graph, showTrend) { if (showTrend) graph.series.map { trendLine(it.points) } else emptyList() }

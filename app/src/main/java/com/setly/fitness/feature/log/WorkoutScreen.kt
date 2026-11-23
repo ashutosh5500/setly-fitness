@@ -2,6 +2,9 @@ package com.setly.fitness.feature.log
 
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import com.setly.fitness.data.FitNotesImport
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.background
@@ -44,7 +47,9 @@ import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import com.setly.fitness.domain.*
 import com.setly.fitness.ui.theme.ReferenceAccent
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.time.LocalDate
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -68,6 +73,7 @@ fun WorkoutScreen(model: WorkoutViewModel, settings: AppSettings = AppSettings()
     var route by rememberSaveable { mutableStateOf("home") }
     var routineId by rememberSaveable { mutableStateOf<String?>(null) }
     var routineDayId by rememberSaveable { mutableStateOf<String?>(null) }
+    var showPlates by rememberSaveable { mutableStateOf(false) }
     var timerDialog by rememberSaveable { mutableStateOf(false) }
     var returnRoute by rememberSaveable { mutableStateOf("home") }
     var settingsReturnRoute by rememberSaveable { mutableStateOf("home") }
@@ -100,6 +106,33 @@ fun WorkoutScreen(model: WorkoutViewModel, settings: AppSettings = AppSettings()
         isBackEnabled = route != "home", onBackCompleted = back
     )
     val context = LocalContext.current
+    val resolver = context.applicationContext.contentResolver
+    val exportPicker = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
+        if (uri != null) model.exportWorkoutHistory(write = { rows ->
+            withContext(Dispatchers.IO) {
+                val stream = resolver.openOutputStream(uri, "wt") ?: error("File could not be opened")
+                stream.bufferedWriter(Charsets.UTF_8).use { writer -> writeWorkoutCsv(writer, rows) }
+            }
+        }, done = { count -> notice = "Exported $count workout sets." })
+    }
+    val backupPicker = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri != null) model.saveBackup(
+            open = { resolver.openOutputStream(uri, "wt") ?: error("File could not be opened") },
+            done = { notice = "Setly backup saved." }
+        )
+    }
+    val restorePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) model.inspectBackup {
+            resolver.openInputStream(uri) ?: error("File could not be opened")
+        }
+    }
+    val fitNotesPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) model.inspectFitNotesFile(context.cacheDir) {
+            resolver.openInputStream(uri) ?: error("File could not be opened")
+        }
+    }
+    val fitNotesPreview by model.fitNotesPreview.collectAsStateWithLifecycle()
+    val preparedBackup by model.preparedBackup.collectAsStateWithLifecycle()
     val view = LocalView.current
     DisposableEffect(view, settings.keepScreenOn, route) {
         val previous = view.keepScreenOn
@@ -107,7 +140,121 @@ fun WorkoutScreen(model: WorkoutViewModel, settings: AppSettings = AppSettings()
         onDispose { view.keepScreenOn = previous }
     }
     if (route == "settings") {
-        SettingsScreen(settings, settingsBusy, onSettingsChange, back)
+        SettingsScreen(
+            settings, settingsBusy, onSettingsChange, back,
+            onExport = { exportPicker.launch("setly-workouts-${LocalDate.now()}.csv") },
+            exporting = busy,
+            onBackup = if (model.supportsBackup) ({
+                backupPicker.launch("setly-backup-${LocalDate.now()}.json")
+            }) else null,
+            onRestore = if (model.supportsBackup) ({ restorePicker.launch(arrayOf("*/*")) }) else null,
+            onImportFitNotes = { fitNotesPicker.launch(arrayOf("*/*")) }
+        )
+        fitNotesPreview?.let { preview ->
+            val importedPreferences = (preview as? FitNotesImport.Backup)?.preferences
+            var applyPreferences by rememberSaveable { mutableStateOf(false) }
+            val summary = remember(preview) {
+                val backup = (preview as? FitNotesImport.Backup)?.data
+                val sets = (preview as? FitNotesImport.Workouts)?.rows ?: backup?.sets.orEmpty()
+                val measurements = (preview as? FitNotesImport.Measurements)?.rows ?: backup?.measurements.orEmpty()
+                val comments = backup?.workoutComments.orEmpty()
+                val goals = backup?.measurementGoals.orEmpty()
+                val counts = buildList {
+                    if (sets.isNotEmpty()) add("${sets.size} workout ${if (sets.size == 1) "set" else "sets"}")
+                    if (measurements.isNotEmpty()) {
+                        add("${measurements.size} measurement ${if (measurements.size == 1) "entry" else "entries"}")
+                    }
+                    if (comments.isNotEmpty()) {
+                        add("${comments.size} workout ${if (comments.size == 1) "comment" else "comments"}")
+                    }
+                    if (goals.isNotEmpty()) add("${goals.size} measurement ${if (goals.size == 1) "goal" else "goals"}")
+                    val routineCount = backup?.routines.orEmpty().size
+                    if (routineCount > 0) add("$routineCount ${if (routineCount == 1) "routine" else "routines"}")
+                }.joinToString(", ")
+                val dates = sets.asSequence().map { it.set.date } + measurements.asSequence().map { it.date } +
+                    comments.keys.asSequence()
+                val first = dates.minOrNull()
+                val last = dates.maxOrNull()
+                when {
+                    first == null -> counts
+                    first == last -> "$counts on $first"
+                    else -> "$counts from $first to $last"
+                }
+            }
+            AlertDialog(
+                onDismissRequest = model::cancelFitNotesImport,
+                title = { Text("Import FitNotes data?") },
+                text = {
+                    val merge = if (preview is FitNotesImport.Backup) {
+                        "Setly will skip matching entries and keep existing workout comments and measurement goals."
+                    } else {
+                        "Setly will skip matching entries from earlier FitNotes imports."
+                    }
+                    Column {
+                        if (summary.isNotEmpty()) {
+                            Text("Found $summary. $merge")
+                            if (importedPreferences != null) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Checkbox(applyPreferences, { applyPreferences = it }, enabled = !settingsBusy)
+                                    Text("Also apply FitNotes preferences")
+                                }
+                            }
+                        }
+                        if (importedPreferences != null && (applyPreferences || summary.isEmpty())) {
+                            Text("Units, theme, calendar week start, set completion display, and screen timeout preference.")
+                        }
+                    }
+                },
+                confirmButton = {
+                    TextButton(enabled = !busy && !settingsBusy, onClick = {
+                        if (summary.isEmpty() && importedPreferences != null) {
+                            onSettingsChange(importedPreferences.applyTo(settings))
+                            model.cancelFitNotesImport()
+                        } else {
+                            model.importFitNotesFile { result ->
+                                if (applyPreferences && importedPreferences != null) {
+                                    onSettingsChange(importedPreferences.applyTo(settings))
+                                }
+                                notice = "Imported ${result.imported} entries. Skipped ${result.skipped} matching or conflicting entries."
+                            }
+                        }
+                    }) { Text(if (summary.isEmpty()) "Apply preferences" else "Import entries") }
+                },
+                dismissButton = {
+                    TextButton(enabled = !busy, onClick = model::cancelFitNotesImport) { Text("Cancel") }
+                }
+            )
+        }
+        preparedBackup?.let { snapshot ->
+            AlertDialog(
+                onDismissRequest = model::cancelRestore,
+                title = { Text("Replace local Setly data?") },
+                text = {
+                    Text("This backup contains ${snapshot.workouts} set records, ${snapshot.routines} routines, and ${snapshot.measurements} measurement entries. Restoring it replaces your current workout, routine, and Body Tracker data. Save a backup first if you want to keep that data.")
+                },
+                confirmButton = {
+                    TextButton(enabled = !busy, onClick = {
+                        model.restoreBackup {
+                            model.select("")
+                            settingsReturnRoute = "home"
+                            notice = "Setly backup restored."
+                        }
+                    }) { Text("Replace and restore") }
+                },
+                dismissButton = {
+                    TextButton(enabled = !busy, onClick = model::cancelRestore) { Text("Cancel") }
+                }
+            )
+        }
+        (error ?: notice)?.let { message ->
+            val close = { model.clearError(); notice = null }
+            AlertDialog(
+                onDismissRequest = close,
+                title = { Text("Setly data") },
+                text = { Text(message) },
+                confirmButton = { TextButton(onClick = close) { Text("OK") } }
+            )
+        }
         return
     }
     val dismissGuide: (String) -> Unit = { guide ->
@@ -117,15 +264,20 @@ fun WorkoutScreen(model: WorkoutViewModel, settings: AppSettings = AppSettings()
     Surface(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().safeDrawingPadding().imePadding()) {
             WorkoutToolbar(
-                title = when (route) { "list" -> if (category.isEmpty()) "All Exercises" else category; "track" -> selected?.name ?: "Exercise"; "routines" -> "Routines"; else -> "Setly" },
+                title = when (route) { "list" -> if (category.isEmpty()) "All Exercises" else category; "track" -> selected?.name ?: "Exercise"; "routines" -> "Routines"; "body" -> "Body Tracker"; "analysis" -> "Analysis"; else -> "Setly" },
                 canGoBack = route != "home", onBack = back,
                 onCalendar = if (route == "home" || route == "track") ({ calendar = true }) else null,
                 onAdd = when (route) {
-                    "routines" -> null
+                    "routines", "body", "analysis" -> null
                     "list" -> ({ create = true })
                     else -> openLibrary
                 },
+                onAnalysis = if (route == "home") ({ route = "analysis" }) else null,
+                onBodyTracker = if (route == "home") ({ route = "body" }) else null,
                 onRoutines = if (route == "home") ({ route = "routines" }) else null,
+                onPlates = if (route == "track" && selected?.type?.fields?.contains(LogField.WEIGHT) == true) ({
+                    showPlates = true
+                }) else null,
                 onTimer = if (route == "home" || route == "track") ({ timerDialog = true }) else null,
                 onSettings = { settingsReturnRoute = route; route = "settings" },
                 onCopyThis = if (route == "home" && sets.isNotEmpty() && !busy) ({
@@ -167,6 +319,8 @@ fun WorkoutScreen(model: WorkoutViewModel, settings: AppSettings = AppSettings()
                 )
             }
             when (route) {
+                "analysis" -> WorkoutAnalysis(model, exercises, settings.unitSystem)
+                "body" -> BodyTracker(model, date, settings.unitSystem, busy)
                 "routines" -> RoutineScreen(
                     model = model,
                     date = date,
@@ -300,6 +454,8 @@ fun WorkoutScreen(model: WorkoutViewModel, settings: AppSettings = AppSettings()
                     }
                     key(selected.id) {
                     ExerciseTracking(selected, date, sets.filter { it.exerciseId == selected.id }, history, busy, settings,
+                        showPlates = showPlates,
+                        onClosePlates = { showPlates = false },
                         onSave = { set, newlyLogged, done ->
                             model.save(selected, set) {
                                 if (newlyLogged) model.restTimer.startIfAutomatic()
@@ -392,6 +548,7 @@ fun WorkoutScreen(model: WorkoutViewModel, settings: AppSettings = AppSettings()
     }
     if (calendar) {
         WorkoutCalendar(date, exercises, model::workoutDates,
+            weekStart = settings.firstDayOfWeek,
             showGuide = settings.onboardingComplete && "calendar" !in settings.dismissedGuides,
             guideBusy = settingsBusy,
             onDismissGuide = { dismissGuide("calendar") },
@@ -409,6 +566,7 @@ fun WorkoutScreen(model: WorkoutViewModel, settings: AppSettings = AppSettings()
                 date = date,
                 exercises = exercises,
                 datesFor = model::workoutDates,
+                weekStart = settings.firstDayOfWeek,
                 choosingCopySource = copyingToCurrent,
                 choosingDestination = !copyingToCurrent,
                 onDismiss = { transfer = null },
@@ -461,7 +619,7 @@ fun WorkoutScreen(model: WorkoutViewModel, settings: AppSettings = AppSettings()
 @Composable
 private fun WorkoutToolbar(title: String, canGoBack: Boolean, onBack: () -> Unit,
     onCalendar: (() -> Unit)?, onAdd: (() -> Unit)?, onSettings: () -> Unit, onShare: (() -> Unit)?,
-    onRoutines: (() -> Unit)?, onTimer: (() -> Unit)?,
+    onAnalysis: (() -> Unit)?, onBodyTracker: (() -> Unit)?, onRoutines: (() -> Unit)?, onTimer: (() -> Unit)?, onPlates: (() -> Unit)?,
     onCopyThis: (() -> Unit)?, onMoveThis: (() -> Unit)?, onComment: (() -> Unit)?) {
     var menu by remember { mutableStateOf(false) }
     val foreground = MaterialTheme.colorScheme.onSurface
@@ -487,8 +645,17 @@ private fun WorkoutToolbar(title: String, canGoBack: Boolean, onBack: () -> Unit
         Box {
             ToolbarAction("⋮", "Overflow") { menu = true }
             DropdownMenu(menu, onDismissRequest = { menu = false }) {
+                if (onAnalysis != null) DropdownMenuItem(
+                    text = { Text("Analysis") }, onClick = { menu = false; onAnalysis() }
+                )
+                if (onBodyTracker != null) DropdownMenuItem(
+                    text = { Text("Body Tracker") }, onClick = { menu = false; onBodyTracker() }
+                )
                 if (onRoutines != null) DropdownMenuItem(
                     text = { Text("Routines") }, onClick = { menu = false; onRoutines() }
+                )
+                if (onPlates != null) DropdownMenuItem(
+                    text = { Text("Plate calculator") }, onClick = { menu = false; onPlates() }
                 )
                 if (onTimer != null) DropdownMenuItem(
                     text = { Text("Rest timer") }, onClick = { menu = false; onTimer() }
@@ -566,7 +733,8 @@ private fun SetRow(exercise: Exercise?, set: WorkoutSet, busy: Boolean, settings
 
 @Composable
 private fun ExerciseTracking(exercise: Exercise, date: LocalDate, sets: List<WorkoutSet>, history: List<WorkoutSet>,
-    busy: Boolean, settings: AppSettings, onSave: (WorkoutSet, Boolean, () -> Unit) -> Unit, onComplete: (WorkoutSet) -> Unit, onDelete: (WorkoutSet) -> Unit) {
+    busy: Boolean, settings: AppSettings, showPlates: Boolean, onClosePlates: () -> Unit,
+    onSave: (WorkoutSet, Boolean, () -> Unit) -> Unit, onComplete: (WorkoutSet) -> Unit, onDelete: (WorkoutSet) -> Unit) {
     val pager = rememberPagerState { 3 }
     val scope = rememberCoroutineScope()
     var editId by rememberSaveable(exercise.id, date.toString(), settings.unitSystem.name) { mutableStateOf<String?>(null) }
@@ -580,6 +748,7 @@ private fun ExerciseTracking(exercise: Exercise, date: LocalDate, sets: List<Wor
     var allowPrefill by rememberSaveable(exercise.id, date, settings.unitSystem) { mutableStateOf(true) }
     var prefilledSetId by rememberSaveable(exercise.id, date, settings.unitSystem) { mutableStateOf<String?>(null) }
     val original = sets.find { it.id == editId }
+    if (showPlates) PlateCalculatorDialog(settings.unitSystem, weight, onDismiss = onClosePlates)
     val priorSet = remember(history, exercise, date) {
         history.lastOrNull { it.date <= date && it.completed && validateSet(exercise, it) }
     }

@@ -30,6 +30,9 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.DialogProperties
 import com.setly.fitness.domain.settings.*
 import com.setly.fitness.ui.theme.ReferenceAccent
+import java.time.DayOfWeek
+import java.time.format.TextStyle
+import java.util.Locale
 
 @Composable
 fun WelcomeDialog(saving: Boolean, onComplete: (AppTheme, UnitSystem) -> Unit) {
@@ -78,7 +81,17 @@ fun WelcomeDialog(saving: Boolean, onComplete: (AppTheme, UnitSystem) -> Unit) {
 }
 
 @Composable
-fun SettingsScreen(settings: AppSettings, busy: Boolean, onChange: (AppSettings) -> Unit, onBack: () -> Unit) {
+fun SettingsScreen(
+    settings: AppSettings,
+    busy: Boolean,
+    onChange: (AppSettings) -> Unit,
+    onBack: () -> Unit,
+    onExport: (() -> Unit)? = null,
+    exporting: Boolean = false,
+    onBackup: (() -> Unit)? = null,
+    onRestore: (() -> Unit)? = null,
+    onImportFitNotes: (() -> Unit)? = null
+) {
     var dialog by rememberSaveable { mutableStateOf<String?>(null) }
     Surface(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().safeDrawingPadding().imePadding()) {
@@ -92,12 +105,25 @@ fun SettingsScreen(settings: AppSettings, busy: Boolean, onChange: (AppSettings)
                 Text("SETTINGS", color = ReferenceAccent, modifier = Modifier.padding(vertical = 12.dp))
                 SettingRow("Theme", if (settings.theme == AppTheme.LIGHT) "Light" else "Dark", !busy) { dialog = "theme" }
                 SettingRow("Unit System", if (settings.unitSystem == UnitSystem.METRIC) "Metric" else "Imperial", !busy) { dialog = "units" }
+                SettingRow("Calendar Week Start", weekDayLabel(settings.firstDayOfWeek), !busy) { dialog = "weekStart" }
                 SettingRow("Default Weight Increment",
                     "${editableNumber(settings.unitSystem.displayWeight(settings.weightIncrementKg))} ${settings.unitSystem.weightUnit}", !busy) { dialog = "increment" }
                 ToggleSetting("Mark Sets Complete", "Display a checkbox next to each set to indicate that it is complete",
                     settings.showCompletedSets, !busy) { onChange(settings.copy(showCompletedSets = it)) }
                 ToggleSetting("Keep Screen On", "Prevent the device from sleeping while the training screen is open",
                     settings.keepScreenOn, !busy) { onChange(settings.copy(keepScreenOn = it)) }
+                if (onExport != null) {
+                    Text("DATA", color = ReferenceAccent, modifier = Modifier.padding(vertical = 12.dp))
+                    SettingRow("Export workout CSV", "Save workout history for a spreadsheet",
+                        !busy && !exporting, onExport)
+                }
+                if (onBackup != null) SettingRow("Back up Setly", "Save workouts, routines and measurements to a file",
+                    !busy && !exporting, onBackup)
+                if (onRestore != null) SettingRow("Restore Setly backup", "Replace local data with a Setly backup file",
+                    !busy && !exporting, onRestore)
+                if (onImportFitNotes != null) SettingRow("Import FitNotes data", "Add data from a FitNotes backup or CSV export",
+                    !busy && !exporting, onImportFitNotes)
+                if (exporting) LinearProgressIndicator(Modifier.fillMaxWidth())
             }
         }
     }
@@ -106,11 +132,17 @@ fun SettingsScreen(settings: AppSettings, busy: Boolean, onChange: (AppSettings)
             onDismiss = { dialog = null }, onSelect = { onChange(settings.copy(theme = AppTheme.entries[it])); dialog = null })
         "units" -> SelectionDialog("Unit System", listOf("Metric (kgs)", "Imperial (lbs)"), settings.unitSystem.ordinal,
             onDismiss = { dialog = null }, onSelect = { onChange(settings.copy(unitSystem = UnitSystem.entries[it])); dialog = null })
+        "weekStart" -> SelectionDialog("Calendar Week Start", DayOfWeek.entries.map(::weekDayLabel),
+            settings.firstDayOfWeek.ordinal, onDismiss = { dialog = null }, onSelect = {
+                onChange(settings.copy(firstDayOfWeek = DayOfWeek.entries[it])); dialog = null
+            })
         "increment" -> IncrementDialog(settings, onDismiss = { dialog = null }, onSave = {
             onChange(settings.copy(weightIncrementKg = it)); dialog = null
         })
     }
 }
+
+private fun weekDayLabel(day: DayOfWeek): String = day.getDisplayName(TextStyle.FULL, Locale.getDefault())
 
 @Composable
 private fun ChoiceRow(label: String, selected: Boolean, enabled: Boolean = true, onClick: () -> Unit) {

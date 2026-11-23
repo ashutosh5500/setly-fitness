@@ -42,6 +42,7 @@ internal fun RoutineScreen(
     val byId = remember(exercises) { exercises.associateBy { it.id } }
     var dialog by rememberSaveable(routineId, dayId) { mutableStateOf<String?>(null) }
     var editingExerciseId by rememberSaveable(dayId) { mutableStateOf<String?>(null) }
+    var editingEntryId by rememberSaveable(dayId) { mutableStateOf<String?>(null) }
     val close = { dialog = null }
 
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
@@ -55,6 +56,7 @@ internal fun RoutineScreen(
             }
         } else if (routine != null && dayId == null) {
             Text(routine.name, style = MaterialTheme.typography.headlineSmall)
+            if (routine.notes.isNotBlank()) Text(routine.notes, Modifier.padding(vertical = 4.dp))
             Row {
                 TextButton(onClick = { dialog = "renameRoutine" }, enabled = !busy) { Text("Rename") }
                 TextButton(onClick = { dialog = "deleteRoutine" }, enabled = !busy) { Text("Delete routine") }
@@ -94,11 +96,16 @@ internal fun RoutineScreen(
                     RoutineOrderRow(name, index, day.exercises.size, busy, { model.moveRoutineExercise(day.id, item.id, it) }) {
                         RoutineLink(
                             name,
-                            if (exercise?.archived == true) "${item.setCount} planned sets · Hidden"
-                            else "${item.setCount} planned sets",
+                            when {
+                                exercise?.archived == true -> "Hidden"
+                                item.startMode == RoutineStartMode.MANUAL -> "Log as you go"
+                                item.startMode == RoutineStartMode.PREVIOUS -> "Use previous workout values"
+                                else -> "${item.setCount} planned sets"
+                            },
                             enabled = !busy && exercise != null,
                             onClick = {
                                 editingExerciseId = item.exerciseId
+                                editingEntryId = item.id
                                 dialog = "editExercise"
                             }
                         )
@@ -144,6 +151,7 @@ internal fun RoutineScreen(
                         ExerciseLibrary(exercises.filter { !it.archived && it.id !in used }, "", search, { search = it }, {},
                             browseCategories = false) {
                             editingExerciseId = it.id
+                            editingEntryId = null
                             dialog = "editExercise"
                         }
                     }
@@ -154,7 +162,7 @@ internal fun RoutineScreen(
         }
         "editExercise" -> if (day != null) {
             val exercise = byId[editingExerciseId]
-            val item = day.exercises.find { it.exerciseId == exercise?.id }
+            val item = day.exercises.find { it.id == editingEntryId }
             if (exercise != null) RoutineTargetDialog(
                 exercise, item, units, busy, close,
                 onRemove = item?.let { { dialog = "deleteExercise" } }
@@ -163,7 +171,7 @@ internal fun RoutineScreen(
             }
         }
         "deleteExercise" -> {
-            val item = day?.exercises?.find { it.exerciseId == editingExerciseId }
+            val item = day?.exercises?.find { it.id == editingEntryId }
             if (item != null) RoutineDeleteDialog("Remove exercise from this day?", busy, close) {
                 model.deleteRoutineExercise(item.id, close)
             }
@@ -248,14 +256,15 @@ private fun RoutineDeleteDialog(title: String, busy: Boolean, onDismiss: () -> U
 private fun RoutineStartDialog(
     day: RoutineDay, date: LocalDate, busy: Boolean, onDismiss: () -> Unit, onStart: (RoutineStartMode) -> Unit
 ) {
-    var mode by rememberSaveable { mutableStateOf(RoutineStartMode.TARGETS) }
+    val hasInstructions = day.exercises.any { it.startMode != null }
+    var mode by rememberSaveable { mutableStateOf(if (hasInstructions) RoutineStartMode.TEMPLATE else RoutineStartMode.TARGETS) }
     AlertDialog(
         onDismissRequest = { if (!busy) onDismiss() },
         title = { Text("Start ${day.name}") },
         text = {
             Column {
                 Text("Workout date: $date")
-                RoutineStartMode.entries.forEach { option ->
+                RoutineStartMode.entries.filter { hasInstructions || it != RoutineStartMode.TEMPLATE }.forEach { option ->
                     Row(
                         Modifier.fillMaxWidth().selectable(
                             selected = mode == option, enabled = !busy, role = Role.RadioButton,
@@ -287,51 +296,104 @@ private fun RoutineTargetDialog(
     onRemove: (() -> Unit)?,
     onSave: (RoutineExercise) -> Unit
 ) {
-    val target = existing?.target
-    var count by rememberSaveable { mutableStateOf((existing?.setCount ?: 3).toString()) }
-    var weight by rememberSaveable { mutableStateOf(target?.weightKg?.let { editableNumber(units.displayWeight(it)) }.orEmpty()) }
-    var reps by rememberSaveable { mutableStateOf(target?.reps?.toString().orEmpty()) }
-    var distance by rememberSaveable { mutableStateOf(target?.distanceKm?.let { editableNumber(units.displayDistance(it)) }.orEmpty()) }
-    var seconds by rememberSaveable { mutableStateOf(target?.seconds?.toString().orEmpty()) }
-    val countValue = count.trim().toIntOrNull()
-    val weightValue = weight.trim().replace(',', '.').toDoubleOrNull()?.let(units::storedWeight)
-    val repsValue = reps.trim().toIntOrNull()
-    val distanceValue = distance.trim().replace(',', '.').toDoubleOrNull()?.let(units::storedDistance)
-    val secondsValue = seconds.trim().toIntOrNull()
-    val valid = countValue != null && countValue in 1..100 &&
-        (weight.isBlank() || weightValue != null && weightValue.isFinite() && weightValue >= 0) &&
-        (distance.isBlank() || distanceValue != null && distanceValue.isFinite() && distanceValue >= 0) &&
-        (reps.isBlank() || repsValue != null && repsValue >= 0) &&
-        (seconds.isBlank() || secondsValue != null && secondsValue >= 0)
+    var count by rememberSaveable { mutableStateOf((existing?.setCount?.coerceAtLeast(1) ?: 3).toString()) }
+    var uniform by rememberSaveable { mutableStateOf(ArrayList(targetInputs(existing?.target, units))) }
+    var bySet by rememberSaveable { mutableStateOf(existing?.setTargets?.isNotEmpty() == true) }
+    var setInputs by rememberSaveable {
+        mutableStateOf(ArrayList(existing?.setTargets.orEmpty().flatMap { targetInputs(it, units) }))
+    }
+    var selectedSet by rememberSaveable { mutableIntStateOf(0) }
+    var mode by rememberSaveable { mutableStateOf(existing?.startMode) }
+    var modeMenu by remember { mutableStateOf(false) }
+    val fieldsPerSet = LogField.entries.size
+    val setCount = count.trim().toIntOrNull()?.takeIf { it in 1..100 }
+    val index = selectedSet.coerceAtMost(((setCount ?: 1) - 1))
+    val uniformTarget = parseRoutineTarget(uniform, units)
+    fun inputsForSet(set: Int) = LogField.entries.map { field ->
+        setInputs.getOrNull(set * fieldsPerSet + field.ordinal) ?: uniform[field.ordinal]
+    }
+    val targets = if (bySet && setCount != null) List(setCount) { parseRoutineTarget(inputsForSet(it), units) }
+        else emptyList()
+    val valid = setCount != null && (if (bySet) targets.none { it == null } else uniformTarget != null)
 
     AlertDialog(
         onDismissRequest = { if (!busy) onDismiss() },
         title = { Text(exercise.name) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                TargetInput("Sets (1–100)", count, busy, false) { count = it }
-                exercise.type.fields.forEach { field ->
-                    val label = units.fieldLabel(field)
-                    when (field) {
-                        LogField.WEIGHT -> TargetInput(label, weight, busy, true) { weight = it }
-                        LogField.REPS -> TargetInput(label, reps, busy, false) { reps = it }
-                        LogField.DISTANCE -> TargetInput(label, distance, busy, true) { distance = it }
-                        LogField.TIME -> TargetInput(label, seconds, busy, false) { seconds = it }
+                Box {
+                    TextButton(onClick = { modeMenu = true }, enabled = !busy) {
+                        Text(mode?.title ?: "Use the workout's start choice")
+                    }
+                    DropdownMenu(expanded = modeMenu, onDismissRequest = { modeMenu = false }) {
+                        DropdownMenuItem(text = { Text("Use the workout's start choice") }, onClick = { mode = null; modeMenu = false })
+                        RoutineStartMode.entries.filter { it != RoutineStartMode.TEMPLATE }.forEach { option ->
+                            DropdownMenuItem(text = { Text(option.title) }, onClick = { mode = option; modeMenu = false })
+                        }
                     }
                 }
-                Text("Targets apply to each set. Blank targets can use values from your prior workout.")
+                TargetInput("Sets (1–100)", count, busy, false) { count = it }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(checked = bySet, onCheckedChange = { bySet = it }, enabled = !busy)
+                    Text("Different targets per set")
+                }
+                if (bySet) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        TextButton(onClick = { selectedSet = index - 1 }, enabled = !busy && index > 0) {
+                            Text("Previous")
+                        }
+                        Text("Set ${index + 1} of ${setCount ?: 1}")
+                        TextButton(onClick = { selectedSet = index + 1 }, enabled = !busy && index + 1 < (setCount ?: 1)) {
+                            Text("Next")
+                        }
+                    }
+                }
+                val values = if (bySet) inputsForSet(index) else uniform
+                for (field in exercise.type.fields) {
+                    val decimal = field == LogField.WEIGHT || field == LogField.DISTANCE
+                    TargetInput(units.fieldLabel(field), values[field.ordinal], busy, decimal) { updated ->
+                        if (bySet) {
+                            setInputs = ArrayList(setInputs).apply {
+                                while (size < (index + 1) * fieldsPerSet) add(uniform[size % fieldsPerSet])
+                                set(index * fieldsPerSet + field.ordinal, updated)
+                            }
+                        } else {
+                            uniform = ArrayList(uniform).apply { set(field.ordinal, updated) }
+                        }
+                    }
+                }
                 if (onRemove != null) TextButton(onClick = onRemove, enabled = !busy) { Text("Remove exercise") }
             }
         },
         confirmButton = {
             TextButton(enabled = valid && !busy, onClick = {
-                val setCount = countValue ?: return@TextButton
-                onSave(RoutineExercise(existing?.id ?: UUID.randomUUID().toString(), exercise.id, setCount,
-                    RoutineTarget(weightValue, repsValue, distanceValue, secondsValue)))
+                val size = setCount ?: return@TextButton
+                onSave(RoutineExercise(
+                    existing?.id ?: UUID.randomUUID().toString(), exercise.id, size,
+                    uniformTarget ?: RoutineTarget(), targets.filterNotNull(), mode
+                ))
             }) { Text("Save targets") }
         },
         dismissButton = { TextButton(onClick = onDismiss, enabled = !busy) { Text("Cancel") } }
     )
+}
+
+private fun targetInputs(target: RoutineTarget?, units: UnitSystem): List<String> = listOf(
+    target?.weightKg?.let { editableNumber(units.displayWeight(it)) }.orEmpty(),
+    target?.reps?.toString().orEmpty(),
+    target?.distanceKm?.let { editableNumber(units.displayDistance(it)) }.orEmpty(),
+    target?.seconds?.toString().orEmpty()
+)
+
+private fun parseRoutineTarget(inputs: List<String>, units: UnitSystem): RoutineTarget? {
+    val (weight, reps, distance, seconds) = inputs.map { it.trim().replace(',', '.') }
+    val weightKg = if (weight.isEmpty()) null else weight.toDoubleOrNull()?.let(units::storedWeight) ?: return null
+    val repValue = if (reps.isEmpty()) null else reps.toIntOrNull() ?: return null
+    val distanceKm = if (distance.isEmpty()) null else distance.toDoubleOrNull()?.let(units::storedDistance) ?: return null
+    val duration = if (seconds.isEmpty()) null else seconds.toIntOrNull() ?: return null
+    if (listOfNotNull(weightKg, distanceKm).any { !it.isFinite() || it < 0 } ||
+        listOfNotNull(repValue, duration).any { it < 0 }) return null
+    return RoutineTarget(weightKg, repValue, distanceKm, duration)
 }
 
 @Composable

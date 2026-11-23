@@ -3,7 +3,7 @@ package com.setly.fitness.domain
 import kotlinx.coroutines.flow.Flow
 import java.time.LocalDate
 
-data class Routine(val id: String, val name: String, val days: List<RoutineDay>)
+data class Routine(val id: String, val name: String, val days: List<RoutineDay>, val notes: String = "")
 
 data class RoutineDay(val id: String, val name: String, val exercises: List<RoutineExercise>)
 
@@ -11,7 +11,9 @@ data class RoutineExercise(
     val id: String,
     val exerciseId: String,
     val setCount: Int,
-    val target: RoutineTarget
+    val target: RoutineTarget,
+    val setTargets: List<RoutineTarget> = emptyList(),
+    val startMode: RoutineStartMode? = null
 )
 
 data class RoutineTarget(
@@ -24,7 +26,8 @@ data class RoutineTarget(
 enum class RoutineStartMode(val title: String) {
     MANUAL("Log as you go"),
     PREVIOUS("Use previous workout values"),
-    TARGETS("Use planned targets")
+    TARGETS("Use planned targets"),
+    TEMPLATE("Use routine instructions")
 }
 
 interface RoutineRepository {

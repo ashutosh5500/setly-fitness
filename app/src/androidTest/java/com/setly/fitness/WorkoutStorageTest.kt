@@ -76,6 +76,29 @@ class WorkoutStorageTest {
         } finally { db.close() }
     }
 
+    @Test fun analysisCombinesExercisesAndExcludesPendingDeletedAndOutOfRangeSets() = runBlocking {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val db = Room.inMemoryDatabaseBuilder(context, WorkoutDatabase::class.java).build()
+        try {
+            val repository = LocalWorkoutRepository(db.workoutDao())
+            repository.initialize()
+            val day = LocalDate.of(2026, 1, 5)
+            val bench = WorkoutSet("logged", "catalogue-flat-barbell-bench-press", day, weightKg = 50.0, reps = 8)
+            repository.saveSet(bench)
+            repository.saveSet(WorkoutSet("deadlift", "deadlift", day, weightKg = 100.0, reps = 5))
+            repository.saveSet(bench.copy(id = "pending", completed = false))
+            repository.saveSet(bench.copy(id = "deleted"))
+            repository.deleteSet("deleted")
+            repository.saveSet(bench.copy(id = "future", date = day.plusDays(1)))
+
+            assertEquals(listOf(DailyTrainingTotals(day, 2, 13, 900.0)),
+                repository.trainingTotals(day, day, null, null).first())
+            assertEquals(listOf(DailyTrainingTotals(day, 1, 8, 400.0)),
+                repository.trainingTotals(null, day, "Chest", bench.exerciseId).first())
+            assertTrue(repository.trainingTotals(null, day, "Back", bench.exerciseId).first().isEmpty())
+        } finally { db.close() }
+    }
+
     @Test fun persistsEditsAndExcludesDeletedSetsFromHistory() = runBlocking {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val db = Room.inMemoryDatabaseBuilder(context, WorkoutDatabase::class.java).build()

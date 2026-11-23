@@ -24,6 +24,8 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.room.Room
 import com.setly.fitness.data.LocalWorkoutRepository
 import com.setly.fitness.data.WorkoutDatabase
+import com.setly.fitness.data.WorkoutBackup
+import com.setly.fitness.data.measurementHistoryMigration
 import com.setly.fitness.data.settings.DataStoreSettingsRepository
 import com.setly.fitness.domain.settings.AppTheme
 import com.setly.fitness.feature.log.WorkoutScreen
@@ -53,7 +55,10 @@ class MainActivity : ComponentActivity() {
             }
             SetlyTheme(darkTheme = darkTheme) {
                 val model: WorkoutViewModel = viewModel(factory = viewModelFactory {
-                    initializer { WorkoutViewModel(WorkoutStore.repository(app), createSavedStateHandle()) }
+                    initializer {
+                        val database = WorkoutStore.database(app)
+                        WorkoutViewModel(LocalWorkoutRepository(database.workoutDao()), createSavedStateHandle(), WorkoutBackup(database))
+                    }
                 })
                 val current = settings
                 if (current == null) {
@@ -79,10 +84,11 @@ class MainActivity : ComponentActivity() {
 }
 
 private object WorkoutStore {
-    @Volatile private var instance: LocalWorkoutRepository? = null
-    fun repository(app: android.app.Application): LocalWorkoutRepository = instance ?: synchronized(this) {
-        instance ?: LocalWorkoutRepository(
-            Room.databaseBuilder(app, WorkoutDatabase::class.java, "setly.db").build().workoutDao()
-        ).also { instance = it }
+    @Volatile private var instance: WorkoutDatabase? = null
+
+    fun database(app: android.app.Application): WorkoutDatabase = instance ?: synchronized(this) {
+        instance ?: Room.databaseBuilder(app, WorkoutDatabase::class.java, "setly.db")
+            .addMigrations(measurementHistoryMigration)
+            .build().also { instance = it }
     }
 }

@@ -42,6 +42,7 @@ internal fun WorkoutCalendar(
     choosingDestination: Boolean = false,
     showGuide: Boolean = false,
     guideBusy: Boolean = false,
+    weekStart: DayOfWeek = DayOfWeek.SUNDAY,
     onDismissGuide: () -> Unit = {}
 ) {
     var monthText by rememberSaveable(date) { mutableStateOf(YearMonth.from(date).toString()) }
@@ -94,7 +95,7 @@ internal fun WorkoutCalendar(
     }
 
     val locale = Locale.getDefault()
-    val start = month.atDay(1).dayOfWeek.value % 7
+    val start = (month.atDay(1).dayOfWeek.value - weekStart.value + 7) % 7
     val weekCount = (start + month.lengthOfMonth() + 6) / 7
     val title = when {
         choosingCopySource -> "Choose workout to copy"
@@ -164,7 +165,7 @@ internal fun WorkoutCalendar(
                         }
                         Row {
                             for (index in 0..6) {
-                                val weekday = DayOfWeek.SUNDAY.plus(index.toLong())
+                                val weekday = weekStart.plus(index.toLong())
                                 Box(Modifier.weight(1f).height(28.dp), contentAlignment = Alignment.Center) {
                                     Text(weekday.getDisplayName(TextStyle.NARROW, locale))
                                 }

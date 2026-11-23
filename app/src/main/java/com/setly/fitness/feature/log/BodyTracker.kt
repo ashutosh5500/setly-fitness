@@ -1,0 +1,289 @@
+package com.setly.fitness.feature.log
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.setly.fitness.domain.GoalDirection
+import com.setly.fitness.domain.MeasurementGoal
+import com.setly.fitness.domain.MeasurementEntry
+import com.setly.fitness.domain.MeasurementType
+import com.setly.fitness.domain.settings.*
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+import java.util.UUID
+
+@Composable
+internal fun BodyTracker(model: WorkoutViewModel, date: LocalDate, units: UnitSystem, busy: Boolean) {
+    val types by model.measurementTypes.collectAsStateWithLifecycle()
+    var typeId by rememberSaveable { mutableStateOf(MeasurementType.BODY_WEIGHT_ID) }
+    var typeMenu by remember { mutableStateOf(false) }
+    var addType by rememberSaveable { mutableStateOf(false) }
+    var addEntry by rememberSaveable { mutableStateOf(false) }
+    var editEntryId by rememberSaveable { mutableStateOf<String?>(null) }
+    var deleteEntryId by rememberSaveable { mutableStateOf<String?>(null) }
+    var editingGoal by rememberSaveable(typeId) { mutableStateOf(false) }
+    var chart by rememberSaveable { mutableStateOf(false) }
+    val type = types.find { it.id == typeId }
+    val source = remember(model, typeId) { model.measurements(typeId) }
+    val entries by key(typeId) { source.collectAsStateWithLifecycle(initialValue = emptyList()) }
+    val goalFlow = remember(model, typeId) { model.measurementGoal(typeId) }
+    val goal by key(typeId) { goalFlow.collectAsStateWithLifecycle(initialValue = null) }
+    val unit = if (type?.isBodyWeight == true) units.weightUnit else type?.unit.orEmpty()
+    fun display(value: Double) = if (type?.isBodyWeight == true) units.displayWeight(value) else value
+
+    Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.weight(1f)) {
+                OutlinedButton(onClick = { typeMenu = true }, enabled = types.isNotEmpty()) {
+                    Text(type?.name ?: "Choose measurement")
+                }
+                DropdownMenu(typeMenu, onDismissRequest = { typeMenu = false }) {
+                    types.forEach { option ->
+                        DropdownMenuItem(text = { Text(option.name) }, onClick = {
+                            typeId = option.id
+                            typeMenu = false
+                        })
+                    }
+                }
+            }
+            TextButton(onClick = { addType = true }, enabled = !busy) { Text("New measurement") }
+        }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip(selected = !chart, onClick = { chart = false }, label = { Text("History") })
+            FilterChip(selected = chart, onClick = { chart = true }, label = { Text("Chart") })
+            Spacer(Modifier.weight(1f))
+            Button(onClick = { addEntry = true }, enabled = type != null && !busy) { Text("Add entry") }
+        }
+        if (type != null) {
+            val currentGoal = goal
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    if (currentGoal != null) {
+                        Text("Goal: ${currentGoal.direction.label.lowercase()} ${editableNumber(display(currentGoal.target))} $unit",
+                            style = MaterialTheme.typography.titleSmall)
+                        val latest = entries.firstOrNull { it.date <= LocalDate.now() }
+                        val remaining = latest?.let { currentGoal.remaining(it.value) }
+                        Text(when {
+                            remaining == null -> "Log a measurement to see progress."
+                            remaining == 0.0 -> "Goal reached"
+                            else -> "${editableNumber(display(remaining))} $unit to go"
+                        }, style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+                TextButton(onClick = { editingGoal = true }, enabled = !busy) {
+                    Text(if (currentGoal == null) "Set goal" else "Edit goal")
+                }
+            }
+        }
+        if (entries.isEmpty()) {
+            Text("No entries yet.", Modifier.padding(vertical = 16.dp))
+        } else if (chart) {
+            val points = entries.asReversed().map { it.date to display(it.value) }.filter { it.second.isFinite() }
+            MeasurementChart(points, unit, goal?.let { display(it.target) }?.takeIf { it.isFinite() })
+        } else {
+            LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(entries, key = { it.id }) { entry ->
+                    Surface(
+                        onClick = { editEntryId = entry.id },
+                        enabled = !busy,
+                        modifier = Modifier.fillMaxWidth(),
+                        color = MaterialTheme.colorScheme.surfaceContainer,
+                        shape = MaterialTheme.shapes.medium
+                    ) {
+                        Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Column(Modifier.weight(1f)) {
+                                Text(entry.date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)))
+                                if (entry.time.isNotEmpty()) Text(entry.time, style = MaterialTheme.typography.bodySmall)
+                                if (entry.comment.isNotBlank()) Text(entry.comment, style = MaterialTheme.typography.bodySmall)
+                            }
+                            Text("${editableNumber(display(entry.value))} $unit")
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if (type != null && editingGoal) {
+        val savedGoal = goal
+        val initial = savedGoal?.let { editableNumber(display(it.target)) }.orEmpty()
+        MeasurementGoalDialog(
+            initial = initial,
+            initialDirection = savedGoal?.direction ?: GoalDirection.AT_MOST,
+            unit = unit,
+            busy = busy,
+            onDismiss = { editingGoal = false },
+            onRemove = savedGoal?.let { { model.deleteMeasurementGoal(typeId) { editingGoal = false } } },
+            onSave = { value, direction ->
+                val target = if (savedGoal != null && value == initial.toDoubleOrNull()) savedGoal.target
+                    else if (type.isBodyWeight) units.storedWeight(value) else value
+                model.saveMeasurementGoal(MeasurementGoal(typeId, target, direction)) { editingGoal = false }
+            }
+        )
+    }
+
+    if (addType) {
+        var name by rememberSaveable { mutableStateOf("") }
+        var customUnit by rememberSaveable { mutableStateOf("") }
+        AlertDialog(
+            onDismissRequest = { if (!busy) addType = false },
+            title = { Text("New measurement") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(name, { name = it }, label = { Text("Name") }, singleLine = true, enabled = !busy)
+                    OutlinedTextField(customUnit, { customUnit = it }, label = { Text("Unit, e.g. cm") }, singleLine = true, enabled = !busy)
+                }
+            },
+            confirmButton = {
+                TextButton(enabled = !busy && name.isNotBlank() && customUnit.isNotBlank(), onClick = {
+                    val id = UUID.randomUUID().toString()
+                    model.addMeasurementType(MeasurementType(id, name, customUnit)) {
+                        typeId = id
+                        addType = false
+                    }
+                }) { Text("Create") }
+            },
+            dismissButton = { TextButton(enabled = !busy, onClick = { addType = false }) { Text("Cancel") } }
+        )
+    }
+
+    val existing = entries.find { it.id == editEntryId }
+    if (type != null && (addEntry || existing != null)) {
+        val initial = existing?.let { editableNumber(display(it.value)) }.orEmpty()
+        MeasurementEntryDialog(
+            title = type.name,
+            unit = unit,
+            date = existing?.date ?: date,
+            initial = initial,
+            initialComment = existing?.comment.orEmpty(),
+            time = existing?.time.orEmpty(),
+            editing = existing != null,
+            busy = busy,
+            onDismiss = { addEntry = false; editEntryId = null },
+            onDelete = existing?.let { { deleteEntryId = it.id; editEntryId = null } },
+            onSave = { day, value, comment ->
+                val stored = if (existing != null && value == initial.toDoubleOrNull()) existing.value
+                    else if (type.isBodyWeight) units.storedWeight(value) else value
+                val updated = existing?.copy(value = stored, comment = comment)
+                    ?: MeasurementEntry(type.id, day, stored, comment = comment)
+                model.saveMeasurement(updated, existing != null) {
+                    addEntry = false
+                    editEntryId = null
+                }
+            }
+        )
+    }
+    entries.find { it.id == deleteEntryId }?.let { entry ->
+        AlertDialog(
+            onDismissRequest = { if (!busy) deleteEntryId = null },
+            title = { Text("Delete entry?") },
+            text = { Text("Remove this measurement recorded on ${entry.date}?") },
+            confirmButton = {
+                TextButton(enabled = !busy, onClick = {
+                    model.deleteMeasurement(entry.id) { deleteEntryId = null }
+                }) { Text("Delete") }
+            },
+            dismissButton = { TextButton(enabled = !busy, onClick = { deleteEntryId = null }) { Text("Cancel") } }
+        )
+    }
+}
+
+@Composable
+private fun MeasurementEntryDialog(
+    title: String, unit: String, date: LocalDate, initial: String, initialComment: String, time: String,
+    editing: Boolean, busy: Boolean, onDismiss: () -> Unit, onDelete: (() -> Unit)?,
+    onSave: (LocalDate, Double, String) -> Unit
+) {
+    var dateInput by rememberSaveable { mutableStateOf(date.toString()) }
+    var input by rememberSaveable { mutableStateOf(initial) }
+    var comment by rememberSaveable { mutableStateOf(initialComment) }
+    val parsedDate = remember(dateInput) { runCatching { LocalDate.parse(dateInput.trim()) }.getOrNull() }
+    val value = input.trim().replace(',', '.').toDoubleOrNull()?.takeIf { it.isFinite() && it > 0 }
+    AlertDialog(
+        onDismissRequest = { if (!busy) onDismiss() },
+        title = { Text(if (editing) "Edit $title" else "Log $title") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (editing) Text(listOf(date.toString(), time).filter { it.isNotEmpty() }.joinToString(" · "))
+                else OutlinedTextField(dateInput, { dateInput = it }, label = { Text("Date (YYYY-MM-DD)") },
+                    isError = parsedDate == null, singleLine = true, enabled = !busy)
+                OutlinedTextField(input, { input = it }, label = { Text("Value ($unit)") },
+                    isError = input.isNotBlank() && value == null, singleLine = true, enabled = !busy,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+                OutlinedTextField(comment, { comment = it }, label = { Text("Comment") },
+                    enabled = !busy, maxLines = 3)
+                if (onDelete != null) TextButton(onClick = onDelete, enabled = !busy) { Text("Delete entry") }
+            }
+        },
+        confirmButton = {
+            TextButton(enabled = !busy && parsedDate != null && value != null, onClick = {
+                if (parsedDate != null && value != null) onSave(parsedDate, value, comment)
+            }) { Text("Save entry") }
+        },
+        dismissButton = { TextButton(enabled = !busy, onClick = onDismiss) { Text("Cancel") } }
+    )
+}
+
+@Composable
+private fun MeasurementChart(points: List<Pair<LocalDate, Double>>, unit: String, target: Double?) {
+    if (points.isEmpty()) return
+    val min = points.minOf { it.second }
+    val max = points.maxOf { it.second }
+    val chartMin = minOf(min, target ?: min)
+    val chartMax = maxOf(max, target ?: max)
+    val first = points.first().first
+    val last = points.last().first
+    val span = (last.toEpochDay() - first.toEpochDay()).coerceAtLeast(1L)
+    val accent = MaterialTheme.colorScheme.primary
+    val grid = MaterialTheme.colorScheme.outlineVariant
+    val goalColor = MaterialTheme.colorScheme.tertiary
+    val low = editableNumber(min)
+    val high = editableNumber(max)
+    Text("Latest: ${editableNumber(points.last().second)} $unit", Modifier.padding(top = 12.dp))
+    Canvas(Modifier.fillMaxWidth().height(208.dp).padding(8.dp).semantics {
+        contentDescription = "Measurement chart with ${points.size} entries, from $low to $high $unit"
+    }) {
+        val margin = 5.dp.toPx()
+        val width = size.width - 2 * margin
+        val height = size.height - 2 * margin
+        for (line in 0..2) {
+            val y = margin + height * line / 2
+            drawLine(grid, Offset(margin, y), Offset(size.width - margin, y))
+        }
+        fun positionY(value: Double): Float {
+            val fraction = if (chartMax == chartMin) 0.5f else ((value - chartMin) / (chartMax - chartMin)).toFloat()
+            return margin + height * (1f - fraction)
+        }
+        if (target != null) {
+            val y = positionY(target)
+            drawLine(goalColor, Offset(margin, y), Offset(size.width - margin, y),
+                strokeWidth = 2.dp.toPx(),
+                pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(8.dp.toPx(), 5.dp.toPx())))
+        }
+        var previous: Offset? = null
+        for ((day, value) in points) {
+            val xFraction = if (points.size == 1) 0.5f else ((day.toEpochDay() - first.toEpochDay()).toDouble() / span).toFloat()
+            val point = Offset(margin + width * xFraction, positionY(value))
+            previous?.let { drawLine(accent, it, point, strokeWidth = 2.dp.toPx()) }
+            drawCircle(accent, 3.dp.toPx(), point)
+            previous = point
+        }
+    }
+    Text("$first  to  $last", style = MaterialTheme.typography.bodySmall)
+    Text("Range: $low–$high $unit", style = MaterialTheme.typography.bodySmall)
+    if (target != null) Text("Goal line: ${editableNumber(target)} $unit", color = goalColor, style = MaterialTheme.typography.bodySmall)
+}
