@@ -90,7 +90,12 @@ fun SettingsScreen(
     exporting: Boolean = false,
     onBackup: (() -> Unit)? = null,
     onRestore: (() -> Unit)? = null,
-    onImportFitNotes: (() -> Unit)? = null
+    onImportFitNotes: (() -> Unit)? = null,
+    onDriveBackup: (() -> Unit)? = null,
+    onDriveRestore: (() -> Unit)? = null,
+    driveDailyEnabled: Boolean = false,
+    driveDailyStatus: String = "",
+    onToggleDriveDaily: (() -> Unit)? = null
 ) {
     var dialog by rememberSaveable { mutableStateOf<String?>(null) }
     Surface(Modifier.fillMaxSize()) {
@@ -110,6 +115,12 @@ fun SettingsScreen(
                     "${editableNumber(settings.unitSystem.displayWeight(settings.weightIncrementKg))} ${settings.unitSystem.weightUnit}", !busy) { dialog = "increment" }
                 ToggleSetting("Mark Sets Complete", "Display a checkbox next to each set to indicate that it is complete",
                     settings.showCompletedSets, !busy) { onChange(settings.copy(showCompletedSets = it)) }
+                ToggleSetting("Start Workout Timer Automatically", "Start timing when you log the first set of today's workout",
+                    settings.workoutTimerAutoStart, !busy) { onChange(settings.copy(workoutTimerAutoStart = it)) }
+                ToggleSetting("Stop Workout Timer Automatically", "Stop timing when every set in today's workout is complete",
+                    settings.workoutTimerAutoStop, !busy && settings.showCompletedSets) {
+                    onChange(settings.copy(workoutTimerAutoStop = it))
+                }
                 ToggleSetting("Keep Screen On", "Prevent the device from sleeping while the training screen is open",
                     settings.keepScreenOn, !busy) { onChange(settings.copy(keepScreenOn = it)) }
                 if (onExport != null) {
@@ -121,6 +132,15 @@ fun SettingsScreen(
                     !busy && !exporting, onBackup)
                 if (onRestore != null) SettingRow("Restore Setly backup", "Replace local data with a Setly backup file",
                     !busy && !exporting, onRestore)
+                if (onDriveBackup != null) SettingRow("Back up to Google Drive", "Save a snapshot to your Google account",
+                    !busy && !exporting, onDriveBackup)
+                if (onToggleDriveDaily != null) SettingRow(
+                    if (driveDailyEnabled) "Disable daily Drive backup" else "Enable daily Drive backup",
+                    if (driveDailyEnabled) driveDailyStatus
+                    else "Save a backup now and update it daily when online",
+                    !busy && !exporting, onToggleDriveDaily)
+                if (onDriveRestore != null) SettingRow("Restore from Google Drive", "Preview the latest snapshot in your Google account",
+                    !busy && !exporting, onDriveRestore)
                 if (onImportFitNotes != null) SettingRow("Import FitNotes data", "Add data from a FitNotes backup or CSV export",
                     !busy && !exporting, onImportFitNotes)
                 if (exporting) LinearProgressIndicator(Modifier.fillMaxWidth())

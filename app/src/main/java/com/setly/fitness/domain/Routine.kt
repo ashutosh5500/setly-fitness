@@ -5,7 +5,20 @@ import java.time.LocalDate
 
 data class Routine(val id: String, val name: String, val days: List<RoutineDay>, val notes: String = "")
 
-data class RoutineDay(val id: String, val name: String, val exercises: List<RoutineExercise>)
+data class RoutineDay(
+    val id: String, val name: String, val exercises: List<RoutineExercise>, val groups: List<RoutineGroup> = emptyList()
+)
+
+data class RoutineGroup(
+    val id: String,
+    val name: String,
+    val exerciseIds: List<String>,
+    val autoAdvance: Boolean = true,
+    val startRestTimer: Boolean = false,
+    val colourArgb: Int? = null
+) {
+    fun forWorkout(date: LocalDate) = WorkoutGroup(id, date, name, exerciseIds, autoAdvance, startRestTimer, colourArgb)
+}
 
 data class RoutineExercise(
     val id: String,
@@ -32,6 +45,8 @@ enum class RoutineStartMode(val title: String) {
 
 interface RoutineRepository {
     fun routines(): Flow<List<Routine>>
+    suspend fun saveRoutineGroup(dayId: String, group: RoutineGroup)
+    suspend fun deleteRoutineGroup(id: String)
     suspend fun saveRoutine(id: String, name: String)
     suspend fun deleteRoutine(id: String)
     suspend fun saveRoutineDay(routineId: String, id: String, name: String)

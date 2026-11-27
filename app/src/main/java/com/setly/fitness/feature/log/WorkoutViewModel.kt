@@ -3,6 +3,7 @@ package com.setly.fitness.feature.log
 import androidx.lifecycle.SavedStateHandle
 import com.setly.fitness.data.PreparedWorkoutBackup
 import com.setly.fitness.data.WorkoutBackup
+import com.setly.fitness.data.DriveWorkoutBackup
 import com.setly.fitness.data.FitNotesImport
 import com.setly.fitness.data.readFitNotesFile
 import kotlinx.coroutines.Dispatchers
@@ -13,6 +14,7 @@ import java.io.OutputStream
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.setly.fitness.domain.*
+import com.setly.fitness.domain.settings.AppSettings
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
@@ -67,6 +69,22 @@ class WorkoutViewModel(
         perform(failureMessage = "This file could not be read as a Setly backup.") {
             _preparedBackup.value = null
             _preparedBackup.value = service.inspect(open)
+        }
+    }
+
+    internal fun saveDriveBackup(token: String, done: suspend (String) -> Unit) {
+        val service = backup ?: return
+        perform(failureMessage = "Could not save to Google Drive. Check your connection and try again.") {
+            val fileId = withContext(Dispatchers.IO) { DriveWorkoutBackup(token).upload(service) }
+            done(fileId)
+        }
+    }
+
+    internal fun inspectDriveBackup(token: String) {
+        val service = backup ?: return
+        perform(failureMessage = "Could not read the latest Google Drive backup.") {
+            _preparedBackup.value = null
+            _preparedBackup.value = withContext(Dispatchers.IO) { DriveWorkoutBackup(token).downloadLatest(service) }
         }
     }
 
@@ -181,6 +199,52 @@ class WorkoutViewModel(
     fun moveDate(days: Long) { saved["date"] = LocalDate.parse(date.value).plusDays(days).toString() }
     fun today() { setDate(LocalDate.now()) }
     fun setDate(date: LocalDate) { saved["date"] = date.toString() }
+    internal fun saveRoutineGroup(dayId: String, group: RoutineGroup, done: () -> Unit) =
+        perform("Could not save the routine group. An exercise can belong to one group per routine day.") {
+            repository.saveRoutineGroup(dayId, group)
+            done()
+        }
+
+    internal fun deleteRoutineGroup(id: String, done: () -> Unit) = perform("Could not remove the routine group.") {
+        repository.deleteRoutineGroup(id)
+        done()
+    }
+
+    internal fun workoutGroups(day: LocalDate) = repository.workoutGroups(day)
+
+    internal fun saveWorkoutGroup(group: WorkoutGroup, done: () -> Unit) =
+        perform("Could not save the group. An exercise can belong to one group per day.") {
+            repository.saveWorkoutGroup(group)
+            done()
+        }
+
+    internal fun deleteWorkoutGroup(id: String, done: () -> Unit) = perform("Could not remove the group.") {
+        repository.deleteWorkoutGroup(id)
+        done()
+    }
+
+    internal fun workoutTiming(day: LocalDate) = repository.workoutTiming(day)
+    internal fun runningWorkoutTiming() = repository.runningWorkoutTiming()
+
+    internal fun startWorkoutTimer(day: LocalDate, done: () -> Unit) = perform("Could not start the workout timer.") {
+        repository.startWorkoutTimer(day)
+        done()
+    }
+
+    internal fun stopWorkoutTimer(day: LocalDate) = perform("Could not stop the workout timer.") {
+        repository.stopWorkoutTimer(day)
+    }
+
+    internal fun saveWorkoutTiming(timing: WorkoutTiming, done: () -> Unit) = perform("Could not save the workout time.") {
+        repository.saveWorkoutTiming(timing)
+        done()
+    }
+
+    internal fun deleteWorkoutTiming(day: LocalDate, done: () -> Unit) = perform("Could not remove the workout time.") {
+        repository.deleteWorkoutTiming(day)
+        done()
+    }
+
     fun workoutComment(day: LocalDate) = repository.workoutComment(day)
 
     fun saveWorkoutComment(day: LocalDate, comment: String, done: () -> Unit) = perform {
@@ -201,8 +265,8 @@ class WorkoutViewModel(
         done(repository.moveWorkout(source, destination, selectedIds))
     }
 
-    fun copyWorkout(source: LocalDate, destination: LocalDate, selectedIds: Set<String>, done: (Int) -> Unit) = perform {
-        done(repository.copyWorkout(source, destination, selectedIds))
+    fun copyWorkout(source: LocalDate, destination: LocalDate, selectedIds: Set<String>, settings: AppSettings, done: (Int) -> Unit) = perform {
+        done(repository.copyWorkout(source, destination, selectedIds, settings))
     }
     fun select(id: String) { saved["exercise"] = id }
     fun clearError() { _error.value = null }
@@ -226,9 +290,9 @@ class WorkoutViewModel(
         select(exercise.id)
         done()
     }
-    fun save(exercise: Exercise, set: WorkoutSet, done: () -> Unit) = perform {
+    fun save(exercise: Exercise, set: WorkoutSet, settings: AppSettings = AppSettings(), done: () -> Unit) = perform {
         require(validateSet(exercise, set)) { "Enter at least one positive value and keep all other values nonnegative." }
-        repository.saveSet(set)
+        repository.saveSet(set, settings)
         done()
     }
     fun replaceExercise(day: LocalDate, exerciseId: String, replacementId: String, done: () -> Unit) = perform {
@@ -240,6 +304,34 @@ class WorkoutViewModel(
         repository.removeWorkoutExercise(day, exerciseId)
         done()
     }
+
+    internal fun repMaxFavourites() = repository.repMaxFavourites()
+
+    internal fun saveRepMaxFavourite(favourite: RepMaxFavourite, done: () -> Unit) =
+        perform("Could not save the rep-max favourite.") { repository.saveRepMaxFavourite(favourite); done() }
+
+    internal fun setDefaultRepMaxFavourite(id: String?) =
+        perform("Could not update the default favourite.") { repository.setDefaultRepMaxFavourite(id) }
+
+    internal fun deleteRepMaxFavourite(id: String) =
+        perform("Could not delete the rep-max favourite.") { repository.deleteRepMaxFavourite(id) }
+
+    internal fun repMaxRecords() = repository.repMaxRecords()
+
+    internal fun exerciseGoals() = repository.exerciseGoals()
+    internal fun exerciseGoalHistory() = repository.exerciseGoalHistory()
+
+    internal fun saveExerciseGoal(goal: ExerciseGoal, done: () -> Unit) =
+        perform(failureMessage = "Could not save the exercise goal.") {
+            repository.saveExerciseGoal(goal)
+            done()
+        }
+
+    internal fun deleteExerciseGoal(id: String, done: () -> Unit) =
+        perform(failureMessage = "Could not delete the exercise goal.") {
+            repository.deleteExerciseGoal(id)
+            done()
+        }
 
     fun delete(id: String) = perform { repository.deleteSet(id) }
     private fun perform(

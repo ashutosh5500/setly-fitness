@@ -11,6 +11,8 @@ import com.setly.fitness.domain.WorkoutSet
 import java.io.File
 import java.io.InputStream
 import java.time.LocalDate
+import java.time.OffsetDateTime
+import com.setly.fitness.domain.WorkoutTiming
 import java.time.format.DateTimeParseException
 
 private val sqliteHeader = "SQLite format 3\u0000".toByteArray(Charsets.US_ASCII)
@@ -152,11 +154,37 @@ private fun readFitNotesBackup(db: SQLiteDatabase): FitNotesImport.Backup {
     }
 
     val routines = readFitNotesRoutines(db, tables, remaining - measurementGoals.size)
+    val exerciseGoals = if ("goal" in tables) {
+        readFitNotesExerciseGoals(db, remaining - measurementGoals.size - routines.size)
+    } else emptyList()
+    val workoutTimings = if ("workouttime" in tables) {
+        db.readHistory(
+            """
+            SELECT workout_date, start_date_time, end_date_time
+            FROM WorkoutTime
+            WHERE _id IN (SELECT MAX(_id) FROM WorkoutTime GROUP BY workout_date)
+            ORDER BY workout_date
+            """.trimIndent(), "workout time", remaining - measurementGoals.size - routines.size - exerciseGoals.size
+        ) { row ->
+            WorkoutTiming(
+                LocalDate.parse(row.getString(0)),
+                OffsetDateTime.parse(row.getString(1)).toInstant(),
+                row.getString(2)?.takeIf { it.isNotBlank() }?.let { OffsetDateTime.parse(it).toInstant() }
+            )
+        }
+    } else emptyList()
+    val workoutGroups = if (tables.containsAll(listOf("workoutgroup", "workoutgroupexercise"))) {
+        readFitNotesWorkoutGroups(db, remaining - measurementGoals.size - routines.size - exerciseGoals.size - workoutTimings.size)
+    } else emptyList()
+    val repMaxFavourites = if ("repmaxgridfavourite" in tables) {
+        readFitNotesRepMaxFavourites(db, remaining - measurementGoals.size - routines.size -
+            exerciseGoals.size - workoutTimings.size - workoutGroups.size)
+    } else emptyList()
     val preferences = if ("settings" in tables) readFitNotesPreferences(db) else null
     require(sets.isNotEmpty() || measurements.isNotEmpty() || workoutComments.isNotEmpty() ||
-        measurementGoals.isNotEmpty() || routines.isNotEmpty() || preferences != null) { "This backup contains no supported entries." }
+        measurementGoals.isNotEmpty() || routines.isNotEmpty() || exerciseGoals.isNotEmpty() || workoutTimings.isNotEmpty() || workoutGroups.isNotEmpty() || repMaxFavourites.isNotEmpty() || preferences != null) { "This backup contains no supported entries." }
     return FitNotesImport.Backup(
-        FitNotesBackupData(sets, measurements, workoutComments, measurementGoals, routines), preferences
+        FitNotesBackupData(sets, measurements, workoutComments, measurementGoals, routines, exerciseGoals, workoutTimings, workoutGroups, repMaxFavourites), preferences
     )
 }
 

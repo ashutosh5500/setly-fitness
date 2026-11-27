@@ -42,6 +42,10 @@ class FitNotesImportTest {
                     "CREATE TABLE MeasurementUnit (_id INTEGER PRIMARY KEY, short_name TEXT)",
                     "CREATE TABLE Measurement (_id INTEGER PRIMARY KEY, name TEXT, unit_id INTEGER, goal_type INTEGER, goal_value REAL)",
                     "CREATE TABLE WorkoutComment (_id INTEGER PRIMARY KEY, date TEXT, comment TEXT)",
+                    "CREATE TABLE WorkoutTime (_id INTEGER PRIMARY KEY, workout_date TEXT, start_date_time TEXT, end_date_time TEXT)",
+                    "INSERT INTO WorkoutTime VALUES (1, '$date', '${date}T09:00:00+05:30', '${date}T10:20:00+05:30')",
+                    "CREATE TABLE Goal (_id INTEGER PRIMARY KEY, type_id INTEGER, exercise_id INTEGER, metric_weight INTEGER, reps INTEGER, unit INTEGER, title TEXT, target_date TEXT, sort_order INTEGER, distance INTEGER, duration_seconds INTEGER, start_date TEXT)",
+                    "INSERT INTO Goal VALUES (1, 4, 1, 0, 0, 5, 'Long run', '${date.plusDays(30)}', 0, 3, 0, '$date')",
                     "CREATE TABLE settings (_id INTEGER PRIMARY KEY, metric INTEGER, first_day_of_week INTEGER, app_theme_id INTEGER, mark_sets_complete INTEGER, keep_screen_on INTEGER)",
                     "INSERT INTO settings VALUES (1, 0, 2, 1, 1, 1)",
                     "CREATE TABLE Routine (_id INTEGER PRIMARY KEY, name TEXT, notes TEXT)",
@@ -51,11 +55,24 @@ class FitNotesImportTest {
                     "CREATE TABLE MeasurementRecord (_id INTEGER PRIMARY KEY, measurement_id INTEGER, date TEXT, time TEXT, value REAL, comment TEXT)",
                     "INSERT INTO Category VALUES (1, 'Cardio')",
                     "INSERT INTO exercise VALUES (1, 'Running (Outdoor)', 1, 1)",
+                    "INSERT INTO exercise VALUES (2, 'Recovery walk', 1, 1)",
+                    "INSERT INTO exercise VALUES (3, 'Gym lift', 1, 0)",
+                    "CREATE TABLE RepMaxGridFavourite (_id INTEGER PRIMARY KEY, exercise_ids TEXT, rep_counts TEXT, is_default INTEGER, sort_order INTEGER)",
+                    "INSERT INTO RepMaxGridFavourite VALUES (1, '3', '3,5,8', 1, 0)",
+                    "CREATE TABLE WorkoutGroup (_id INTEGER PRIMARY KEY, name TEXT, date TEXT, auto_jump_enabled INTEGER, rest_timer_auto_start_enabled INTEGER, colour INTEGER, routine_section_id INTEGER)",
+                    "CREATE TABLE WorkoutGroupExercise (_id INTEGER PRIMARY KEY, date TEXT, exercise_id INTEGER, workout_group_id INTEGER, routine_section_id INTEGER)",
+                    "INSERT INTO WorkoutGroup VALUES (1, 'Intervals', '$date', 1, 0, ${0xFF3978BB.toInt()}, NULL)",
+                    "INSERT INTO WorkoutGroupExercise VALUES (2, '$date', 1, 1, NULL)",
+                    "INSERT INTO WorkoutGroupExercise VALUES (1, '$date', 2, 1, NULL)",
+                    "INSERT INTO WorkoutGroup VALUES (2, 'Template pair', '', 1, 1, ${0xFF8963C2.toInt()}, 1)",
+                    "INSERT INTO WorkoutGroupExercise VALUES (3, '', 2, 2, 1)",
+                    "INSERT INTO WorkoutGroupExercise VALUES (4, '', 1, 2, 1)",
                     "INSERT INTO Routine VALUES (1, 'Run days', 'Build pace gradually')",
                     "INSERT INTO RoutineSection VALUES (1, 1, 'Intervals', 1)",
                     "INSERT INTO RoutineSection VALUES (2, 1, 'Previous run', 0)",
                     "INSERT INTO RoutineSectionExercise VALUES (1, 1, 1, 0, 1)",
                     "INSERT INTO RoutineSectionExercise VALUES (2, 2, 1, 0, 2)",
+                    "INSERT INTO RoutineSectionExercise VALUES (3, 1, 2, 1, 0)",
                     "INSERT INTO RoutineSectionExerciseSet VALUES (1, 1, 0, 0, 1, 800, 240, 2)",
                     "INSERT INTO RoutineSectionExerciseSet VALUES (2, 1, 0, 0, 0, 400, 110, 2)",
                     "INSERT INTO training_log VALUES (1, 1, '$date', 0, 0, 2.5, 5, 1200, 0)",
@@ -87,10 +104,34 @@ class FitNotesImportTest {
                 repository.saveWorkoutComment(date, "Local workout comment")
                 val localGoal = MeasurementGoal(MeasurementType.BODY_WEIGHT_ID, 71.0, GoalDirection.AT_MOST)
                 repository.saveMeasurementGoal(localGoal)
-                assertEquals(FitNotesImportResult(6, 2), repository.importFitNotesBackup(preview.data))
-                assertEquals(FitNotesImportResult(0, 8), repository.importFitNotesBackup(preview.data))
+                assertEquals(FitNotesImportResult(10, 2), repository.importFitNotesBackup(preview.data))
+                val importedExerciseGoal = repository.exerciseGoals().first().single()
+                assertEquals("Long run", importedExerciseGoal.title)
+                assertEquals(4.828032, importedExerciseGoal.target, 0.000001)
+                assertEquals(date, importedExerciseGoal.startDate)
+                assertEquals(date.plusDays(30), importedExerciseGoal.targetDate)
+                assertEquals(1, repository.exerciseGoalHistory().first().size)
+                repository.saveExerciseGoal(importedExerciseGoal.copy(title = "Edited locally"))
+                assertEquals(FitNotesImportResult(0, 12), repository.importFitNotesBackup(preview.data))
+                val editedGoal = repository.exerciseGoals().first().single()
+                assertEquals("Edited locally", editedGoal.title)
                 assertEquals("Local workout comment", repository.workoutComment(date).first())
                 assertEquals("Recovery day", repository.workoutComment(date.minusDays(1)).first())
+                val group = repository.workoutGroups(date).first().single()
+                val exercisesById = repository.exercises().first().associateBy { it.id }
+                val favourite = repository.repMaxFavourites().first().single()
+                assertTrue(favourite.isDefault)
+                assertEquals(listOf(3, 5, 8), favourite.repCounts)
+                assertEquals("Gym lift", exercisesById.getValue(favourite.exerciseIds.single()).name)
+                assertEquals("Intervals", group.name)
+                assertEquals(0xFF3978BB.toInt(), group.colourArgb)
+                assertEquals(listOf("Recovery walk", "Running (Outdoor)"),
+                    group.exerciseIds.map { exercisesById.getValue(it).name })
+                assertTrue(group.autoAdvance)
+                assertEquals(false, group.startRestTimer)
+                val timing = checkNotNull(repository.workoutTiming(date).first())
+                assertEquals("${date}T03:30:00Z", timing.start.toString())
+                assertEquals(4800L, timing.elapsedSeconds(timing.start))
                 assertEquals(localGoal, repository.measurementGoal(MeasurementType.BODY_WEIGHT_ID).first())
                 val waist = repository.measurementTypes().first().single { it.name == "Waist" }
                 val exactGoal = repository.measurementGoal(waist.id).first()!!
@@ -111,7 +152,7 @@ class FitNotesImportTest {
                 assertEquals("Morning", reading.comment)
 
                 repository.deleteMeasurementGoal(MeasurementType.BODY_WEIGHT_ID)
-                assertEquals(FitNotesImportResult(1, 7), repository.importFitNotesBackup(preview.data))
+                assertEquals(FitNotesImportResult(1, 11), repository.importFitNotesBackup(preview.data))
                 val importedGoal = repository.measurementGoal(MeasurementType.BODY_WEIGHT_ID).first()!!
                 assertEquals(GoalDirection.EXACT, importedGoal.direction)
                 assertEquals(72.5747792, importedGoal.target, 0.00001)
@@ -123,7 +164,18 @@ class FitNotesImportTest {
                 repository.startRoutineDay(routine.days.first().id, previousDate, RoutineStartMode.TEMPLATE)
                 assertEquals(listOf(1200), repository.sets(previousDate).first().map { it.durationSeconds })
                 val intervalDate = date.plusDays(3)
-                repository.startRoutineDay(routine.days.last().id, intervalDate, RoutineStartMode.TEMPLATE)
+                val templateGroup = routine.days.last().groups.single()
+                assertEquals("Template pair", templateGroup.name)
+                assertEquals(0xFF8963C2.toInt(), templateGroup.colourArgb)
+                assertEquals(listOf("Recovery walk", "Running (Outdoor)"),
+                    templateGroup.exerciseIds.map { exercisesById.getValue(it).name })
+                val first = repository.startRoutineDay(routine.days.last().id, intervalDate, RoutineStartMode.TEMPLATE)
+                assertEquals(templateGroup.exerciseIds.first(), first)
+                val createdGroup = repository.workoutGroups(intervalDate).first().single()
+                assertEquals(templateGroup.forWorkout(intervalDate).copy(id = createdGroup.id), createdGroup)
+                repository.startRoutineDay(routine.days.last().id, intervalDate.plusDays(1), RoutineStartMode.MANUAL)
+                assertEquals(templateGroup.exerciseIds, repository.workoutGroups(intervalDate.plusDays(1)).first().single().exerciseIds)
+                assertTrue(repository.sets(intervalDate.plusDays(1)).first().isEmpty())
                 assertEquals(listOf(0.4, 0.8), repository.sets(intervalDate).first().map { it.distanceKm })
                 assertEquals(listOf(110, 240), repository.sets(intervalDate).first().map { it.durationSeconds })
             } finally {

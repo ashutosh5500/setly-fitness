@@ -38,6 +38,8 @@ class DataStoreSettingsRepository(private val store: DataStore<Preferences>) : S
             preferences[increment] = updated.weightIncrementKg
             preferences[guides] = updated.dismissedGuides
             preferences[weekStart] = updated.firstDayOfWeek.name
+            preferences[timerAutoStart] = updated.workoutTimerAutoStart
+            preferences[timerAutoStop] = updated.workoutTimerAutoStop
         }
     }
 
@@ -49,7 +51,9 @@ class DataStoreSettingsRepository(private val store: DataStore<Preferences>) : S
         keepScreenOn = preferences[awake] ?: false,
         weightIncrementKg = preferences[increment]?.takeIf { it.isFinite() && it > 0 } ?: 2.5,
         dismissedGuides = preferences[guides].orEmpty(),
-        firstDayOfWeek = DayOfWeek.entries.firstOrNull { it.name == preferences[weekStart] } ?: DayOfWeek.SUNDAY
+        firstDayOfWeek = DayOfWeek.entries.firstOrNull { it.name == preferences[weekStart] } ?: DayOfWeek.SUNDAY,
+        workoutTimerAutoStart = preferences[timerAutoStart] ?: false,
+        workoutTimerAutoStop = preferences[timerAutoStop] ?: false
     )
 
     private companion object {
@@ -61,5 +65,7 @@ class DataStoreSettingsRepository(private val store: DataStore<Preferences>) : S
         val guides = stringSetPreferencesKey("dismissed_guides")
         val weekStart = stringPreferencesKey("first_day_of_week")
         val increment = doublePreferencesKey("weight_increment_kg")
+        val timerAutoStart = booleanPreferencesKey("workout_timer_auto_start")
+        val timerAutoStop = booleanPreferencesKey("workout_timer_auto_stop")
     }
 }

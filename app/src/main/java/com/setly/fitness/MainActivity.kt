@@ -1,6 +1,8 @@
 package com.setly.fitness
 
+import android.content.Intent
 import android.os.Bundle
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -13,11 +15,14 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.core.view.WindowCompat
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.createSavedStateHandle
+import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
@@ -29,16 +34,36 @@ import com.setly.fitness.data.measurementHistoryMigration
 import com.setly.fitness.data.settings.DataStoreSettingsRepository
 import com.setly.fitness.domain.settings.AppTheme
 import com.setly.fitness.feature.log.WorkoutScreen
+import com.setly.fitness.feature.log.WorkoutTimerNotifications
+import com.setly.fitness.feature.log.openWorkoutTimerAction
 import com.setly.fitness.feature.log.WorkoutViewModel
 import com.setly.fitness.feature.settings.SettingsViewModel
 import com.setly.fitness.feature.settings.WelcomeDialog
 import com.setly.fitness.ui.theme.SetlyTheme
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
+    private var timerOpenRequested by mutableStateOf(false)
+    private val notificationRefresh = MutableStateFlow(0)
+    private val timerPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
+        notificationRefresh.update { it + 1 }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val app = application
+        val database = WorkoutStore.database(app)
+        val repository = LocalWorkoutRepository(database.workoutDao())
+        val notifications = WorkoutTimerNotifications(this)
+        if (savedInstanceState == null) timerOpenRequested = intent?.action == openWorkoutTimerAction
+        lifecycleScope.launch {
+            combine(repository.runningWorkoutTiming(), notificationRefresh) { timing, _ -> timing }
+                .collect(notifications::update)
+        }
         setContent {
             val preferences: SettingsViewModel = viewModel(factory = viewModelFactory {
                 initializer { SettingsViewModel(DataStoreSettingsRepository(app)) }
@@ -56,8 +81,7 @@ class MainActivity : ComponentActivity() {
             SetlyTheme(darkTheme = darkTheme) {
                 val model: WorkoutViewModel = viewModel(factory = viewModelFactory {
                     initializer {
-                        val database = WorkoutStore.database(app)
-                        WorkoutViewModel(LocalWorkoutRepository(database.workoutDao()), createSavedStateHandle(), WorkoutBackup(database))
+                        WorkoutViewModel(repository, createSavedStateHandle(), WorkoutBackup(database))
                     }
                 })
                 val current = settings
@@ -66,7 +90,10 @@ class MainActivity : ComponentActivity() {
                         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
                     }
                 } else {
-                    WorkoutScreen(model, current, saving, preferences::save)
+                    WorkoutScreen(model, current, saving, preferences::save,
+                        timerOpenRequested = timerOpenRequested,
+                        onTimerOpened = { timerOpenRequested = false },
+                        onTimerNotificationsRequested = { notifications.requestPermission(timerPermission) })
                     if (!current.onboardingComplete) WelcomeDialog(saving) { theme, units ->
                         preferences.save(current.copy(theme = theme, unitSystem = units, onboardingComplete = true))
                     }
@@ -81,9 +108,19 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        if (intent.action == openWorkoutTimerAction) timerOpenRequested = true
+    }
+
+    override fun onResume() {
+        super.onResume()
+        notificationRefresh.update { it + 1 }
+    }
 }
 
-private object WorkoutStore {
+internal object WorkoutStore {
     @Volatile private var instance: WorkoutDatabase? = null
 
     fun database(app: android.app.Application): WorkoutDatabase = instance ?: synchronized(this) {

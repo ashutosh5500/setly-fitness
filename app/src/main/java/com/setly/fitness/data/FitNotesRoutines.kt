@@ -4,6 +4,9 @@ import android.database.sqlite.SQLiteDatabase
 import com.setly.fitness.domain.FitNotesRoutine
 import com.setly.fitness.domain.FitNotesRoutineDay
 import com.setly.fitness.domain.FitNotesRoutineExercise
+import com.setly.fitness.domain.FitNotesExerciseReference
+import com.setly.fitness.domain.FitNotesRoutineGroup
+import com.setly.fitness.domain.RoutineGroup
 import com.setly.fitness.domain.LogField
 import com.setly.fitness.domain.RoutineStartMode
 import com.setly.fitness.domain.RoutineTarget
@@ -67,6 +70,9 @@ internal fun readFitNotesRoutines(db: SQLiteDatabase, tables: Set<String>, limit
     require(days.all { it.second in routinesById } && entries.all { it.second in daysById }) {
         "The backup has a routine with a missing parent."
     }
+    val groupsBySection = if (tables.containsAll(listOf("workoutgroup", "workoutgroupexercise"))) {
+        readFitNotesRoutineGroups(db, limit - routines.size - days.size - entries.size - targets.values.sumOf { it.size })
+    } else emptyMap()
     val daysByRoutine = days.groupBy { it.second }
     val exercisesByDay = entries.groupBy { it.second }
     return routines.map { (id, name, notes) ->
@@ -81,7 +87,44 @@ internal fun readFitNotesRoutines(db: SQLiteDatabase, tables: Set<String>, limit
         }
         val identity = listOf(id.toString(), name, notes, sections.toString()).joinToString("") { "${it.length}:$it" }
         val localId = UUID.nameUUIDFromBytes("fitnotes-routine:$identity".toByteArray(Charsets.UTF_8)).toString()
-        FitNotesRoutine(localId, name, notes, sections)
+        val templateGroups = daysByRoutine[id].orEmpty().mapIndexedNotNull { index, (dayId, _, _) ->
+            groupsBySection[dayId]?.let { index to it }
+        }.toMap()
+        FitNotesRoutine(localId, name, notes, sections, templateGroups)
+    }
+}
+
+private fun readFitNotesRoutineGroups(db: SQLiteDatabase, limit: Int): Map<Long, List<FitNotesRoutineGroup>> {
+    fun hasRoutineSection(table: String) = db.rawQuery("PRAGMA table_info($table)", null).use { cursor ->
+        var found = false
+        while (cursor.moveToNext()) if (cursor.getString(1) == "routine_section_id") found = true
+        found
+    }
+    if (!hasRoutineSection("WorkoutGroup") || !hasRoutineSection("WorkoutGroupExercise")) return emptyMap()
+
+    val rows = db.readHistory(
+        """
+        SELECT wg.routine_section_id, wg._id, wg.name, wg.auto_jump_enabled, wg.rest_timer_auto_start_enabled,
+            wg.colour, e.name, c.name, e.exercise_type_id
+        FROM WorkoutGroup wg
+        JOIN WorkoutGroupExercise m ON m.workout_group_id = wg._id AND m.routine_section_id = wg.routine_section_id
+        JOIN exercise e ON e._id = m.exercise_id JOIN Category c ON c._id = e.category_id
+        WHERE wg.date = '' AND m.date = ''
+        ORDER BY wg._id, m._id
+        """.trimIndent(), "routine group member", limit
+    ) { row ->
+        val name = row.getString(2).trim()
+        require(name.isNotBlank())
+        val group = RoutineGroup(row.getLong(1).toString(), name, emptyList(),
+            row.integer(3) == 1, row.integer(4) == 1, row.integer(5))
+        val type = fitNotesExerciseTypes.getOrNull(row.integer(8)) ?: throw IllegalArgumentException()
+        val exercise = FitNotesExerciseReference(row.getString(6).trim(), row.getString(7).trim(), type)
+        Triple(row.getLong(0), group, exercise)
+    }
+    return rows.groupBy { it.first }.mapValues { (_, members) ->
+        members.groupBy { it.second }.map { (group, rowsForGroup) ->
+            FitNotesRoutineGroup(group, rowsForGroup.map { it.third })
+        }
     }
 }
 

@@ -15,7 +15,9 @@ data class AppSettings(
     val keepScreenOn: Boolean = false,
     val weightIncrementKg: Double = 2.5,
     val dismissedGuides: Set<String> = emptySet(),
-    val firstDayOfWeek: DayOfWeek = DayOfWeek.SUNDAY
+    val firstDayOfWeek: DayOfWeek = DayOfWeek.SUNDAY,
+    val workoutTimerAutoStart: Boolean = false,
+    val workoutTimerAutoStop: Boolean = false
 )
 
 interface SettingsRepository {

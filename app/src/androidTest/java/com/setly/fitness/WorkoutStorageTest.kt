@@ -11,6 +11,45 @@ import org.junit.Test
 import java.time.LocalDate
 
 class WorkoutStorageTest {
+    @Test fun copyAndMoveKeepGroupSettingsAndOnlyRemoveMembershipAfterTheLastSetMoves() = runBlocking {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val db = Room.inMemoryDatabaseBuilder(context, WorkoutDatabase::class.java).build()
+        try {
+            val repository = LocalWorkoutRepository(db.workoutDao())
+            val day = LocalDate.of(2026, 1, 10)
+            val destination = day.plusDays(1)
+            repository.saveExercise(Exercise("group-press", "Group press", "Test", ExerciseType.WEIGHT_REPS))
+            repository.saveExercise(Exercise("group-row", "Group row", "Test", ExerciseType.WEIGHT_REPS))
+            val press = WorkoutSet("press-first", "group-press", day, weightKg = 25.0, reps = 10)
+            val row = WorkoutSet("row-first", "group-row", day, weightKg = 30.0, reps = 10)
+            val secondPress = press.copy(id = "press-second")
+            listOf(press, row, secondPress).forEach { repository.saveSet(it) }
+            val group = WorkoutGroup("superset", day, "Pair", listOf(row.exerciseId, press.exerciseId),
+                autoAdvance = false, startRestTimer = true, colourArgb = 0xFF3978BB.toInt())
+            repository.saveWorkoutGroup(group)
+            for (id in listOf("red-one", "red-two")) {
+                repository.saveExercise(Exercise(id, id, "Test", ExerciseType.WEIGHT_REPS))
+                repository.saveSet(WorkoutSet("$id-set", id, destination, weightKg = 20.0, reps = 8))
+            }
+            val red = WorkoutGroup("red", destination, "Pair", listOf("red-one", "red-two"), colourArgb = 0xFFD34A4A.toInt())
+            repository.saveWorkoutGroup(red)
+
+            assertEquals(1, repository.copyWorkout(day, destination, setOf(press.id)))
+            val copied = repository.workoutGroups(destination).first().single { it.id != red.id }
+            assertEquals(group.copy(id = copied.id, date = destination, exerciseIds = listOf(press.exerciseId)), copied)
+            assertEquals(listOf(group), repository.workoutGroups(day).first())
+
+            assertEquals(2, repository.moveWorkout(day, destination, setOf(press.id, row.id)))
+            assertEquals(listOf(group.copy(exerciseIds = listOf(press.exerciseId))), repository.workoutGroups(day).first())
+            assertEquals(setOf(red, copied.copy(exerciseIds = listOf(press.exerciseId, row.exerciseId))),
+                repository.workoutGroups(destination).first().toSet())
+
+            assertEquals(1, repository.moveWorkout(day, destination, setOf(secondPress.id)))
+            assertTrue(repository.workoutGroups(day).first().isEmpty())
+            assertEquals(6, repository.sets(destination).first().size)
+        } finally { db.close() }
+    }
+
     @Test fun copiesOnlySelectedLiveSetsAndKeepsDestination() = runBlocking {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val db = Room.inMemoryDatabaseBuilder(context, WorkoutDatabase::class.java).build()

@@ -20,7 +20,7 @@ private enum class AnalysisRange(val label: String, val days: Long?) {
 private val analysisMetrics = listOf(GraphMetric.WORKOUTS, GraphMetric.SETS, GraphMetric.WORKOUT_REPS, GraphMetric.WORKOUT_VOLUME)
 
 @Composable
-internal fun WorkoutAnalysis(model: WorkoutViewModel, exercises: List<Exercise>, units: UnitSystem) {
+internal fun WorkoutAnalysis(model: WorkoutViewModel, exercises: List<Exercise>, units: UnitSystem, onOpenRepMax: () -> Unit) {
     var range by rememberSaveable { mutableStateOf(AnalysisRange.MONTH) }
     var grouping by rememberSaveable { mutableStateOf(GraphGrouping.WEEK) }
     var metric by rememberSaveable { mutableStateOf(GraphMetric.SETS) }
@@ -39,6 +39,7 @@ internal fun WorkoutAnalysis(model: WorkoutViewModel, exercises: List<Exercise>,
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
+        OutlinedButton(onClick = onOpenRepMax, modifier = Modifier.fillMaxWidth()) { Text("Rep-max grid") }
         AnalysisChoice("Period", range.label, AnalysisRange.entries.map { it to it.label }) { range = it }
         AnalysisChoice("Category", category ?: "All categories",
             listOf(null to "All categories") + categories.map { it to it }) {

@@ -1,5 +1,6 @@
 package com.setly.fitness.domain
 
+import com.setly.fitness.domain.settings.AppSettings
 import kotlinx.coroutines.flow.Flow
 import java.time.LocalDate
 
@@ -49,9 +50,23 @@ fun validateSet(exercise: Exercise, set: WorkoutSet): Boolean {
 }
 
 interface WorkoutRepository : RoutineRepository, BodyMeasurementRepository {
+    fun repMaxRecords(): Flow<List<RepMaxRecord>>
+    fun repMaxFavourites(): Flow<List<RepMaxFavourite>>
+    suspend fun saveRepMaxFavourite(favourite: RepMaxFavourite)
+    suspend fun setDefaultRepMaxFavourite(id: String?)
+    suspend fun deleteRepMaxFavourite(id: String)
     fun exercises(): Flow<List<Exercise>>
     fun trainingTotals(start: LocalDate?, end: LocalDate, category: String?, exerciseId: String?): Flow<List<DailyTrainingTotals>>
     fun workoutDates(category: String?, exerciseId: String?): Flow<List<LocalDate>>
+    fun workoutGroups(date: LocalDate): Flow<List<WorkoutGroup>>
+    suspend fun saveWorkoutGroup(group: WorkoutGroup)
+    suspend fun deleteWorkoutGroup(id: String)
+    fun workoutTiming(date: LocalDate): Flow<WorkoutTiming?>
+    fun runningWorkoutTiming(): Flow<WorkoutTiming?>
+    suspend fun startWorkoutTimer(date: LocalDate)
+    suspend fun stopWorkoutTimer(date: LocalDate)
+    suspend fun saveWorkoutTiming(timing: WorkoutTiming)
+    suspend fun deleteWorkoutTiming(date: LocalDate)
     fun workoutComment(date: LocalDate): Flow<String>
     suspend fun saveWorkoutComment(date: LocalDate, comment: String)
     fun sets(date: LocalDate): Flow<List<WorkoutSet>>
@@ -59,14 +74,19 @@ interface WorkoutRepository : RoutineRepository, BodyMeasurementRepository {
     suspend fun importFitNotesBackup(data: FitNotesBackupData): FitNotesImportResult
     suspend fun workoutExportRows(): List<WorkoutExportRow>
     fun history(exerciseId: String): Flow<List<WorkoutSet>>
+    fun exerciseGoals(): Flow<List<ExerciseGoal>>
+    fun exerciseGoalHistory(): Flow<List<WorkoutSet>>
+    suspend fun saveExerciseGoal(goal: ExerciseGoal)
+    suspend fun deleteExerciseGoal(id: String)
     suspend fun moveWorkout(source: LocalDate, destination: LocalDate, selectedIds: Set<String>): Int
-    suspend fun copyWorkout(source: LocalDate, destination: LocalDate, selectedIds: Set<String>? = null): Int
+    suspend fun copyWorkout(source: LocalDate, destination: LocalDate, selectedIds: Set<String>? = null,
+        settings: AppSettings = AppSettings()): Int
     suspend fun initialize()
     suspend fun renameExerciseCategory(from: String, to: String)
     suspend fun setExerciseArchived(id: String, archived: Boolean)
     suspend fun updateExerciseDetails(id: String, name: String, category: String)
     suspend fun saveExercise(exercise: Exercise)
-    suspend fun saveSet(set: WorkoutSet)
+    suspend fun saveSet(set: WorkoutSet, settings: AppSettings = AppSettings())
     suspend fun replaceWorkoutExercise(date: LocalDate, exerciseId: String, replacementId: String)
     suspend fun removeWorkoutExercise(date: LocalDate, exerciseId: String)
     suspend fun deleteSet(id: String)

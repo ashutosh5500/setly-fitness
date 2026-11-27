@@ -1,0 +1,79 @@
+package com.setly.fitness
+
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.lifecycle.SavedStateHandle
+import androidx.room.Room
+import androidx.test.platform.app.InstrumentationRegistry
+import com.setly.fitness.data.LocalWorkoutRepository
+import com.setly.fitness.data.WorkoutDatabase
+import com.setly.fitness.domain.Exercise
+import com.setly.fitness.domain.ExerciseType
+import com.setly.fitness.domain.WorkoutSet
+import com.setly.fitness.feature.log.WorkoutScreen
+import com.setly.fitness.feature.log.WorkoutViewModel
+import com.setly.fitness.ui.theme.SetlyTheme
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import java.time.LocalDate
+
+class WorkoutGroupFlowTest {
+    @get:Rule val compose = createComposeRule()
+
+    @Test fun groupsInSelectionOrderAndUngroupsWithoutDeletingSets() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val db = Room.inMemoryDatabaseBuilder(context, WorkoutDatabase::class.java).build()
+        try {
+            val repository = LocalWorkoutRepository(db.workoutDao())
+            val day = LocalDate.now()
+            runBlocking {
+                for ((id, name) in listOf("press" to "Test Press", "row" to "Test Row")) {
+                    repository.saveExercise(Exercise(id, name, "Test", ExerciseType.WEIGHT_REPS))
+                    repository.saveSet(WorkoutSet("$id-set", id, day, weightKg = 25.0, reps = 10))
+                }
+            }
+            val model = WorkoutViewModel(repository, SavedStateHandle())
+            compose.runOnIdle { model.restTimer.configure(90, autoStart = true) }
+            compose.setContent { SetlyTheme { WorkoutScreen(model) } }
+            compose.waitUntil(5000) { compose.onAllNodesWithText("Group exercises").fetchSemanticsNodes().isNotEmpty() }
+            compose.onNodeWithText("Group exercises").performClick()
+            compose.onNodeWithText("Group name").performTextInput("Superset A")
+            compose.onNodeWithText("Group colour: Default").performClick()
+            compose.onNodeWithText("Blue").performClick()
+            compose.onNode(hasText("Test Row") and hasAnyAncestor(isDialog())).performClick()
+            compose.onNode(hasText("Test Press") and hasAnyAncestor(isDialog())).performClick()
+            compose.onNodeWithText("Save group").performClick()
+            compose.waitUntil(5000) { compose.onAllNodesWithText("Superset A").fetchSemanticsNodes().isNotEmpty() }
+            val group = runBlocking { repository.workoutGroups(day).first().single() }
+            assertEquals(listOf("row", "press"), group.exerciseIds)
+            assertEquals(0xFF3978BB.toInt(), group.colourArgb)
+            compose.onNodeWithText("Test Row").performClick()
+            compose.waitUntil(5000) {
+                runBlocking { repository.history("row").first().isNotEmpty() } &&
+                    compose.onAllNodesWithText("SAVE").fetchSemanticsNodes().isNotEmpty()
+            }
+            compose.waitUntil(5000) {
+                compose.onAllNodesWithText("25", substring = false).fetchSemanticsNodes().isNotEmpty()
+            }
+            compose.onNodeWithText("SAVE").performClick()
+            compose.waitUntil(5000) { model.selectedId.value == "press" }
+            assertEquals(0L, model.restTimer.deadline.value)
+            compose.waitUntil(5000) {
+                compose.onAllNodesWithText("25", substring = false).fetchSemanticsNodes().isNotEmpty()
+            }
+            compose.onNodeWithText("SAVE").performClick()
+            compose.waitUntil(5000) { model.selectedId.value == "row" }
+            org.junit.Assert.assertTrue(model.restTimer.deadline.value > 0)
+            compose.onNodeWithContentDescription("Navigate up").performClick()
+            compose.onNodeWithText("Superset A").performClick()
+            compose.onNodeWithText("Ungroup exercises").performClick()
+            compose.waitUntil(5000) { compose.onAllNodesWithText("Superset A").fetchSemanticsNodes().isEmpty() }
+            assertEquals(4, runBlocking { repository.sets(day).first().size })
+        } finally {
+            db.close()
+        }
+    }
+}

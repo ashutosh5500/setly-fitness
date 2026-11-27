@@ -3,6 +3,7 @@ package com.setly.fitness.data
 import android.database.Cursor
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.setly.fitness.domain.ExerciseType
+import com.setly.fitness.domain.ExerciseGoalMetric
 import com.setly.fitness.domain.GoalDirection
 import com.setly.fitness.domain.RoutineStartMode
 import kotlinx.coroutines.Dispatchers
@@ -22,10 +23,10 @@ private const val MAX_BYTES = 16 * 1024 * 1024
 // Parents precede children for insertion. Restore deletes in the reverse order.
 private val tables = listOf(
     "exercises", "workout_sets", "workout_comments", "routines", "routine_days",
-    "routine_exercises", "routine_targets", "measurement_types", "measurement_entries", "measurement_goals"
+    "routine_exercises", "routine_targets", "measurement_types", "measurement_entries", "measurement_goals", "exercise_goals", "workout_timings", "workout_groups", "workout_group_members", "rep_max_favourites", "routine_groups", "routine_group_members"
 )
-private val booleanColumns = setOf("archived", "completed", "deleted", "routinePlanned")
-private val intColumns = setOf("reps", "durationSeconds", "seconds", "position", "setCount")
+private val booleanColumns = setOf("archived", "completed", "deleted", "routinePlanned", "autoAdvance", "startRestTimer", "isDefault")
+private val intColumns = setOf("reps", "durationSeconds", "seconds", "position", "setCount", "minimumReps")
 private val positiveColumns = setOf("target", "value")
 
 private data class BackupColumn(val name: String, val type: String, val required: Boolean)
@@ -37,6 +38,10 @@ internal class PreparedWorkoutBackup(
     val workouts: Int get() = tableRows.getValue("workout_sets").size
     val routines: Int get() = tableRows.getValue("routines").size
     val measurements: Int get() = tableRows.getValue("measurement_entries").size
+    val groups: Int get() = tableRows.getValue("workout_groups").size
+    val timings: Int get() = tableRows.getValue("workout_timings").size
+    val comments: Int get() = tableRows.getValue("workout_comments").size
+    val goals: Int get() = tableRows.getValue("exercise_goals").size + tableRows.getValue("measurement_goals").size
 }
 
 class WorkoutBackup(private val database: WorkoutDatabase) {
@@ -84,7 +89,13 @@ class WorkoutBackup(private val database: WorkoutDatabase) {
         val version = root.optInt("schema")
         require(version in 7..db.version) { "This backup was created with a different Setly database version." }
         val data = root.getJSONObject("tables")
-        val expectedTables = if (version < 9) tables - "routine_targets" else tables
+        val expectedTables = tables.filterNot { table ->
+            (version < 9 && table == "routine_targets") || (version < 10 && table == "exercise_goals") ||
+                (version < 11 && table == "workout_timings") ||
+                (version < 12 && table in setOf("workout_groups", "workout_group_members")) ||
+                (version < 14 && table == "rep_max_favourites") ||
+                (version < 16 && table in setOf("routine_groups", "routine_group_members"))
+        }
         require(data.keys().asSequence().toSet() == expectedTables.toSet()) { "The backup is missing data." }
         val snapshot = tables.associateWith { table ->
             if (table !in expectedTables) return@associateWith emptyList()
@@ -121,8 +132,46 @@ class WorkoutBackup(private val database: WorkoutDatabase) {
                     }
                     target
                 } else source
-                require(row.length() == columns.size) { "Invalid row in $table." }
-                columns.mapIndexed { field, column -> readValue(table, column, row.get(field)) }
+                val values = if (version < 15 && table == "workout_groups") {
+                    val missingColumns = if (version < 13) 3 else 1
+                    require(row.length() == columns.size - missingColumns) { "Invalid row in $table." }
+                    var sourceIndex = 0
+                    columns.map { column ->
+                        when (column.name) {
+                            "colourArgb" -> null
+                            "autoAdvance" -> if (version < 13) 0L else readValue(table, column, row.get(sourceIndex++))
+                            "startRestTimer" -> if (version < 13) 1L else readValue(table, column, row.get(sourceIndex++))
+                            else -> readValue(table, column, row.get(sourceIndex++))
+                        }
+                    }
+                } else {
+                    require(row.length() == columns.size) { "Invalid row in $table." }
+                    columns.mapIndexed { field, column -> readValue(table, column, row.get(field)) }
+                }
+                if (table == "rep_max_favourites") {
+                    val fields = columns.map { it.name }.zip(values).toMap()
+                    require(runCatching {
+                        RepMaxFavouriteEntity(fields["id"] as String, fields["name"] as String,
+                            fields["exerciseIdsJson"] as String, fields["repCountsJson"] as String,
+                            fields["isDefault"] == 1L, (fields["position"] as Long).toInt()).toDomain()
+                    }.isSuccess) { "A rep-max favourite contains invalid filters." }
+                }
+                if (table == "workout_timings") {
+                    val end = values[columns.indexOfFirst { it.name == "endMs" }] as Long?
+                    val start = values[columns.indexOfFirst { it.name == "startMs" }] as Long
+                    require(end == null || end >= start) { "A workout time ends before it starts." }
+                }
+                if (table == "exercise_goals") {
+                    val fields = columns.map { it.name }.zip(values).toMap()
+                    val startDate = (fields["startDate"] as String?)?.let(LocalDate::parse)
+                    val targetDate = (fields["targetDate"] as String?)?.let(LocalDate::parse)
+                    require(startDate == null || targetDate == null || startDate <= targetDate) {
+                        "An exercise goal starts after its target date."
+                    }
+                    require(fields["metric"] != ExerciseGoalMetric.WEIGHT_AND_REPS.name ||
+                        ((fields["minimumReps"] as Long?) ?: 0L) > 0) { "A weight and reps goal is missing its rep target." }
+                }
+                values
             }
         }
         val typeColumns = columns(db, "measurement_types")
@@ -187,11 +236,12 @@ private fun readValue(table: String, column: BackupColumn, value: Any): Any? {
         "TEXT" -> {
             val text = value as? String ?: invalid()
             when (field) {
-                "date" -> if (runCatching { LocalDate.parse(text).toString() }.getOrNull() != text) invalid()
+                "date", "startDate", "targetDate" -> if (runCatching { LocalDate.parse(text).toString() }.getOrNull() != text) invalid()
                 "type" -> if (ExerciseType.entries.none { it.name == text }) invalid()
+                "metric" -> if (ExerciseGoalMetric.entries.none { it.name == text }) invalid()
                 "direction" -> if (GoalDirection.entries.none { it.name == text }) invalid()
                 "startMode" -> if (RoutineStartMode.entries.none { it != RoutineStartMode.TEMPLATE && it.name == text }) invalid()
-                "id", "typeId", "exerciseId", "routineId", "dayId", "routineExerciseId", "name", "category" ->
+                "id", "typeId", "exerciseId", "groupId", "routineId", "dayId", "routineExerciseId", "name", "category" ->
                     if (text.isBlank()) invalid()
             }
             text
@@ -203,6 +253,7 @@ private fun readValue(table: String, column: BackupColumn, value: Any): Any? {
                 else -> invalid()
             }
             if (field in booleanColumns && number !in 0L..1L) invalid()
+            if (field == "colourArgb" && number !in Int.MIN_VALUE.toLong()..Int.MAX_VALUE.toLong()) invalid()
             if (field in intColumns && number !in 0L..Int.MAX_VALUE.toLong()) invalid()
             if (field == "setCount" && number !in 0L..100L) invalid()
             number

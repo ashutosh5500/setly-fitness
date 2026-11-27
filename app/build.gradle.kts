@@ -41,6 +41,8 @@ android {
 ksp { arg("room.schemaLocation", "$projectDir/schemas") }
 
 dependencies {
+    implementation("com.google.android.gms:play-services-auth:22.0.0")
+    implementation("androidx.work:work-runtime:2.11.2")
     implementation("androidx.datastore:datastore-preferences:1.2.1")
     implementation("androidx.navigationevent:navigationevent-compose:1.2.0")
     implementation("androidx.room:room-runtime:2.8.5")

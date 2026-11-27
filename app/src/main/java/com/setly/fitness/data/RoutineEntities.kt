@@ -77,7 +77,9 @@ data class RoutineExerciseWithTargets(
 data class RoutineDayWithExercises(
     @Embedded val day: RoutineDayEntity,
     @Relation(parentColumn = "id", entityColumn = "dayId", entity = RoutineExerciseEntity::class)
-    val exercises: List<RoutineExerciseWithTargets>
+    val exercises: List<RoutineExerciseWithTargets>,
+    @Relation(parentColumn = "id", entityColumn = "dayId", entity = RoutineGroupEntity::class)
+    val groups: List<RoutineGroupWithMembers>
 )
 
 data class RoutineWithDays(

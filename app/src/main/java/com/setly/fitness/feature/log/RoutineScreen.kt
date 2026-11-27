@@ -43,6 +43,7 @@ internal fun RoutineScreen(
     var dialog by rememberSaveable(routineId, dayId) { mutableStateOf<String?>(null) }
     var editingExerciseId by rememberSaveable(dayId) { mutableStateOf<String?>(null) }
     var editingEntryId by rememberSaveable(dayId) { mutableStateOf<String?>(null) }
+    var groupEditor by rememberSaveable(dayId) { mutableStateOf<String?>(null) }
     val close = { dialog = null }
 
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
@@ -89,19 +90,31 @@ internal fun RoutineScreen(
                 }
             }
             if (day.exercises.isEmpty()) Text("Add exercises and set targets for this day.", Modifier.padding(vertical = 16.dp))
+            val groupsByExercise = day.groups.flatMap { group -> group.exerciseIds.map { it to group } }.toMap()
+            if (day.exercises.map { it.exerciseId }.distinct().count { it !in groupsByExercise } >= 2) {
+                TextButton(onClick = { groupEditor = "" }, enabled = !busy) { Text("Group routine exercises") }
+            }
             LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                for (group in day.groups) {
+                    item(key = "routine-group-${group.id}") {
+                        TextButton(onClick = { groupEditor = group.id }, enabled = !busy) {
+                            GroupColourMarker(group.colourArgb)
+                            Text(group.name)
+                        }
+                    }
+                }
                 itemsIndexed(day.exercises, key = { _, item -> item.id }) { index, item ->
                     val exercise = byId[item.exerciseId]
                     val name = exercise?.name ?: "Exercise"
                     RoutineOrderRow(name, index, day.exercises.size, busy, { model.moveRoutineExercise(day.id, item.id, it) }) {
                         RoutineLink(
                             name,
-                            when {
+                            listOfNotNull(groupsByExercise[item.exerciseId]?.name, when {
                                 exercise?.archived == true -> "Hidden"
                                 item.startMode == RoutineStartMode.MANUAL -> "Log as you go"
                                 item.startMode == RoutineStartMode.PREVIOUS -> "Use previous workout values"
                                 else -> "${item.setCount} planned sets"
-                            },
+                            }).joinToString(" · "),
                             enabled = !busy && exercise != null,
                             onClick = {
                                 editingExerciseId = item.exerciseId
@@ -113,6 +126,22 @@ internal fun RoutineScreen(
                 }
             }
         }
+    }
+
+    val selectedGroupId = groupEditor
+    if (selectedGroupId != null && day != null) {
+        val group = day.groups.find { it.id == selectedGroupId }
+        val unavailable = day.groups.filter { it.id != selectedGroupId }.flatMap { it.exerciseIds }.toSet()
+        val allowed = day.exercises.map { it.exerciseId }.distinct().filterNot { it in unavailable }
+        if (selectedGroupId.isEmpty() || group != null) WorkoutGroupDialog(
+            day = date, current = group?.forWorkout(date), available = allowed.mapNotNull(byId::get), busy = busy,
+            onDismiss = { groupEditor = null },
+            onSave = {
+                model.saveRoutineGroup(day.id, RoutineGroup(it.id, it.name, it.exerciseIds,
+                    it.autoAdvance, it.startRestTimer, it.colourArgb)) { groupEditor = null }
+            },
+            onDelete = { model.deleteRoutineGroup(selectedGroupId) { groupEditor = null } }
+        )
     }
 
     when (dialog) {
