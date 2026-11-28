@@ -1,0 +1,7690 @@
+{
+  "schemaVersion": 1,
+  "fixture": {
+    "date": "2026-11-28",
+    "exercise": "Flat Barbell Bench Press",
+    "unitSystem": "Metric",
+    "weightKg": 50,
+    "reps": 8
+  },
+  "environment": {
+    "serial": "emulator-5554",
+    "androidApi": 36,
+    "width": 1080,
+    "height": 2160,
+    "densityDpi": 400,
+    "fontScale": 1
+  },
+  "captures": [
+    {
+      "label": "FitNotes first launch current",
+      "screenshot": "fitnotes-welcome/screen.png",
+      "evidenceId": "ev_77c79837c206b94db9c35c6e3bf2a89702e3bcd94ef9db69495b1cbc134c2880",
+      "nodes": [
+        {
+          "label": "Hello New FitNoter!",
+          "b": [
+            160,
+            432,
+            920,
+            592
+          ],
+          "click": false,
+          "id": "android:id/title"
+        },
+        {
+          "label": "Theme",
+          "b": [
+            160,
+            597,
+            920,
+            731
+          ],
+          "click": false
+        },
+        {
+          "label": "Light",
+          "b": [
+            200,
+            731,
+            880,
+            825
+          ],
+          "click": true,
+          "id": "com.github.jamesgay.fitnotes:id/welcome_dialog_theme_light_radio_button"
+        },
+        {
+          "label": "Dark",
+          "b": [
+            200,
+            845,
+            880,
+            939
+          ],
+          "click": true,
+          "id": "com.github.jamesgay.fitnotes:id/welcome_dialog_theme_dark_radio_button"
+        },
+        {
+          "label": "Unit System",
+          "b": [
+            160,
+            981,
+            920,
+            1115
+          ],
+          "click": false
+        },
+        {
+          "label": "Metric (kgs)",
+          "b": [
+            200,
+            1115,
+            880,
+            1209
+          ],
+          "click": true,
+          "id": "com.github.jamesgay.fitnotes:id/welcome_dialog_unit_system_metric_radio_button"
+        },
+        {
+          "label": "Imperial (lbs)",
+          "b": [
+            200,
+            1229,
+            880,
+            1323
+          ],
+          "click": true,
+          "id": "com.github.jamesgay.fitnotes:id/welcome_dialog_unit_system_imperial_radio_button"
+        },
+        {
+          "label": "Your selections can be changed from the Settings menu later.",
+          "b": [
+            160,
+            1365,
+            920,
+            1546
+          ],
+          "click": false
+        },
+        {
+          "label": "OK",
+          "b": [
+            160,
+            1548,
+            920,
+            1668
+          ],
+          "click": true,
+          "id": "com.github.jamesgay.fitnotes:id/welcome_dialog_ok_button"
+        }
+      ]
+    },
+    {
+      "label": "Setly welcome",
+      "screenshot": "setly-welcome/screen.png",
+      "evidenceId": "ev_b03d24ddda43c4cf4f28e2d4ee398453939c42cc37ff9bfb3bae8dca7b28bb79",
+      "nodes": [
+        {
+          "label": "Welcome to Setly",
+          "b": [
+            200,
+            598,
+            664,
+            678
+          ],
+          "click": false
+        },
+        {
+          "label": "Theme",
+          "b": [
+            200,
+            718,
+            312,
+            748
+          ],
+          "click": false
+        },
+        {
+          "label": "Light",
+          "b": [
+            290,
+            783,
+            371,
+            828
+          ],
+          "click": false
+        },
+        {
+          "label": "Dark",
+          "b": [
+            290,
+            863,
+            365,
+            913
+          ],
+          "click": false
+        },
+        {
+          "label": "Unit System",
+          "b": [
+            200,
+            971,
+            394,
+            1001
+          ],
+          "click": false
+        },
+        {
+          "label": "Metric (kgs)",
+          "b": [
+            290,
+            1036,
+            486,
+            1081
+          ],
+          "click": false
+        },
+        {
+          "label": "Imperial (lbs)",
+          "b": [
+            290,
+            1116,
+            507,
+            1166
+          ],
+          "click": false
+        },
+        {
+          "label": "Your selections can be changed from the Settings menu later.",
+          "b": [
+            200,
+            1221,
+            880,
+            1321
+          ],
+          "click": false
+        },
+        {
+          "label": "OK",
+          "b": [
+            784,
+            1416,
+            832,
+            1466
+          ],
+          "click": false
+        }
+      ]
+    },
+    {
+      "label": "FitNotes home empty",
+      "screenshot": "fitnotes-home/screen.png",
+      "evidenceId": "ev_d8a23cd18a0d90aff0b12fffdc56075747cdd9dc40de755aa61a0d8056cc9fd1",
+      "nodes": [
+        {
+          "label": "Home",
+          "b": [
+            107,
+            486,
+            973,
+            560
+          ],
+          "click": false,
+          "id": "android:id/alertTitle"
+        },
+        {
+          "label": "Navigation",
+          "b": [
+            107,
+            648,
+            207,
+            748
+          ],
+          "click": false
+        },
+        {
+          "label": "Navigate between your workouts using the arrows or by swiping left and right.",
+          "b": [
+            247,
+            648,
+            973,
+            749
+          ],
+          "click": false
+        },
+        {
+          "label": "Add Exercise",
+          "b": [
+            107,
+            831,
+            207,
+            931
+          ],
+          "click": false
+        },
+        {
+          "label": "Add an exercise to your current workout.",
+          "b": [
+            247,
+            854,
+            973,
+            908
+          ],
+          "click": false
+        },
+        {
+          "label": "Calendar",
+          "b": [
+            107,
+            1013,
+            207,
+            1113
+          ],
+          "click": false
+        },
+        {
+          "label": "Navigate to a specific workout using the calendar.",
+          "b": [
+            247,
+            1013,
+            973,
+            1114
+          ],
+          "click": false
+        },
+        {
+          "label": "Overflow Menu",
+          "b": [
+            107,
+            1196,
+            207,
+            1296
+          ],
+          "click": false
+        },
+        {
+          "label": "View the Settings, Body Tracker, and more from the overflow menu.",
+          "b": [
+            247,
+            1196,
+            973,
+            1297
+          ],
+          "click": false
+        },
+        {
+          "label": "A user guide containing detailed instructions and screenshots is available at Settings &gt; Help.",
+          "b": [
+            67,
+            1339,
+            1013,
+            1520
+          ],
+          "click": false
+        },
+        {
+          "label": "OK",
+          "b": [
+            67,
+            1522,
+            1013,
+            1657
+          ],
+          "click": true,
+          "id": "android:id/button1"
+        }
+      ]
+    },
+    {
+      "label": "Setly empty log with guide",
+      "screenshot": "setly-home-guide/screen.png",
+      "evidenceId": "ev_6dc1abd3eb60311c237bb546fcd16fbde4ecd9b5a3f97f747c572cc326362118",
+      "nodes": [
+        {
+          "label": "Setly",
+          "b": [
+            40,
+            100,
+            720,
+            160
+          ],
+          "click": false
+        },
+        {
+          "label": "Calendar",
+          "b": [
+            720,
+            70,
+            840,
+            190
+          ],
+          "click": true
+        },
+        {
+          "label": "Add exercise",
+          "b": [
+            840,
+            70,
+            960,
+            190
+          ],
+          "click": true
+        },
+        {
+          "label": "Overflow",
+          "b": [
+            960,
+            70,
+            1080,
+            190
+          ],
+          "click": true
+        },
+        {
+          "label": "Your workout log",
+          "b": [
+            60,
+            235,
+            330,
+            285
+          ],
+          "click": false
+        },
+        {
+          "label": "Use the date arrows or swipe to browse workouts. Tap the calendar to jump to a day, or start a workout to log an exercise.",
+          "b": [
+            60,
+            285,
+            1020,
+            365
+          ],
+          "click": false
+        },
+        {
+          "label": "Got it",
+          "b": [
+            90,
+            400,
+            179,
+            450
+          ],
+          "click": false
+        },
+        {
+          "label": "Previous Day",
+          "b": [
+            35,
+            515,
+            175,
+            649
+          ],
+          "click": false
+        },
+        {
+          "label": "‹",
+          "b": [
+            92,
+            535,
+            118,
+            629
+          ],
+          "click": false
+        },
+        {
+          "label": "TODAY",
+          "b": [
+            175,
+            522,
+            905,
+            642
+          ],
+          "click": true
+        },
+        {
+          "label": "Next Day",
+          "b": [
+            905,
+            515,
+            1045,
+            649
+          ],
+          "click": false
+        },
+        {
+          "label": "›",
+          "b": [
+            963,
+            535,
+            988,
+            629
+          ],
+          "click": false
+        },
+        {
+          "label": "Workout Log Empty",
+          "b": [
+            355,
+            1170,
+            725,
+            1230
+          ],
+          "click": false
+        },
+        {
+          "label": "Start New Workout",
+          "b": [
+            429,
+            1765,
+            731,
+            1815
+          ],
+          "click": false
+        },
+        {
+          "label": "Copy Previous Workout",
+          "b": [
+            355,
+            1905,
+            726,
+            1955
+          ],
+          "click": false
+        }
+      ]
+    },
+    {
+      "label": "FitNotes actual empty home",
+      "screenshot": "fitnotes-empty-log/screen.png",
+      "evidenceId": "ev_916fdfec7e98292c1e39e009ae9f4a49e41388dc6aacb54578db22eec6553abf",
+      "nodes": [
+        {
+          "label": "FitNotes",
+          "b": [
+            120,
+            89,
+            291,
+            150
+          ],
+          "click": false,
+          "id": "android:id/action_bar_title"
+        },
+        {
+          "label": "Calendar",
+          "b": [
+            660,
+            60,
+            800,
+            180
+          ],
+          "click": true,
+          "id": "com.github.jamesgay.fitnotes:id/main_activity_calendar_menu_item"
+        },
+        {
+          "label": "Add Exercise To Training Log",
+          "b": [
+            800,
+            60,
+            940,
+            180
+          ],
+          "click": true,
+          "id": "com.github.jamesgay.fitnotes:id/main_activity_add_menu_item"
+        },
+        {
+          "label": "Overflow",
+          "b": [
+            940,
+            60,
+            1080,
+            180
+          ],
+          "click": true
+        },
+        {
+          "label": "Previous Day",
+          "b": [
+            0,
+            180,
+            143,
+            286
+          ],
+          "click": true,
+          "id": "com.github.jamesgay.fitnotes:id/navigation_previous_button"
+        },
+        {
+          "label": "TODAY",
+          "b": [
+            444,
+            180,
+            636,
+            286
+          ],
+          "click": true,
+          "id": "com.github.jamesgay.fitnotes:id/navigation_text_view"
+        },
+        {
+          "label": "Next Day",
+          "b": [
+            937,
+            180,
+            1080,
+            286
+          ],
+          "click": true,
+          "id": "com.github.jamesgay.fitnotes:id/navigation_next_button"
+        },
+        {
+          "label": "Workout Log Empty",
+          "b": [
+            25,
+            319,
+            1055,
+            1609
+          ],
+          "click": false,
+          "id": "com.github.jamesgay.fitnotes:id/training_log_summary_empty_message_text_view"
+        },
+        {
+          "label": "Start New Workout",
+          "b": [
+            355,
+            1609,
+            725,
+            1812
+          ],
+          "click": true,
+          "id": "com.github.jamesgay.fitnotes:id/training_log_summary_new_workout_button"
+        },
+        {
+          "label": "Copy Previous Workout",
+          "b": [
+            320,
+            1812,
+            760,
+            2015
+          ],
+          "click": true,
+          "id": "com.github.jamesgay.fitnotes:id/training_log_summary_copy_workout_button"
+        }
+      ]
+    },
+    {
+      "label": "Setly empty log",
+      "screenshot": "setly-empty-log/screen.png",
+      "evidenceId": "ev_4f8a1c2c9a51e5e06a7bd9c945d54d01c3be47031488f915540dfba9a731e965",
+      "nodes": [
+        {
+          "label": "Setly",
+          "b": [
+            40,
+            100,
+            720,
+            160
+          ],
+          "click": false
+        },
+        {
+          "label": "Calendar",
+          "b": [
+            720,
+            70,
+            840,
+            190
+          ],
+          "click": true
+        },
+        {
+          "label": "Add exercise",
+          "b": [
+            840,
+            70,
+            960,
+            190
+          ],
+          "click": true
+        },
+        {
+          "label": "Overflow",
+          "b": [
+            960,
+            70,
+            1080,
+            190
+          ],
+          "click": true
+        },
+        {
+          "label": "Previous Day",
+          "b": [
+            35,
+            220,
+            175,
+            354
+          ],
+          "click": false
+        },
+        {
+          "label": "‹",
+          "b": [
+            92,
+            240,
+            118,
+            334
+          ],
+          "click": false
+        },
+        {
+          "label": "TODAY",
+          "b": [
+            175,
+            227,
+            905,
+            347
+          ],
+          "click": true
+        },
+        {
+          "label": "Next Day",
+          "b": [
+            905,
+            220,
+            1045,
+            354
+          ],
+          "click": false
+        },
+        {
+          "label": "›",
+          "b": [
+            963,
+            240,
+            988,
+            334
+          ],
+          "click": false
+        },
+        {
+          "label": "Workout Log Empty",
+          "b": [
+            355,
+            1022,
+            725,
+            1082
+          ],
+          "click": false
+        },
+        {
+          "label": "Start New Workout",
+          "b": [
+            429,
+            1765,
+            731,
+            1815
+          ],
+          "click": false
+        },
+        {
+          "label": "Copy Previous Workout",
+          "b": [
+            355,
+            1905,
+            726,
+            1955
+          ],
+          "click": false
+        }
+      ]
+    },
+    {
+      "label": "FitNotes add help 1",
+      "screenshot": "fitnotes-library/screen.png",
+      "evidenceId": "ev_cb0d658923c173e19591e6522d0107ee8616a5bdbaad9af21814f7b409ef6752",
+      "nodes": [
+        {
+          "label": "FitNotes, Navigate up",
+          "b": [
+            0,
+            60,
+            120,
+            180
+          ],
+          "click": true
+        },
+        {
+          "label": "All Exercises",
+          "b": [
+            130,
+            93,
+            405,
+            147
+          ],
+          "click": false,
+          "id": "android:id/text1"
+        },
+        {
+          "label": "Create New Exercise",
+          "b": [
+            800,
+            60,
+            940,
+            180
+          ],
+          "click": true,
+          "id": "com.github.jamesgay.fitnotes:id/add"
+        },
+        {
+          "label": "Overflow",
+          "b": [
+            940,
+            60,
+            1080,
+            180
+          ],
+          "click": true
+        },
+        {
+          "label": "Abs",
+          "b": [
+            20,
+            351,
+            980,
+            471
+          ],
+          "click": false,
+          "id": "com.github.jamesgay.fitnotes:id/category_list_item_name_text_view"
+        },
+        {
+          "label": "Back",
+          "b": [
+            20,
+            473,
+            980,
+            593
+          ],
+          "click": false,
+          "id": "com.github.jamesgay.fitnotes:id/category_list_item_name_text_view"
+        },
+        {
+          "label": "Biceps",
+          "b": [
+            20,
+            595,
+            980,
+            715
+          ],
+          "click": false,
+          "id": "com.github.jamesgay.fitnotes:id/category_list_item_name_text_view"
+        },
+        {
+          "label": "Cardio",
+          "b": [
+            20,
+            717,
+            980,
+            837
+          ],
+          "click": false,
+          "id": "com.github.jamesgay.fitnotes:id/category_list_item_name_text_view"
+        },
+        {
+          "label": "Chest",
+          "b": [
+            20,
+            839,
+            980,
+            959
+          ],
+          "click": false,
+          "id": "com.github.jamesgay.fitnotes:id/category_list_item_name_text_view"
+        },
+        {
+          "label": "Legs",
+          "b": [
+            20,
+            961,
+            980,
+            1081
+          ],
+          "click": false,
+          "id": "com.github.jamesgay.fitnotes:id/category_list_item_name_text_view"
+        },
+        {
+          "label": "Shoulders",
+          "b": [
+            20,
+            1083,
+            980,
+            1203
+          ],
+          "click": false,
+          "id": "com.github.jamesgay.fitnotes:id/category_list_item_name_text_view"
+        },
+        {
+          "label": "Triceps",
+          "b": [
+            20,
+            1205,
+            980,
+            1325
+          ],
+          "click": false,
+          "id": "com.github.jamesgay.fitnotes:id/category_list_item_name_text_view"
+        }
+      ]
+    },
+    {
+      "label": "Setly exercise library",
+      "screenshot": "setly-library/screen.png",
+      "evidenceId": "ev_5c03611ec794c30de11b74676faf8d251a035cad76b389f98940eaff9cfbf531",
+      "nodes": [
+        {
+          "label": "Navigate up",
+          "b": [
+            0,
+            70,
+            120,
+            190
+          ],
+          "click": true
+        },
+        {
+          "label": "All Exercises",
+          "b": [
+            120,
+            100,
+            840,
+            160
+          ],
+          "click": false
+        },
+        {
+          "label": "Add exercise",
+          "b": [
+            840,
+            70,
+            960,
+            190
+          ],
+          "click": true
+        },
+        {
+          "label": "Overflow",
+          "b": [
+            960,
+            70,
+            1080,
+            190
+          ],
+          "click": true
+        },
+        {
+          "label": "Find an exercise",
+          "b": [
+            60,
+            235,
+            320,
+            285
+          ],
+          "click": false
+        },
+        {
+          "label": "Browse by category or search by name. Open the menu beside an exercise to edit or hide it.",
+          "b": [
+            60,
+            285,
+            1020,
+            365
+          ],
+          "click": false
+        },
+        {
+          "label": "Got it",
+          "b": [
+            90,
+            400,
+            179,
+            450
+          ],
+          "click": false
+        },
+        {
+          "label": "Show hidden exercises",
+          "b": [
+            30,
+            530,
+            396,
+            580
+          ],
+          "click": false
+        },
+        {
+          "label": "Search exercises",
+          "b": [
+            80,
+            705,
+            403,
+            765
+          ],
+          "click": false
+        },
+        {
+          "label": "Abs",
+          "b": [
+            80,
+            865,
+            152,
+            925
+          ],
+          "click": false
+        },
+        {
+          "label": "10 exercises",
+          "b": [
+            80,
+            925,
+            259,
+            965
+          ],
+          "click": false
+        },
+        {
+          "label": "›",
+          "b": [
+            983,
+            880,
+            1000,
+            950
+          ],
+          "click": false
+        },
+        {
+          "label": "Back",
+          "b": [
+            80,
+            1045,
+            172,
+            1105
+          ],
+          "click": false
+        },
+        {
+          "label": "16 exercises",
+          "b": [
+            80,
+            1105,
+            259,
+            1145
+          ],
+          "click": false
+        },
+        {
+          "label": "›",
+          "b": [
+            983,
+            1060,
+            1000,
+            1130
+          ],
+          "click": false
+        },
+        {
+          "label": "Biceps",
+          "b": [
+            80,
+            1225,
+            204,
+            1285
+          ],
+          "click": false
+        },
+        {
+          "label": "10 exercises",
+          "b": [
+            80,
+            1285,
+            259,
+            1325
+          ],
+          "click": false
+        },
+        {
+          "label": "›",
+          "b": [
+            983,
+            1240,
+            1000,
+            1310
+          ],
+          "click": false
+        },
+        {
+          "label": "Cardio",
+          "b": [
+            80,
+            1405,
+            202,
+            1465
+          ],
+          "click": false
+        },
+        {
+          "label": "8 exercises",
+          "b": [
+            80,
+            1465,
+            241,
+            1505
+          ],
+          "click": false
+        },
+        {
+          "label": "›",
+          "b": [
+            983,
+            1420,
+            1000,
+            1490
+          ],
+          "click": false
+        },
+        {
+          "label": "Chest",
+          "b": [
+            80,
+            1585,
+            186,
+            1645
+          ],
+          "click": false
+        },
+        {
+          "label": "11 exercises",
+          "b": [
+            80,
+            1645,
+            259,
+            1685
+          ],
+          "click": false
+        },
+        {
+          "label": "›",
+          "b": [
+            983,
+            1600,
+            1000,
+            1670
+          ],
+          "click": false
+        },
+        {
+          "label": "Legs",
+          "b": [
+            80,
+            1765,
+            170,
+            1825
+          ],
+          "click": false
+        },
+        {
+          "label": "15 exercises",
+          "b": [
+            80,
+            1825,
+            259,
+            1865
+          ],
+          "click": false
+        },
+        {
+          "label": "›",
+          "b": [
+            983,
+            1780,
+            1000,
+            1850
+          ],
+          "click": false
+        },
+        {
+          "label": "Shoulders",
+          "b": [
+            80,
+            1945,
+            265,
+            2005
+          ],
+          "click": false
+        },
+        {
+          "label": "16 exercises",
+          "b": [
+            80,
+            2005,
+            259,
+            2040
+          ],
+          "click": false
+        },
+        {
+          "label": "›",
+          "b": [
+            983,
+            1960,
+            1000,
+            2030
+          ],
+          "click": false
+        }
+      ]
+    },
+    {
+      "label": "FitNotes tracker initial",
+      "screenshot": "fitnotes-tracker/screen.png",
+      "evidenceId": "ev_e36ea6e796cd871b8b3c11cefc8231d3f60b48652d573dd7cd448bb9d4e6884d",
+      "nodes": [
+        {
+          "label": "Flat Barbell Bench Press, Open navigation drawer",
+          "b": [
+            0,
+            60,
+            520,
+            180
+          ],
+          "click": true
+        },
+        {
+          "label": "Flat Barbell Bench Press",
+          "b": [
+            120,
+            89,
+            500,
+            150
+          ],
+          "click": false,
+          "id": "android:id/action_bar_title"
+        },
+        {
+          "label": "Rest Timer",
+          "b": [
+            520,
+            60,
+            660,
+            180
+          ],
+          "click": true,
+          "id": "com.github.jamesgay.fitnotes:id/timer"
+        },
+        {
+          "label": "Stats",
+          "b": [
+            660,
+            60,
+            800,
+            180
+          ],
+          "click": true,
+          "id": "com.github.jamesgay.fitnotes:id/stats"
+        },
+        {
+          "label": "Notes",
+          "b": [
+            800,
+            60,
+            940,
+            180
+          ],
+          "click": true,
+          "id": "com.github.jamesgay.fitnotes:id/info"
+        },
+        {
+          "label": "Overflow",
+          "b": [
+            940,
+            60,
+            1080,
+            180
+          ],
+          "click": true
+        },
+        {
+          "label": "TRACK",
+          "b": [
+            0,
+            180,
+            350,
+            291
+          ],
+          "click": true
+        },
+        {
+          "label": "HISTORY",
+          "b": [
+            350,
+            180,
+            728,
+            291
+          ],
+          "click": true
+        },
+        {
+          "label": "GRAPH",
+          "b": [
+            728,
+            180,
+            1080,
+            291
+          ],
+          "click": true
+        },
+        {
+          "label": "WEIGHT (kgs)",
+          "b": [
+            50,
+            316,
+            1030,
+            363
+          ],
+          "click": false,
+          "id": "com.github.jamesgay.fitnotes:id/training_log_weight_label"
+        },
+        {
+          "label": "Decrease Weight",
+          "b": [
+            259,
+            380,
+            399,
+            500
+          ],
+          "click": true,
+          "id": "com.github.jamesgay.fitnotes:id/training_log_decrease_weight"
+        },
+        {
+          "label": "Increase Weight",
+          "b": [
+            681,
+            380,
+            821,
+            500
+          ],
+          "click": true,
+          "id": "com.github.jamesgay.fitnotes:id/training_log_increase_weight"
+        },
+        {
+          "label": "REPS",
+          "b": [
+            50,
+            538,
+            1030,
+            585
+          ],
+          "click": false
+        },
+        {
+          "label": "Decrease Reps",
+          "b": [
+            259,
+            602,
+            399,
+            722
+          ],
+          "click": true,
+          "id": "com.github.jamesgay.fitnotes:id/training_log_decrease_reps"
+        },
+        {
+          "label": "Increase Reps",
+          "b": [
+            681,
+            602,
+            821,
+            722
+          ],
+          "click": true,
+          "id": "com.github.jamesgay.fitnotes:id/training_log_increase_reps"
+        },
+        {
+          "label": "SAVE",
+          "b": [
+            58,
+            763,
+            532,
+            860
+          ],
+          "click": true,
+          "id": "com.github.jamesgay.fitnotes:id/training_log_save_button"
+        },
+        {
+          "label": "CLEAR",
+          "b": [
+            548,
+            763,
+            1022,
+            860
+          ],
+          "click": true,
+          "id": "com.github.jamesgay.fitnotes:id/training_log_clear_button"
+        }
+      ]
+    },
+    {
+      "label": "Setly tracker initial",
+      "screenshot": "setly-tracker/screen.png",
+      "evidenceId": "ev_5da38a705b90dbb65c22c3bd0657ef2d6cd822e296e65d880876256c6ee733cd",
+      "nodes": [
+        {
+          "label": "Navigate up",
+          "b": [
+            0,
+            70,
+            120,
+            190
+          ],
+          "click": true
+        },
+        {
+          "label": "Flat Barbell Bench Press",
+          "b": [
+            120,
+            100,
+            720,
+            160
+          ],
+          "click": false
+        },
+        {
+          "label": "Calendar",
+          "b": [
+            720,
+            70,
+            840,
+            190
+          ],
+          "click": true
+        },
+        {
+          "label": "Add exercise",
+          "b": [
+            840,
+            70,
+            960,
+            190
+          ],
+          "click": true
+        },
+        {
+          "label": "Overflow",
+          "b": [
+            960,
+            70,
+            1080,
+            190
+          ],
+          "click": true
+        },
+        {
+          "label": "TRACK",
+          "b": [
+            144,
+            250,
+            262,
+            310
+          ],
+          "click": false
+        },
+        {
+          "label": "HISTORY",
+          "b": [
+            463,
+            250,
+            617,
+            310
+          ],
+          "click": false
+        },
+        {
+          "label": "GRAPH",
+          "b": [
+            816,
+            250,
+            938,
+            310
+          ],
+          "click": false
+        },
+        {
+          "label": "WEIGHT (kgs)",
+          "b": [
+            50,
+            385,
+            286,
+            445
+          ],
+          "click": false
+        },
+        {
+          "label": "−",
+          "b": [
+            307,
+            498,
+            353,
+            592
+          ],
+          "click": false
+        },
+        {
+          "label": "Weight (kg)",
+          "b": [
+            410,
+            494,
+            670,
+            597
+          ],
+          "click": false
+        },
+        {
+          "label": "+",
+          "b": [
+            728,
+            498,
+            773,
+            592
+          ],
+          "click": false
+        },
+        {
+          "label": "REPS",
+          "b": [
+            50,
+            660,
+            142,
+            720
+          ],
+          "click": false
+        },
+        {
+          "label": "−",
+          "b": [
+            307,
+            773,
+            353,
+            867
+          ],
+          "click": false
+        },
+        {
+          "label": "Reps",
+          "b": [
+            410,
+            769,
+            670,
+            872
+          ],
+          "click": false
+        },
+        {
+          "label": "+",
+          "b": [
+            728,
+            773,
+            773,
+            867
+          ],
+          "click": false
+        },
+        {
+          "label": "SAVE",
+          "b": [
+            247,
+            990,
+            335,
+            1040
+          ],
+          "click": false
+        },
+        {
+          "label": "CLEAR",
+          "b": [
+            734,
+            990,
+            843,
+            1040
+          ],
+          "click": false
+        },
+        {
+          "label": "Set note",
+          "b": [
+            80,
+            1130,
+            214,
+            1180
+          ],
+          "click": false
+        }
+      ]
+    },
+    {
+      "label": "FitNotes saved fixture",
+      "screenshot": "fitnotes-tracker-logged/screen.png",
+      "evidenceId": "ev_d732f87a9eb44cadf0813e96c82b7beef3b128cd51dde138380818a73c4fd978",
+      "nodes": [
+        {
+          "label": "Flat Barbell Bench Press, Open navigation drawer",
+          "b": [
+            0,
+            60,
+            520,
+            180
+          ],
+          "click": true
+        },
+        {
+          "label": "Flat Barbell Bench Press",
+          "b": [
+            120,
+            89,
+            500,
+            150
+          ],
+          "click": false,
+          "id": "android:id/action_bar_title"
+        },
+        {
+          "label": "Rest Timer",
+          "b": [
+            520,
+            60,
+            660,
+            180
+          ],
+          "click": true,
+          "id": "com.github.jamesgay.fitnotes:id/timer"
+        },
+        {
+          "label": "Stats",
+          "b": [
+            660,
+            60,
+            800,
+            180
+          ],
+          "click": true,
+          "id": "com.github.jamesgay.fitnotes:id/stats"
+        },
+        {
+          "label": "Notes",
+          "b": [
+            800,
+            60,
+            940,
+            180
+          ],
+          "click": true,
+          "id": "com.github.jamesgay.fitnotes:id/info"
+        },
+        {
+          "label": "Overflow",
+          "b": [
+            940,
+            60,
+            1080,
+            180
+          ],
+          "click": true
+        },
+        {
+          "label": "TRACK",
+          "b": [
+            0,
+            180,
+            350,
+            291
+          ],
+          "click": true
+        },
+        {
+          "label": "HISTORY",
+          "b": [
+            350,
+            180,
+            728,
+            291
+          ],
+          "click": true
+        },
+        {
+          "label": "GRAPH",
+          "b": [
+            728,
+            180,
+            1080,
+            291
+          ],
+          "click": true
+        },
+        {
+          "label": "WEIGHT (kgs)",
+          "b": [
+            50,
+            316,
+            1030,
+            363
+          ],
+          "click": false,
+          "id": "com.github.jamesgay.fitnotes:id/training_log_weight_label"
+        },
+        {
+          "label": "Decrease Weight",
+          "b": [
+            259,
+            380,
+            399,
+            500
+          ],
+          "click": true,
+          "id": "com.github.jamesgay.fitnotes:id/training_log_decrease_weight"
+        },
+        {
+          "label": "50",
+          "b": [
+            399,
+            368,
+            681,
+            513
+          ],
+          "click": true,
+          "id": "com.github.jamesgay.fitnotes:id/training_log_weight"
+        },
+        {
+          "label": "Increase Weight",
+          "b": [
+            681,
+            380,
+            821,
+            500
+          ],
+          "click": true,
+          "id": "com.github.jamesgay.fitnotes:id/training_log_increase_weight"
+        },
+        {
+          "label": "REPS",
+          "b": [
+            50,
+            538,
+            1030,
+            585
+          ],
+          "click": false
+        },
+        {
+          "label": "Decrease Reps",
+          "b": [
+            259,
+            602,
+            399,
+            722
+          ],
+          "click": true,
+          "id": "com.github.jamesgay.fitnotes:id/training_log_decrease_reps"
+        },
+        {
+          "label": "8",
+          "b": [
+            399,
+            590,
+            681,
+            735
+          ],
+          "click": true,
+          "id": "com.github.jamesgay.fitnotes:id/training_log_reps"
+        },
+        {
+          "label": "Increase Reps",
+          "b": [
+            681,
+            602,
+            821,
+            722
+          ],
+          "click": true,
+          "id": "com.github.jamesgay.fitnotes:id/training_log_increase_reps"
+        },
+        {
+          "label": "SAVE",
+          "b": [
+            58,
+            763,
+            532,
+            860
+          ],
+          "click": true,
+          "id": "com.github.jamesgay.fitnotes:id/training_log_save_button"
+        },
+        {
+          "label": "CLEAR",
+          "b": [
+            548,
+            763,
+            1022,
+            860
+          ],
+          "click": true,
+          "id": "com.github.jamesgay.fitnotes:id/training_log_clear_button"
+        },
+        {
+          "label": "1",
+          "b": [
+            225,
+            913,
+            251,
+            974
+          ],
+          "click": false,
+          "id": "com.github.jamesgay.fitnotes:id/training_log_set_number"
+        },
+        {
+          "label": "50.0 kgs",
+          "b": [
+            522,
+            913,
+            677,
+            974
+          ],
+          "click": false,
+          "id": "com.github.jamesgay.fitnotes:id/training_log_left_field"
+        },
+        {
+          "label": "8 reps",
+          "b": [
+            903,
+            913,
+            1005,
+            974
+          ],
+          "click": false,
+          "id": "com.github.jamesgay.fitnotes:id/training_log_right_field"
+        }
+      ]
+    },
+    {
+      "label": "Setly saved fixture",
+      "screenshot": "setly-tracker-logged/screen.png",
+      "evidenceId": "ev_d638c3378561cb73a6a438f5a7926010b21b5c7565b57457c3c83776972f44ce",
+      "nodes": [
+        {
+          "label": "Navigate up",
+          "b": [
+            0,
+            70,
+            120,
+            190
+          ],
+          "click": true
+        },
+        {
+          "label": "Flat Barbell Bench Press",
+          "b": [
+            120,
+            100,
+            720,
+            160
+          ],
+          "click": false
+        },
+        {
+          "label": "Calendar",
+          "b": [
+            720,
+            70,
+            840,
+            190
+          ],
+          "click": true
+        },
+        {
+          "label": "Add exercise",
+          "b": [
+            840,
+            70,
+            960,
+            190
+          ],
+          "click": true
+        },
+        {
+          "label": "Overflow",
+          "b": [
+            960,
+            70,
+            1080,
+            190
+          ],
+          "click": true
+        },
+        {
+          "label": "TRACK",
+          "b": [
+            144,
+            250,
+            262,
+            310
+          ],
+          "click": false
+        },
+        {
+          "label": "HISTORY",
+          "b": [
+            463,
+            250,
+            617,
+            310
+          ],
+          "click": false
+        },
+        {
+          "label": "GRAPH",
+          "b": [
+            816,
+            250,
+            938,
+            310
+          ],
+          "click": false
+        },
+        {
+          "label": "WEIGHT (kgs)",
+          "b": [
+            50,
+            385,
+            286,
+            445
+          ],
+          "click": false
+        },
+        {
+          "label": "−",
+          "b": [
+            307,
+            498,
+            353,
+            592
+          ],
+          "click": false
+        },
+        {
+          "label": "50",
+          "b": [
+            410,
+            486,
+            670,
+            606
+          ],
+          "click": true
+        },
+        {
+          "label": "Weight (kg)",
+          "b": [
+            410,
+            494,
+            670,
+            597
+          ],
+          "click": false
+        },
+        {
+          "label": "+",
+          "b": [
+            728,
+            498,
+            773,
+            592
+          ],
+          "click": false
+        },
+        {
+          "label": "REPS",
+          "b": [
+            50,
+            660,
+            142,
+            720
+          ],
+          "click": false
+        },
+        {
+          "label": "−",
+          "b": [
+            307,
+            773,
+            353,
+            867
+          ],
+          "click": false
+        },
+        {
+          "label": "8",
+          "b": [
+            410,
+            761,
+            670,
+            881
+          ],
+          "click": true
+        },
+        {
+          "label": "Reps",
+          "b": [
+            410,
+            769,
+            670,
+            872
+          ],
+          "click": false
+        },
+        {
+          "label": "+",
+          "b": [
+            728,
+            773,
+            773,
+            867
+          ],
+          "click": false
+        },
+        {
+          "label": "SAVE",
+          "b": [
+            247,
+            990,
+            335,
+            1040
+          ],
+          "click": false
+        },
+        {
+          "label": "CLEAR",
+          "b": [
+            734,
+            990,
+            843,
+            1040
+          ],
+          "click": false
+        },
+        {
+          "label": "Set note",
+          "b": [
+            80,
+            1130,
+            214,
+            1180
+          ],
+          "click": false
+        },
+        {
+          "label": "50.0 kgs · 8 reps",
+          "b": [
+            100,
+            1215,
+            447,
+            1275
+          ],
+          "click": false
+        }
+      ]
+    },
+    {
+      "label": "FitNotes same fixture history",
+      "screenshot": "fitnotes-history/screen.png",
+      "evidenceId": "ev_13ed7a10a34f374315880212cd3011fe137dc5b89f0166d5e784e2c0e7936f22",
+      "nodes": [
+        {
+          "label": "Flat Barbell Bench Press, Open navigation drawer",
+          "b": [
+            0,
+            60,
+            520,
+            180
+          ],
+          "click": true
+        },
+        {
+          "label": "Flat Barbell Bench Press",
+          "b": [
+            120,
+            89,
+            500,
+            150
+          ],
+          "click": false,
+          "id": "android:id/action_bar_title"
+        },
+        {
+          "label": "Rest Timer",
+          "b": [
+            520,
+            60,
+            660,
+            180
+          ],
+          "click": true,
+          "id": "com.github.jamesgay.fitnotes:id/timer"
+        },
+        {
+          "label": "Stats",
+          "b": [
+            660,
+            60,
+            800,
+            180
+          ],
+          "click": true,
+          "id": "com.github.jamesgay.fitnotes:id/stats"
+        },
+        {
+          "label": "Notes",
+          "b": [
+            800,
+            60,
+            940,
+            180
+          ],
+          "click": true,
+          "id": "com.github.jamesgay.fitnotes:id/info"
+        },
+        {
+          "label": "Overflow",
+          "b": [
+            940,
+            60,
+            1080,
+            180
+          ],
+          "click": true
+        },
+        {
+          "label": "TRACK",
+          "b": [
+            0,
+            180,
+            350,
+            291
+          ],
+          "click": true
+        },
+        {
+          "label": "HISTORY",
+          "b": [
+            350,
+            180,
+            728,
+            291
+          ],
+          "click": true
+        },
+        {
+          "label": "GRAPH",
+          "b": [
+            728,
+            180,
+            1080,
+            291
+          ],
+          "click": true
+        },
+        {
+          "label": "SATURDAY, NOVEMBER 28",
+          "b": [
+            50,
+            311,
+            1030,
+            378
+          ],
+          "click": false,
+          "id": "com.github.jamesgay.fitnotes:id/exercise_history_list_item_header_text_view"
+        },
+        {
+          "label": "50.0 kgs",
+          "b": [
+            510,
+            396,
+            665,
+            457
+          ],
+          "click": false,
+          "id": "com.github.jamesgay.fitnotes:id/training_log_left_field"
+        },
+        {
+          "label": "8 reps",
+          "b": [
+            903,
+            396,
+            1005,
+            457
+          ],
+          "click": false,
+          "id": "com.github.jamesgay.fitnotes:id/training_log_right_field"
+        }
+      ]
+    },
+    {
+      "label": "Setly same fixture history",
+      "screenshot": "setly-history/screen.png",
+      "evidenceId": "ev_cf7c96c9dd29e16a2aa03d71d91452bca7b4a4d3eb41261a6f6ebd4874f4e91f",
+      "nodes": [
+        {
+          "label": "Navigate up",
+          "b": [
+            0,
+            70,
+            120,
+            190
+          ],
+          "click": true
+        },
+        {
+          "label": "Flat Barbell Bench Press",
+          "b": [
+            120,
+            100,
+            720,
+            160
+          ],
+          "click": false
+        },
+        {
+          "label": "Calendar",
+          "b": [
+            720,
+            70,
+            840,
+            190
+          ],
+          "click": true
+        },
+        {
+          "label": "Add exercise",
+          "b": [
+            840,
+            70,
+            960,
+            190
+          ],
+          "click": true
+        },
+        {
+          "label": "Overflow",
+          "b": [
+            960,
+            70,
+            1080,
+            190
+          ],
+          "click": true
+        },
+        {
+          "label": "TRACK",
+          "b": [
+            144,
+            250,
+            262,
+            310
+          ],
+          "click": false
+        },
+        {
+          "label": "HISTORY",
+          "b": [
+            463,
+            250,
+            617,
+            310
+          ],
+          "click": false
+        },
+        {
+          "label": "GRAPH",
+          "b": [
+            816,
+            250,
+            938,
+            310
+          ],
+          "click": false
+        },
+        {
+          "label": "2026-11-28",
+          "b": [
+            30,
+            390,
+            241,
+            450
+          ],
+          "click": false
+        },
+        {
+          "label": "50.0 kgs · 8 reps",
+          "b": [
+            50,
+            500,
+            397,
+            560
+          ],
+          "click": false
+        }
+      ]
+    },
+    {
+      "label": "FitNotes same fixture graph",
+      "screenshot": "fitnotes-graph/screen.png",
+      "evidenceId": "ev_a854565f0500fa7bc25c88eaffbfcbd91220294d76bf201dd3669b01603a8aa8",
+      "nodes": [
+        {
+          "label": "Flat Barbell Bench Press, Open navigation drawer",
+          "b": [
+            0,
+            60,
+            520,
+            180
+          ],
+          "click": true
+        },
+        {
+          "label": "Flat Barbell Bench Press",
+          "b": [
+            120,
+            89,
+            500,
+            150
+          ],
+          "click": false,
+          "id": "android:id/action_bar_title"
+        },
+        {
+          "label": "Rest Timer",
+          "b": [
+            520,
+            60,
+            660,
+            180
+          ],
+          "click": true,
+          "id": "com.github.jamesgay.fitnotes:id/timer"
+        },
+        {
+          "label": "Stats",
+          "b": [
+            660,
+            60,
+            800,
+            180
+          ],
+          "click": true,
+          "id": "com.github.jamesgay.fitnotes:id/stats"
+        },
+        {
+          "label": "Notes",
+          "b": [
+            800,
+            60,
+            940,
+            180
+          ],
+          "click": true,
+          "id": "com.github.jamesgay.fitnotes:id/info"
+        },
+        {
+          "label": "Overflow",
+          "b": [
+            940,
+            60,
+            1080,
+            180
+          ],
+          "click": true
+        },
+        {
+          "label": "TRACK",
+          "b": [
+            0,
+            180,
+            350,
+            291
+          ],
+          "click": true
+        },
+        {
+          "label": "HISTORY",
+          "b": [
+            350,
+            180,
+            728,
+            291
+          ],
+          "click": true
+        },
+        {
+          "label": "GRAPH",
+          "b": [
+            728,
+            180,
+            1080,
+            291
+          ],
+          "click": true
+        },
+        {
+          "label": "GRAPH:",
+          "b": [
+            25,
+            335,
+            153,
+            382
+          ],
+          "click": false
+        },
+        {
+          "label": "Estimated 1RM",
+          "b": [
+            188,
+            334,
+            945,
+            381
+          ],
+          "click": false,
+          "id": "android:id/text1"
+        },
+        {
+          "label": "1m",
+          "b": [
+            25,
+            421,
+            213,
+            495
+          ],
+          "click": true,
+          "id": "com.github.jamesgay.fitnotes:id/graph_date_one_month_button"
+        },
+        {
+          "label": "3m",
+          "b": [
+            233,
+            421,
+            421,
+            495
+          ],
+          "click": true,
+          "id": "com.github.jamesgay.fitnotes:id/graph_date_three_months_button"
+        },
+        {
+          "label": "6m",
+          "b": [
+            441,
+            421,
+            629,
+            495
+          ],
+          "click": true,
+          "id": "com.github.jamesgay.fitnotes:id/graph_date_six_months_button"
+        },
+        {
+          "label": "1y",
+          "b": [
+            649,
+            421,
+            837,
+            495
+          ],
+          "click": true,
+          "id": "com.github.jamesgay.fitnotes:id/graph_date_one_year_button"
+        },
+        {
+          "label": "all",
+          "b": [
+            857,
+            421,
+            1045,
+            495
+          ],
+          "click": true,
+          "id": "com.github.jamesgay.fitnotes:id/graph_date_all_button"
+        },
+        {
+          "label": "Tap a point on the graph to view more details",
+          "b": [
+            0,
+            1200,
+            1080,
+            1320
+          ],
+          "click": false,
+          "id": "com.github.jamesgay.fitnotes:id/graph_selected_item_empty_view"
+        }
+      ]
+    },
+    {
+      "label": "Setly same fixture graph",
+      "screenshot": "setly-graph/screen.png",
+      "evidenceId": "ev_ef66a0eda3ae82d3649b68d1bbdb3fa9ad88cea10a38f19c678146e66da72c5a",
+      "nodes": [
+        {
+          "label": "Navigate up",
+          "b": [
+            0,
+            70,
+            120,
+            190
+          ],
+          "click": true
+        },
+        {
+          "label": "Flat Barbell Bench Press",
+          "b": [
+            120,
+            100,
+            720,
+            160
+          ],
+          "click": false
+        },
+        {
+          "label": "Calendar",
+          "b": [
+            720,
+            70,
+            840,
+            190
+          ],
+          "click": true
+        },
+        {
+          "label": "Add exercise",
+          "b": [
+            840,
+            70,
+            960,
+            190
+          ],
+          "click": true
+        },
+        {
+          "label": "Overflow",
+          "b": [
+            960,
+            70,
+            1080,
+            190
+          ],
+          "click": true
+        },
+        {
+          "label": "TRACK",
+          "b": [
+            144,
+            250,
+            262,
+            310
+          ],
+          "click": false
+        },
+        {
+          "label": "HISTORY",
+          "b": [
+            463,
+            250,
+            617,
+            310
+          ],
+          "click": false
+        },
+        {
+          "label": "GRAPH",
+          "b": [
+            816,
+            250,
+            938,
+            310
+          ],
+          "click": false
+        },
+        {
+          "label": "Graph: Max Weight  ▾",
+          "b": [
+            373,
+            435,
+            707,
+            485
+          ],
+          "click": false
+        },
+        {
+          "label": "Date: All  ▾",
+          "b": [
+            457,
+            558,
+            623,
+            608
+          ],
+          "click": false
+        },
+        {
+          "label": "Group: Per Workout  ▾",
+          "b": [
+            369,
+            681,
+            711,
+            731
+          ],
+          "click": false
+        },
+        {
+          "label": "Axis from 0",
+          "b": [
+            80,
+            804,
+            264,
+            854
+          ],
+          "click": false
+        },
+        {
+          "label": "Points",
+          "b": [
+            535,
+            804,
+            638,
+            854
+          ],
+          "click": false
+        },
+        {
+          "label": "Trend",
+          "b": [
+            908,
+            804,
+            1000,
+            854
+          ],
+          "click": false
+        },
+        {
+          "label": "kgs",
+          "b": [
+            40,
+            889,
+            92,
+            929
+          ],
+          "click": false
+        },
+        {
+          "label": "Max Weight, Max Weight: 2026-11-28 50.0",
+          "b": [
+            40,
+            929,
+            1040,
+            1390
+          ],
+          "click": false
+        }
+      ]
+    },
+    {
+      "label": "FitNotes Back 2",
+      "screenshot": "fitnotes-home-logged/screen.png",
+      "evidenceId": "ev_6fa6434658ae69453190f6340671ca4320abd7ead57a4faae98cf09a8a47d6ce",
+      "nodes": [
+        {
+          "label": "FitNotes",
+          "b": [
+            120,
+            89,
+            291,
+            150
+          ],
+          "click": false,
+          "id": "android:id/action_bar_title"
+        },
+        {
+          "label": "Calendar",
+          "b": [
+            660,
+            60,
+            800,
+            180
+          ],
+          "click": true,
+          "id": "com.github.jamesgay.fitnotes:id/main_activity_calendar_menu_item"
+        },
+        {
+          "label": "Add Exercise To Training Log",
+          "b": [
+            800,
+            60,
+            940,
+            180
+          ],
+          "click": true,
+          "id": "com.github.jamesgay.fitnotes:id/main_activity_add_menu_item"
+        },
+        {
+          "label": "Overflow",
+          "b": [
+            940,
+            60,
+            1080,
+            180
+          ],
+          "click": true
+        },
+        {
+          "label": "Previous Day",
+          "b": [
+            0,
+            180,
+            143,
+            286
+          ],
+          "click": true,
+          "id": "com.github.jamesgay.fitnotes:id/navigation_previous_button"
+        },
+        {
+          "label": "TODAY",
+          "b": [
+            444,
+            180,
+            636,
+            286
+          ],
+          "click": true,
+          "id": "com.github.jamesgay.fitnotes:id/navigation_text_view"
+        },
+        {
+          "label": "Next Day",
+          "b": [
+            937,
+            180,
+            1080,
+            286
+          ],
+          "click": true,
+          "id": "com.github.jamesgay.fitnotes:id/navigation_next_button"
+        },
+        {
+          "label": "Flat Barbell Bench Press",
+          "b": [
+            88,
+            369,
+            1005,
+            430
+          ],
+          "click": false,
+          "id": "com.github.jamesgay.fitnotes:id/training_log_summary_title_text_view"
+        },
+        {
+          "label": "50.0 kgs",
+          "b": [
+            509,
+            471,
+            664,
+            532
+          ],
+          "click": false,
+          "id": "com.github.jamesgay.fitnotes:id/training_log_left_field"
+        },
+        {
+          "label": "8 reps",
+          "b": [
+            890,
+            471,
+            992,
+            532
+          ],
+          "click": false,
+          "id": "com.github.jamesgay.fitnotes:id/training_log_right_field"
+        }
+      ]
+    },
+    {
+      "label": "Setly return 2",
+      "screenshot": "setly-home-logged/screen.png",
+      "evidenceId": "ev_63cb6e82dbec689ee50748d9d2c4b4054b330f457c3b208ab1dc3552afb6e1f8",
+      "nodes": [
+        {
+          "label": "Setly",
+          "b": [
+            40,
+            100,
+            720,
+            160
+          ],
+          "click": false
+        },
+        {
+          "label": "Calendar",
+          "b": [
+            720,
+            70,
+            840,
+            190
+          ],
+          "click": true
+        },
+        {
+          "label": "Add exercise",
+          "b": [
+            840,
+            70,
+            960,
+            190
+          ],
+          "click": true
+        },
+        {
+          "label": "Overflow",
+          "b": [
+            960,
+            70,
+            1080,
+            190
+          ],
+          "click": true
+        },
+        {
+          "label": "Previous Day",
+          "b": [
+            35,
+            220,
+            175,
+            354
+          ],
+          "click": false
+        },
+        {
+          "label": "‹",
+          "b": [
+            92,
+            240,
+            118,
+            334
+          ],
+          "click": false
+        },
+        {
+          "label": "TODAY",
+          "b": [
+            175,
+            227,
+            905,
+            347
+          ],
+          "click": true
+        },
+        {
+          "label": "Next Day",
+          "b": [
+            905,
+            220,
+            1045,
+            354
+          ],
+          "click": false
+        },
+        {
+          "label": "›",
+          "b": [
+            963,
+            240,
+            988,
+            334
+          ],
+          "click": false
+        },
+        {
+          "label": "Flat Barbell Bench Press",
+          "b": [
+            30,
+            399,
+            545,
+            459
+          ],
+          "click": false
+        },
+        {
+          "label": "Chest",
+          "b": [
+            30,
+            459,
+            114,
+            514
+          ],
+          "click": false
+        },
+        {
+          "label": "Actions for Flat Barbell Bench Press",
+          "b": [
+            950,
+            399,
+            1070,
+            514
+          ],
+          "click": true
+        },
+        {
+          "label": "50.0 kgs · 8 reps",
+          "b": [
+            50,
+            544,
+            397,
+            604
+          ],
+          "click": false
+        },
+        {
+          "label": "+  Add Exercise",
+          "b": [
+            417,
+            1835,
+            663,
+            1885
+          ],
+          "click": false
+        },
+        {
+          "label": "Copy Previous Workout",
+          "b": [
+            355,
+            1955,
+            726,
+            2005
+          ],
+          "click": false
+        }
+      ]
+    },
+    {
+      "label": "FitNotes calendar entry",
+      "screenshot": "fitnotes-calendar-help/screen.png",
+      "evidenceId": "ev_c06abbd7187bd3a8c8255fde43763219b8ad13aa1300f909a5de611eb35090c8",
+      "nodes": [
+        {
+          "label": "Calendar",
+          "b": [
+            107,
+            189,
+            973,
+            263
+          ],
+          "click": false,
+          "id": "android:id/alertTitle"
+        },
+        {
+          "label": "The calendar provides a quick and easy way to review your training history.",
+          "b": [
+            107,
+            351,
+            973,
+            452
+          ],
+          "click": false
+        },
+        {
+          "label": "The categories (muscle groups) of the exercises you performed on each day are highlighted in the calendar:",
+          "b": [
+            107,
+            492,
+            973,
+            640
+          ],
+          "click": false
+        },
+        {
+          "label": "You can filter which categories or exercises are displayed in the calendar by sliding the navigation drawer out from the left side of the screen.",
+          "b": [
+            107,
+            1440,
+            973,
+            1635
+          ],
+          "click": false
+        },
+        {
+          "label": "Tap a day in the calendar to view the full list of exercises and sets performed on that day.",
+          "b": [
+            107,
+            1675,
+            973,
+            1776
+          ],
+          "click": false
+        },
+        {
+          "label": "OK",
+          "b": [
+            67,
+            1818,
+            1013,
+            1953
+          ],
+          "click": true,
+          "id": "android:id/button1"
+        }
+      ]
+    },
+    {
+      "label": "FitNotes calendar month",
+      "screenshot": "fitnotes-calendar/screen.png",
+      "evidenceId": "ev_287e901a3a031adfb777a0f03cb3517ceeffabab30d631c7c5ae48fd1e6b1609",
+      "nodes": [
+        {
+          "label": "Calendar, Close navigation drawer",
+          "b": [
+            0,
+            60,
+            317,
+            180
+          ],
+          "click": true
+        },
+        {
+          "label": "Calendar",
+          "b": [
+            120,
+            89,
+            297,
+            150
+          ],
+          "click": false,
+          "id": "android:id/action_bar_title"
+        },
+        {
+          "label": "Today",
+          "b": [
+            800,
+            60,
+            940,
+            180
+          ],
+          "click": true,
+          "id": "com.github.jamesgay.fitnotes:id/calendar_select_today_date_menu_item"
+        },
+        {
+          "label": "Overflow",
+          "b": [
+            940,
+            60,
+            1080,
+            180
+          ],
+          "click": true
+        },
+        {
+          "label": "CATEGORY FILTER",
+          "b": [
+            40,
+            523,
+            336,
+            570
+          ],
+          "click": false
+        },
+        {
+          "label": "Abs",
+          "b": [
+            125,
+            616,
+            530,
+            677
+          ],
+          "click": false,
+          "id": "com.github.jamesgay.fitnotes:id/calendar_category_item_category_name_text_view"
+        },
+        {
+          "label": "Back",
+          "b": [
+            125,
+            706,
+            530,
+            767
+          ],
+          "click": false,
+          "id": "com.github.jamesgay.fitnotes:id/calendar_category_item_category_name_text_view"
+        },
+        {
+          "label": "Biceps",
+          "b": [
+            125,
+            796,
+            530,
+            857
+          ],
+          "click": false,
+          "id": "com.github.jamesgay.fitnotes:id/calendar_category_item_category_name_text_view"
+        },
+        {
+          "label": "Cardio",
+          "b": [
+            125,
+            886,
+            530,
+            947
+          ],
+          "click": false,
+          "id": "com.github.jamesgay.fitnotes:id/calendar_category_item_category_name_text_view"
+        },
+        {
+          "label": "Chest",
+          "b": [
+            125,
+            976,
+            530,
+            1037
+          ],
+          "click": false,
+          "id": "com.github.jamesgay.fitnotes:id/calendar_category_item_category_name_text_view"
+        },
+        {
+          "label": "Legs",
+          "b": [
+            125,
+            1066,
+            530,
+            1127
+          ],
+          "click": false,
+          "id": "com.github.jamesgay.fitnotes:id/calendar_category_item_category_name_text_view"
+        },
+        {
+          "label": "Shoulders",
+          "b": [
+            125,
+            1156,
+            530,
+            1217
+          ],
+          "click": false,
+          "id": "com.github.jamesgay.fitnotes:id/calendar_category_item_category_name_text_view"
+        },
+        {
+          "label": "Triceps",
+          "b": [
+            125,
+            1246,
+            530,
+            1307
+          ],
+          "click": false,
+          "id": "com.github.jamesgay.fitnotes:id/calendar_category_item_category_name_text_view"
+        },
+        {
+          "label": "EXERCISE FILTER",
+          "b": [
+            40,
+            1961,
+            317,
+            2008
+          ],
+          "click": false,
+          "id": "com.github.jamesgay.fitnotes:id/exercise_filter_title_text"
+        }
+      ]
+    },
+    {
+      "label": "FitNotes calendar actual month",
+      "screenshot": "fitnotes-calendar-month/screen.png",
+      "evidenceId": "ev_003912d4bcfdb45877861c3b1f392d66410ee4ed44dffc932ad96a7fc472b413",
+      "nodes": [
+        {
+          "label": "Calendar, Open navigation drawer",
+          "b": [
+            0,
+            60,
+            317,
+            180
+          ],
+          "click": true
+        },
+        {
+          "label": "Calendar",
+          "b": [
+            120,
+            89,
+            297,
+            150
+          ],
+          "click": false,
+          "id": "android:id/action_bar_title"
+        },
+        {
+          "label": "Today",
+          "b": [
+            800,
+            60,
+            940,
+            180
+          ],
+          "click": true,
+          "id": "com.github.jamesgay.fitnotes:id/calendar_select_today_date_menu_item"
+        },
+        {
+          "label": "Overflow",
+          "b": [
+            940,
+            60,
+            1080,
+            180
+          ],
+          "click": true
+        },
+        {
+          "label": "1 WORKOUT",
+          "b": [
+            270,
+            1940,
+            810,
+            2040
+          ],
+          "click": true,
+          "id": "com.github.jamesgay.fitnotes:id/calendar_navigation_text"
+        }
+      ]
+    },
+    {
+      "label": "Setly calendar with fixture",
+      "screenshot": "setly-calendar/screen.png",
+      "evidenceId": "ev_09090c5736c56ca462788ccc8450db8a02ae2f8d7808c72e4b421602e23bf31b",
+      "nodes": [
+        {
+          "label": "Workout calendar",
+          "b": [
+            30,
+            85,
+            742,
+            155
+          ],
+          "click": false
+        },
+        {
+          "label": "Today",
+          "b": [
+            772,
+            95,
+            869,
+            145
+          ],
+          "click": false
+        },
+        {
+          "label": "Close",
+          "b": [
+            929,
+            95,
+            1020,
+            145
+          ],
+          "click": false
+        },
+        {
+          "label": "Find a past workout",
+          "b": [
+            90,
+            215,
+            405,
+            265
+          ],
+          "click": false
+        },
+        {
+          "label": "Highlighted dates have matching sets. Use Filters to narrow by category or exercise. Switch to the list to browse logged days.",
+          "b": [
+            90,
+            265,
+            990,
+            345
+          ],
+          "click": false
+        },
+        {
+          "label": "Tuesday, November 17, 2026",
+          "b": [
+            325,
+            1120,
+            461,
+            1215
+          ],
+          "click": false
+        },
+        {
+          "label": "17",
+          "b": [
+            370,
+            1138,
+            417,
+            1198
+          ],
+          "click": false
+        },
+        {
+          "label": "Wednesday, November 18, 2026",
+          "b": [
+            471,
+            1120,
+            607,
+            1215
+          ],
+          "click": false
+        },
+        {
+          "label": "18",
+          "b": [
+            516,
+            1138,
+            563,
+            1198
+          ],
+          "click": false
+        },
+        {
+          "label": "Thursday, November 19, 2026",
+          "b": [
+            617,
+            1120,
+            753,
+            1215
+          ],
+          "click": false
+        },
+        {
+          "label": "19",
+          "b": [
+            662,
+            1138,
+            709,
+            1198
+          ],
+          "click": false
+        },
+        {
+          "label": "Friday, November 20, 2026",
+          "b": [
+            763,
+            1120,
+            899,
+            1215
+          ],
+          "click": false
+        },
+        {
+          "label": "20",
+          "b": [
+            808,
+            1138,
+            855,
+            1198
+          ],
+          "click": false
+        },
+        {
+          "label": "Saturday, November 21, 2026",
+          "b": [
+            909,
+            1120,
+            1045,
+            1215
+          ],
+          "click": false
+        },
+        {
+          "label": "21",
+          "b": [
+            954,
+            1138,
+            1001,
+            1198
+          ],
+          "click": false
+        },
+        {
+          "label": "Sunday, November 22, 2026",
+          "b": [
+            35,
+            1225,
+            170,
+            1320
+          ],
+          "click": false
+        },
+        {
+          "label": "22",
+          "b": [
+            79,
+            1243,
+            126,
+            1303
+          ],
+          "click": false
+        },
+        {
+          "label": "Monday, November 23, 2026",
+          "b": [
+            180,
+            1225,
+            315,
+            1320
+          ],
+          "click": false
+        },
+        {
+          "label": "23",
+          "b": [
+            224,
+            1243,
+            271,
+            1303
+          ],
+          "click": false
+        },
+        {
+          "label": "Tuesday, November 24, 2026",
+          "b": [
+            325,
+            1225,
+            461,
+            1320
+          ],
+          "click": false
+        },
+        {
+          "label": "24",
+          "b": [
+            370,
+            1243,
+            417,
+            1303
+          ],
+          "click": false
+        },
+        {
+          "label": "Wednesday, November 25, 2026",
+          "b": [
+            471,
+            1225,
+            607,
+            1320
+          ],
+          "click": false
+        },
+        {
+          "label": "25",
+          "b": [
+            516,
+            1243,
+            563,
+            1303
+          ],
+          "click": false
+        },
+        {
+          "label": "Thursday, November 26, 2026",
+          "b": [
+            617,
+            1225,
+            753,
+            1320
+          ],
+          "click": false
+        },
+        {
+          "label": "26",
+          "b": [
+            662,
+            1243,
+            709,
+            1303
+          ],
+          "click": false
+        },
+        {
+          "label": "Friday, November 27, 2026",
+          "b": [
+            763,
+            1225,
+            899,
+            1320
+          ],
+          "click": false
+        },
+        {
+          "label": "27",
+          "b": [
+            808,
+            1243,
+            855,
+            1303
+          ],
+          "click": false
+        },
+        {
+          "label": "Saturday, November 28, 2026, workout logged",
+          "b": [
+            909,
+            1225,
+            1045,
+            1320
+          ],
+          "click": false
+        },
+        {
+          "label": "28",
+          "b": [
+            954,
+            1243,
+            1001,
+            1303
+          ],
+          "click": false
+        },
+        {
+          "label": "Sunday, November 29, 2026",
+          "b": [
+            35,
+            1330,
+            170,
+            1425
+          ],
+          "click": false
+        },
+        {
+          "label": "29",
+          "b": [
+            79,
+            1348,
+            126,
+            1408
+          ],
+          "click": false
+        },
+        {
+          "label": "Monday, November 30, 2026",
+          "b": [
+            180,
+            1330,
+            315,
+            1425
+          ],
+          "click": false
+        },
+        {
+          "label": "30",
+          "b": [
+            224,
+            1348,
+            271,
+            1408
+          ],
+          "click": false
+        },
+        {
+          "label": "Highlighted days match the selected filters.",
+          "b": [
+            30,
+            1430,
+            648,
+            1470
+          ],
+          "click": false
+        }
+      ]
+    },
+    {
+      "label": "FitNotes populated overflow",
+      "screenshot": "fitnotes-overflow/screen.png",
+      "evidenceId": "ev_21bf319b904942d147b834bd6d96417762f8a4e5e0b5a3e6b3962a9840bda869",
+      "nodes": [
+        {
+          "label": "Settings",
+          "b": [
+            610,
+            209,
+            1020,
+            270
+          ],
+          "click": false,
+          "id": "android:id/title"
+        },
+        {
+          "label": "Copy Workout",
+          "b": [
+            610,
+            331,
+            1020,
+            392
+          ],
+          "click": false,
+          "id": "android:id/title"
+        },
+        {
+          "label": "Comment Workout",
+          "b": [
+            610,
+            453,
+            1020,
+            514
+          ],
+          "click": false,
+          "id": "android:id/title"
+        },
+        {
+          "label": "Time Workout",
+          "b": [
+            610,
+            575,
+            1020,
+            636
+          ],
+          "click": false,
+          "id": "android:id/title"
+        },
+        {
+          "label": "Share Workout",
+          "b": [
+            610,
+            697,
+            1020,
+            758
+          ],
+          "click": false,
+          "id": "android:id/title"
+        },
+        {
+          "label": "Body Tracker",
+          "b": [
+            610,
+            819,
+            1020,
+            880
+          ],
+          "click": false,
+          "id": "android:id/title"
+        },
+        {
+          "label": "Analysis",
+          "b": [
+            610,
+            941,
+            1020,
+            1002
+          ],
+          "click": false,
+          "id": "android:id/title"
+        }
+      ]
+    },
+    {
+      "label": "Setly populated overflow",
+      "screenshot": "setly-overflow/screen.png",
+      "evidenceId": "ev_d9b4dd40656b1674b85d47a56bbda0fa79cb32fe9f3d9fd114b88c040dfd3baf",
+      "nodes": [
+        {
+          "label": "Analysis",
+          "b": [
+            755,
+            245,
+            890,
+            295
+          ],
+          "click": false
+        },
+        {
+          "label": "Exercise goals",
+          "b": [
+            755,
+            365,
+            987,
+            415
+          ],
+          "click": false
+        },
+        {
+          "label": "Body Tracker",
+          "b": [
+            755,
+            485,
+            964,
+            535
+          ],
+          "click": false
+        },
+        {
+          "label": "Routines",
+          "b": [
+            755,
+            605,
+            896,
+            655
+          ],
+          "click": false
+        },
+        {
+          "label": "Time workout",
+          "b": [
+            755,
+            725,
+            974,
+            775
+          ],
+          "click": false
+        },
+        {
+          "label": "Rest timer",
+          "b": [
+            755,
+            845,
+            921,
+            895
+          ],
+          "click": false
+        },
+        {
+          "label": "Copy this workout",
+          "b": [
+            755,
+            965,
+            1043,
+            1015
+          ],
+          "click": false
+        },
+        {
+          "label": "Move this workout",
+          "b": [
+            755,
+            1085,
+            1050,
+            1135
+          ],
+          "click": false
+        },
+        {
+          "label": "Workout comment",
+          "b": [
+            755,
+            1205,
+            1048,
+            1255
+          ],
+          "click": false
+        },
+        {
+          "label": "Share workout",
+          "b": [
+            755,
+            1325,
+            985,
+            1375
+          ],
+          "click": false
+        },
+        {
+          "label": "Settings",
+          "b": [
+            755,
+            1445,
+            888,
+            1495
+          ],
+          "click": false
+        }
+      ]
+    },
+    {
+      "label": "FitNotes transfer",
+      "screenshot": "fitnotes-transfer/screen.png",
+      "evidenceId": "ev_221fdba6e2a3808d00bcef698be6ea4c55ad82bf91bc8f562f8a3e1771b04a2c",
+      "nodes": [
+        {
+          "label": "Copy Workout",
+          "b": [
+            160,
+            625,
+            920,
+            785
+          ],
+          "click": false,
+          "id": "android:id/title"
+        },
+        {
+          "label": "Copy This Workout",
+          "b": [
+            200,
+            830,
+            880,
+            884
+          ],
+          "click": false
+        },
+        {
+          "label": "Copy sets from the current workout to a different day",
+          "b": [
+            200,
+            889,
+            880,
+            977
+          ],
+          "click": false
+        },
+        {
+          "label": "Move This Workout",
+          "b": [
+            200,
+            1059,
+            880,
+            1113
+          ],
+          "click": false
+        },
+        {
+          "label": "Move sets from the current workout to a different day",
+          "b": [
+            200,
+            1118,
+            880,
+            1206
+          ],
+          "click": false
+        },
+        {
+          "label": "Copy Previous Workout",
+          "b": [
+            200,
+            1288,
+            880,
+            1342
+          ],
+          "click": false
+        },
+        {
+          "label": "Copy sets from a previous workout into the current day",
+          "b": [
+            200,
+            1347,
+            880,
+            1435
+          ],
+          "click": false
+        }
+      ]
+    },
+    {
+      "label": "FitNotes time dialog",
+      "screenshot": "fitnotes-time/screen.png",
+      "evidenceId": "ev_7d15f5eb678b4a4e9ffe4584237dd50fe1f64b3a0f782e242e8a40d964bc9ec4",
+      "nodes": [
+        {
+          "label": "Workout Time",
+          "b": [
+            160,
+            499,
+            920,
+            659
+          ],
+          "click": false,
+          "id": "android:id/title"
+        },
+        {
+          "label": "Notifications are currently disabled for FitNotes. Tap to open settings.",
+          "b": [
+            280,
+            704,
+            880,
+            792
+          ],
+          "click": false,
+          "id": "com.github.jamesgay.fitnotes:id/error_banner_html_text_view"
+        },
+        {
+          "label": "Saturday 28th November 2026",
+          "b": [
+            160,
+            834,
+            820,
+            921
+          ],
+          "click": false,
+          "id": "com.github.jamesgay.fitnotes:id/workout_time_workout_date_text_view"
+        },
+        {
+          "label": "Start Time",
+          "b": [
+            200,
+            943,
+            368,
+            990
+          ],
+          "click": false
+        },
+        {
+          "label": "End Time",
+          "b": [
+            200,
+            1141,
+            349,
+            1188
+          ],
+          "click": false
+        },
+        {
+          "label": "Start Timer",
+          "b": [
+            200,
+            1339,
+            880,
+            1459
+          ],
+          "click": true,
+          "id": "com.github.jamesgay.fitnotes:id/workout_time_start_timer_button"
+        },
+        {
+          "label": "Close",
+          "b": [
+            160,
+            1481,
+            539,
+            1601
+          ],
+          "click": true,
+          "id": "com.github.jamesgay.fitnotes:id/workout_time_close_button"
+        },
+        {
+          "label": "Save",
+          "b": [
+            541,
+            1481,
+            920,
+            1601
+          ],
+          "click": true,
+          "id": "com.github.jamesgay.fitnotes:id/workout_time_save_button"
+        }
+      ]
+    },
+    {
+      "label": "Setly time",
+      "screenshot": "setly-time/screen.png",
+      "evidenceId": "ev_00ce0b5338238d999deedf7427334fe7f621e85f9cce8c151eb0ac5eeadc670f",
+      "nodes": [
+        {
+          "label": "Workout time",
+          "b": [
+            200,
+            540,
+            559,
+            620
+          ],
+          "click": false
+        },
+        {
+          "label": "2026-11-28",
+          "b": [
+            200,
+            660,
+            386,
+            710
+          ],
+          "click": false
+        },
+        {
+          "label": "Start time",
+          "b": [
+            240,
+            790,
+            429,
+            850
+          ],
+          "click": false
+        },
+        {
+          "label": "End time",
+          "b": [
+            240,
+            970,
+            407,
+            1030
+          ],
+          "click": false
+        },
+        {
+          "label": "Use HH:mm for this day or add YYYY-MM-DD before the time for another day.",
+          "b": [
+            200,
+            1090,
+            880,
+            1240
+          ],
+          "click": false
+        },
+        {
+          "label": "Start timer",
+          "b": [
+            260,
+            1295,
+            432,
+            1345
+          ],
+          "click": false
+        },
+        {
+          "label": "Close",
+          "b": [
+            521,
+            1475,
+            612,
+            1525
+          ],
+          "click": false
+        },
+        {
+          "label": "Save time",
+          "b": [
+            692,
+            1475,
+            850,
+            1525
+          ],
+          "click": false
+        }
+      ]
+    },
+    {
+      "label": "FitNotes analysis",
+      "screenshot": "fitnotes-analysis/screen.png",
+      "evidenceId": "ev_2427a0d44448eaf01963b0f6594b30353b393ea3c241c5235e888a719542481e",
+      "nodes": [
+        {
+          "label": "Analysis, Navigate up",
+          "b": [
+            0,
+            60,
+            307,
+            180
+          ],
+          "click": true
+        },
+        {
+          "label": "Analysis",
+          "b": [
+            120,
+            89,
+            287,
+            150
+          ],
+          "click": false,
+          "id": "android:id/action_bar_title"
+        },
+        {
+          "label": "Settings",
+          "b": [
+            800,
+            60,
+            940,
+            180
+          ],
+          "click": true,
+          "id": "com.github.jamesgay.fitnotes:id/workout_graph_settings"
+        },
+        {
+          "label": "Full Screen",
+          "b": [
+            940,
+            60,
+            1080,
+            180
+          ],
+          "click": true,
+          "id": "com.github.jamesgay.fitnotes:id/full_screen"
+        },
+        {
+          "label": "WORKOUTS",
+          "b": [
+            0,
+            180,
+            252,
+            291
+          ],
+          "click": true
+        },
+        {
+          "label": "BREAKDOWN",
+          "b": [
+            252,
+            180,
+            504,
+            291
+          ],
+          "click": true
+        },
+        {
+          "label": "EXERCISES",
+          "b": [
+            504,
+            180,
+            756,
+            291
+          ],
+          "click": true
+        },
+        {
+          "label": "GOALS",
+          "b": [
+            756,
+            180,
+            1008,
+            291
+          ],
+          "click": true
+        },
+        {
+          "label": "RECORDS",
+          "b": [
+            1008,
+            180,
+            1080,
+            291
+          ],
+          "click": true
+        },
+        {
+          "label": "FILTER:",
+          "b": [
+            25,
+            335,
+            153,
+            382
+          ],
+          "click": false
+        },
+        {
+          "label": "No Filter",
+          "b": [
+            188,
+            334,
+            945,
+            381
+          ],
+          "click": false,
+          "id": "android:id/text1"
+        },
+        {
+          "label": "GRAPH:",
+          "b": [
+            25,
+            420,
+            153,
+            467
+          ],
+          "click": false
+        },
+        {
+          "label": "Volume Per Workout",
+          "b": [
+            188,
+            419,
+            945,
+            466
+          ],
+          "click": false,
+          "id": "android:id/text1"
+        },
+        {
+          "label": "1m",
+          "b": [
+            25,
+            506,
+            213,
+            580
+          ],
+          "click": true,
+          "id": "com.github.jamesgay.fitnotes:id/graph_date_one_month_button"
+        },
+        {
+          "label": "3m",
+          "b": [
+            233,
+            506,
+            421,
+            580
+          ],
+          "click": true,
+          "id": "com.github.jamesgay.fitnotes:id/graph_date_three_months_button"
+        },
+        {
+          "label": "6m",
+          "b": [
+            441,
+            506,
+            629,
+            580
+          ],
+          "click": true,
+          "id": "com.github.jamesgay.fitnotes:id/graph_date_six_months_button"
+        },
+        {
+          "label": "1y",
+          "b": [
+            649,
+            506,
+            837,
+            580
+          ],
+          "click": true,
+          "id": "com.github.jamesgay.fitnotes:id/graph_date_one_year_button"
+        },
+        {
+          "label": "all",
+          "b": [
+            857,
+            506,
+            1045,
+            580
+          ],
+          "click": true,
+          "id": "com.github.jamesgay.fitnotes:id/graph_date_all_button"
+        },
+        {
+          "label": "Tap a point on the graph to view more details.&#10;Double tap graph to expand.",
+          "b": [
+            0,
+            1920,
+            1080,
+            2040
+          ],
+          "click": false,
+          "id": "com.github.jamesgay.fitnotes:id/graph_selected_item_empty_view"
+        }
+      ]
+    },
+    {
+      "label": "Setly analysis",
+      "screenshot": "setly-analysis/screen.png",
+      "evidenceId": "ev_f09680e27e79e617cb0369c2236a0357401ce9fe6dd38a7d091f0d4c1c7fa2a7",
+      "nodes": [
+        {
+          "label": "Navigate up",
+          "b": [
+            0,
+            70,
+            120,
+            190
+          ],
+          "click": true
+        },
+        {
+          "label": "Analysis",
+          "b": [
+            120,
+            100,
+            960,
+            160
+          ],
+          "click": false
+        },
+        {
+          "label": "Overflow",
+          "b": [
+            960,
+            70,
+            1080,
+            190
+          ],
+          "click": true
+        },
+        {
+          "label": "Rep-max grid",
+          "b": [
+            433,
+            275,
+            647,
+            325
+          ],
+          "click": false
+        },
+        {
+          "label": "Period: Last 30 days",
+          "b": [
+            377,
+            415,
+            703,
+            465
+          ],
+          "click": false
+        },
+        {
+          "label": "Category: All categories",
+          "b": [
+            348,
+            555,
+            732,
+            605
+          ],
+          "click": false
+        },
+        {
+          "label": "Exercise: All exercises",
+          "b": [
+            362,
+            695,
+            719,
+            745
+          ],
+          "click": false
+        },
+        {
+          "label": "Training totals",
+          "b": [
+            70,
+            830,
+            335,
+            890
+          ],
+          "click": false
+        },
+        {
+          "label": "1 workout days · 1 sets · 8 reps",
+          "b": [
+            70,
+            890,
+            660,
+            950
+          ],
+          "click": false
+        },
+        {
+          "label": "Volume: 400 kgs × reps",
+          "b": [
+            70,
+            950,
+            510,
+            1010
+          ],
+          "click": false
+        },
+        {
+          "label": "Chart: Sets",
+          "b": [
+            451,
+            1095,
+            629,
+            1145
+          ],
+          "click": false
+        },
+        {
+          "label": "Group by: Weekly",
+          "b": [
+            402,
+            1235,
+            678,
+            1285
+          ],
+          "click": false
+        },
+        {
+          "label": "Sets, Sets: 2026-11-23 1.0",
+          "b": [
+            40,
+            1340,
+            1040,
+            1990
+          ],
+          "click": false
+        },
+        {
+          "label": "●  Sets",
+          "b": [
+            40,
+            2010,
+            140,
+            2040
+          ],
+          "click": false
+        }
+      ]
+    },
+    {
+      "label": "FitNotes body",
+      "screenshot": "fitnotes-body/screen.png",
+      "evidenceId": "ev_c8ee2da298b1008424c869fe2ff3ad5f0b9fd51fb2ee5ae97b9096fefab11bde",
+      "nodes": [
+        {
+          "label": "Measurement Setup",
+          "b": [
+            160,
+            603,
+            920,
+            763
+          ],
+          "click": false,
+          "id": "android:id/title"
+        },
+        {
+          "label": "Please select your preferred bodyweight and length units. These can be altered for each measurement individually later if necessary.",
+          "b": [
+            160,
+            768,
+            920,
+            978
+          ],
+          "click": false
+        },
+        {
+          "label": "Weight Unit",
+          "b": [
+            200,
+            1000,
+            384,
+            1047
+          ],
+          "click": false
+        },
+        {
+          "label": "Kilograms (kgs)",
+          "b": [
+            200,
+            1075,
+            840,
+            1136
+          ],
+          "click": false,
+          "id": "android:id/text1"
+        },
+        {
+          "label": "Length Unit",
+          "b": [
+            200,
+            1198,
+            383,
+            1245
+          ],
+          "click": false
+        },
+        {
+          "label": "Centimetres (cm)",
+          "b": [
+            200,
+            1273,
+            840,
+            1334
+          ],
+          "click": false,
+          "id": "android:id/text1"
+        },
+        {
+          "label": "OK",
+          "b": [
+            160,
+            1376,
+            920,
+            1496
+          ],
+          "click": true,
+          "id": "com.github.jamesgay.fitnotes:id/measurement_setup_ok"
+        }
+      ]
+    },
+    {
+      "label": "FitNotes Body Tracker first run",
+      "screenshot": "fitnotes-body-tracker/screen.png",
+      "evidenceId": "ev_5648280fa130698ba29f27fc547d0306c57699bad96929df12a8e61993f77b5f",
+      "nodes": [
+        {
+          "label": "GOT IT",
+          "b": [
+            810,
+            2010,
+            1050,
+            2130
+          ],
+          "click": true,
+          "id": "com.github.jamesgay.fitnotes:id/showcase_button"
+        },
+        {
+          "label": "Body Tracker, Navigate up",
+          "b": [
+            0,
+            60,
+            401,
+            180
+          ],
+          "click": true
+        },
+        {
+          "label": "Body Tracker",
+          "b": [
+            120,
+            89,
+            381,
+            150
+          ],
+          "click": false,
+          "id": "android:id/action_bar_title"
+        },
+        {
+          "label": "Measurements",
+          "b": [
+            800,
+            60,
+            940,
+            180
+          ],
+          "click": true,
+          "id": "com.github.jamesgay.fitnotes:id/measurement_list_menu_item"
+        },
+        {
+          "label": "Overflow",
+          "b": [
+            940,
+            60,
+            1080,
+            180
+          ],
+          "click": true
+        },
+        {
+          "label": "TRACK",
+          "b": [
+            0,
+            180,
+            350,
+            291
+          ],
+          "click": true
+        },
+        {
+          "label": "HISTORY",
+          "b": [
+            350,
+            180,
+            728,
+            291
+          ],
+          "click": true
+        },
+        {
+          "label": "GRAPH",
+          "b": [
+            728,
+            180,
+            1080,
+            291
+          ],
+          "click": true
+        },
+        {
+          "label": "Bodyweight",
+          "b": [
+            40,
+            331,
+            1040,
+            392
+          ],
+          "click": false,
+          "id": "com.github.jamesgay.fitnotes:id/measurement_name"
+        },
+        {
+          "label": "Tap to record a value",
+          "b": [
+            40,
+            392,
+            1010,
+            439
+          ],
+          "click": false,
+          "id": "com.github.jamesgay.fitnotes:id/measurement_date"
+        },
+        {
+          "label": "Body Fat",
+          "b": [
+            40,
+            521,
+            1040,
+            582
+          ],
+          "click": false,
+          "id": "com.github.jamesgay.fitnotes:id/measurement_name"
+        },
+        {
+          "label": "Tap to record a value",
+          "b": [
+            40,
+            582,
+            1010,
+            629
+          ],
+          "click": false,
+          "id": "com.github.jamesgay.fitnotes:id/measurement_date"
+        }
+      ]
+    },
+    {
+      "label": "Setly body",
+      "screenshot": "setly-body/screen.png",
+      "evidenceId": "ev_33a2e3de6bf3f404a1f48f408c24631e19d5eae43c4b6ba871f216b1f65ed82d",
+      "nodes": [
+        {
+          "label": "Navigate up",
+          "b": [
+            0,
+            70,
+            120,
+            190
+          ],
+          "click": true
+        },
+        {
+          "label": "Body Tracker",
+          "b": [
+            120,
+            100,
+            960,
+            160
+          ],
+          "click": false
+        },
+        {
+          "label": "Overflow",
+          "b": [
+            960,
+            70,
+            1080,
+            190
+          ],
+          "click": true
+        },
+        {
+          "label": "Body weight",
+          "b": [
+            100,
+            235,
+            297,
+            285
+          ],
+          "click": false
+        },
+        {
+          "label": "New measurement",
+          "b": [
+            710,
+            235,
+            1010,
+            285
+          ],
+          "click": false
+        },
+        {
+          "label": "History",
+          "b": [
+            80,
+            355,
+            196,
+            405
+          ],
+          "click": false
+        },
+        {
+          "label": "Chart",
+          "b": [
+            296,
+            355,
+            384,
+            405
+          ],
+          "click": false
+        },
+        {
+          "label": "Add entry",
+          "b": [
+            825,
+            355,
+            980,
+            405
+          ],
+          "click": false
+        },
+        {
+          "label": "Set goal",
+          "b": [
+            878,
+            475,
+            1010,
+            525
+          ],
+          "click": false
+        },
+        {
+          "label": "No entries yet.",
+          "b": [
+            40,
+            600,
+            317,
+            660
+          ],
+          "click": false
+        }
+      ]
+    },
+    {
+      "label": "FitNotes settings default",
+      "screenshot": "fitnotes-settings/screen.png",
+      "evidenceId": "ev_9e03da304bfe2865c86bf8dd7355741b8ce33e7e024d8e9a273abc51b802b348",
+      "nodes": [
+        {
+          "label": "Settings, Navigate up",
+          "b": [
+            0,
+            60,
+            305,
+            180
+          ],
+          "click": true
+        },
+        {
+          "label": "Settings",
+          "b": [
+            120,
+            89,
+            285,
+            150
+          ],
+          "click": false,
+          "id": "android:id/action_bar_title"
+        },
+        {
+          "label": "SETTINGS",
+          "b": [
+            40,
+            180,
+            1040,
+            260
+          ],
+          "click": false,
+          "id": "android:id/title"
+        },
+        {
+          "label": "Theme",
+          "b": [
+            60,
+            288,
+            199,
+            349
+          ],
+          "click": false,
+          "id": "android:id/title"
+        },
+        {
+          "label": "Light",
+          "b": [
+            60,
+            349,
+            138,
+            396
+          ],
+          "click": false,
+          "id": "android:id/summary"
+        },
+        {
+          "label": "Unit System",
+          "b": [
+            60,
+            450,
+            300,
+            511
+          ],
+          "click": false,
+          "id": "android:id/title"
+        },
+        {
+          "label": "Metric",
+          "b": [
+            60,
+            511,
+            160,
+            558
+          ],
+          "click": false,
+          "id": "android:id/summary"
+        },
+        {
+          "label": "Calendar Week Start",
+          "b": [
+            60,
+            612,
+            467,
+            673
+          ],
+          "click": false,
+          "id": "android:id/title"
+        },
+        {
+          "label": "Sunday",
+          "b": [
+            60,
+            673,
+            175,
+            720
+          ],
+          "click": false,
+          "id": "android:id/summary"
+        },
+        {
+          "label": "Default Weight Increment",
+          "b": [
+            60,
+            774,
+            569,
+            835
+          ],
+          "click": false,
+          "id": "android:id/title"
+        },
+        {
+          "label": "2.5 kgs",
+          "b": [
+            60,
+            835,
+            174,
+            882
+          ],
+          "click": false,
+          "id": "android:id/summary"
+        },
+        {
+          "label": "Home Screen Settings",
+          "b": [
+            60,
+            925,
+            507,
+            986
+          ],
+          "click": false,
+          "id": "android:id/title"
+        },
+        {
+          "label": "Configure your preferred behaviour and appearance of the home screen",
+          "b": [
+            60,
+            986,
+            995,
+            1074
+          ],
+          "click": false,
+          "id": "android:id/summary"
+        },
+        {
+          "label": "Track Personal Records",
+          "b": [
+            60,
+            1106,
+            533,
+            1167
+          ],
+          "click": false,
+          "id": "android:id/title"
+        },
+        {
+          "label": "Notify new PRs and highlight record sets in training history",
+          "b": [
+            60,
+            1167,
+            875,
+            1255
+          ],
+          "click": false,
+          "id": "android:id/summary"
+        },
+        {
+          "label": "Mark Sets Complete",
+          "b": [
+            60,
+            1287,
+            465,
+            1348
+          ],
+          "click": false,
+          "id": "android:id/title"
+        },
+        {
+          "label": "Display a checkbox next to each set to indicate that it is complete",
+          "b": [
+            60,
+            1348,
+            875,
+            1436
+          ],
+          "click": false,
+          "id": "android:id/summary"
+        },
+        {
+          "label": "Auto-Select Next Set",
+          "b": [
+            60,
+            1468,
+            473,
+            1529
+          ],
+          "click": false,
+          "id": "android:id/title"
+        },
+        {
+          "label": "Automatically highlight the next set to be updated when using a routine or copying a workout",
+          "b": [
+            60,
+            1529,
+            875,
+            1617
+          ],
+          "click": false,
+          "id": "android:id/summary"
+        },
+        {
+          "label": "Keep Screen On",
+          "b": [
+            60,
+            1649,
+            378,
+            1710
+          ],
+          "click": false,
+          "id": "android:id/title"
+        },
+        {
+          "label": "Prevent the device from sleeping while the training screen is open",
+          "b": [
+            60,
+            1710,
+            875,
+            1798
+          ],
+          "click": false,
+          "id": "android:id/summary"
+        },
+        {
+          "label": "DATA",
+          "b": [
+            40,
+            1815,
+            1040,
+            1895
+          ],
+          "click": false,
+          "id": "android:id/title"
+        },
+        {
+          "label": "Backup",
+          "b": [
+            60,
+            1912,
+            209,
+            1973
+          ],
+          "click": false,
+          "id": "android:id/title"
+        },
+        {
+          "label": "Backup your data locally or to a cloud service such as Dropbox or Google Drive",
+          "b": [
+            60,
+            1973,
+            995,
+            2040
+          ],
+          "click": false,
+          "id": "android:id/summary"
+        }
+      ]
+    },
+    {
+      "label": "Setly settings",
+      "screenshot": "setly-settings/screen.png",
+      "evidenceId": "ev_b344df72bc91c83fe069c90a726f36f8c2d17c6c7114b60432c7c1caa4c5ef09",
+      "nodes": [
+        {
+          "label": "Navigate up",
+          "b": [
+            0,
+            60,
+            120,
+            180
+          ],
+          "click": false
+        },
+        {
+          "label": "‹",
+          "b": [
+            47,
+            80,
+            73,
+            160
+          ],
+          "click": false
+        },
+        {
+          "label": "Settings",
+          "b": [
+            120,
+            90,
+            313,
+            150
+          ],
+          "click": false
+        },
+        {
+          "label": "SETTINGS",
+          "b": [
+            40,
+            210,
+            237,
+            270
+          ],
+          "click": false
+        },
+        {
+          "label": "Theme",
+          "b": [
+            40,
+            330,
+            185,
+            390
+          ],
+          "click": false
+        },
+        {
+          "label": "Light",
+          "b": [
+            40,
+            390,
+            124,
+            450
+          ],
+          "click": false
+        },
+        {
+          "label": "Unit System",
+          "b": [
+            40,
+            513,
+            294,
+            573
+          ],
+          "click": false
+        },
+        {
+          "label": "Metric",
+          "b": [
+            40,
+            573,
+            148,
+            633
+          ],
+          "click": false
+        },
+        {
+          "label": "Calendar Week Start",
+          "b": [
+            40,
+            696,
+            470,
+            756
+          ],
+          "click": false
+        },
+        {
+          "label": "Sunday",
+          "b": [
+            40,
+            756,
+            162,
+            816
+          ],
+          "click": false
+        },
+        {
+          "label": "Default Weight Increment",
+          "b": [
+            40,
+            879,
+            579,
+            939
+          ],
+          "click": false
+        },
+        {
+          "label": "2.5 kgs",
+          "b": [
+            40,
+            939,
+            163,
+            999
+          ],
+          "click": false
+        },
+        {
+          "label": "Mark Sets Complete",
+          "b": [
+            40,
+            1062,
+            468,
+            1122
+          ],
+          "click": false
+        },
+        {
+          "label": "Display a checkbox next to each set to indicate that it is complete",
+          "b": [
+            40,
+            1122,
+            980,
+            1242
+          ],
+          "click": false
+        },
+        {
+          "label": "Start Workout Timer Automatically",
+          "b": [
+            40,
+            1305,
+            771,
+            1365
+          ],
+          "click": false
+        },
+        {
+          "label": "Start timing when you log the first set of today's workout",
+          "b": [
+            40,
+            1365,
+            980,
+            1485
+          ],
+          "click": false
+        },
+        {
+          "label": "Stop Workout Timer Automatically",
+          "b": [
+            40,
+            1548,
+            765,
+            1608
+          ],
+          "click": false
+        },
+        {
+          "label": "Stop timing when every set in today's workout is complete",
+          "b": [
+            40,
+            1608,
+            980,
+            1728
+          ],
+          "click": false
+        },
+        {
+          "label": "Keep Screen On",
+          "b": [
+            40,
+            1791,
+            375,
+            1851
+          ],
+          "click": false
+        },
+        {
+          "label": "Prevent the device from sleeping while the training screen is open",
+          "b": [
+            40,
+            1851,
+            980,
+            1971
+          ],
+          "click": false
+        },
+        {
+          "label": "DATA",
+          "b": [
+            40,
+            2034,
+            143,
+            2040
+          ],
+          "click": false
+        }
+      ]
+    },
+    {
+      "label": "FitNotes rest timer controls",
+      "screenshot": "fitnotes-rest-controls/screen.png",
+      "evidenceId": "ev_54d6e30c6d3fce614d0ee3a56eeb82b49675b4f18515c12a7951dcde4f325187",
+      "nodes": [
+        {
+          "label": "Rest Timer",
+          "b": [
+            160,
+            657,
+            920,
+            817
+          ],
+          "click": false,
+          "id": "android:id/title"
+        },
+        {
+          "label": "60",
+          "b": [
+            325,
+            847,
+            755,
+            992
+          ],
+          "click": true,
+          "id": "com.github.jamesgay.fitnotes:id/timer_text"
+        },
+        {
+          "label": "VIBRATE",
+          "b": [
+            397,
+            1017,
+            615,
+            1097
+          ],
+          "click": true,
+          "id": "com.github.jamesgay.fitnotes:id/timer_vibrate"
+        },
+        {
+          "label": "SOUND",
+          "b": [
+            397,
+            1097,
+            593,
+            1177
+          ],
+          "click": true,
+          "id": "com.github.jamesgay.fitnotes:id/timer_sound"
+        },
+        {
+          "label": "AUTO START",
+          "b": [
+            397,
+            1177,
+            682,
+            1257
+          ],
+          "click": true,
+          "id": "com.github.jamesgay.fitnotes:id/timer_auto_start"
+        },
+        {
+          "label": "START",
+          "b": [
+            354,
+            1290,
+            726,
+            1410
+          ],
+          "click": true,
+          "id": "com.github.jamesgay.fitnotes:id/timer_start"
+        }
+      ]
+    },
+    {
+      "label": "Setly rest",
+      "screenshot": "setly-rest/screen.png",
+      "evidenceId": "ev_01bd92cf211e539b66dc73bdb7be4fa64d4a7c4513bdad94cdb728972e6c2786",
+      "nodes": [
+        {
+          "label": "Rest timer",
+          "b": [
+            200,
+            745,
+            475,
+            825
+          ],
+          "click": false
+        },
+        {
+          "label": "90",
+          "b": [
+            200,
+            865,
+            880,
+            1025
+          ],
+          "click": true
+        },
+        {
+          "label": "Seconds (1–3600)",
+          "b": [
+            240,
+            865,
+            504,
+            905
+          ],
+          "click": false
+        },
+        {
+          "label": "Start after logging a set",
+          "b": [
+            200,
+            1090,
+            730,
+            1140
+          ],
+          "click": false
+        },
+        {
+          "label": "Save settings",
+          "b": [
+            382,
+            1270,
+            598,
+            1320
+          ],
+          "click": false
+        },
+        {
+          "label": "Start timer",
+          "b": [
+            678,
+            1270,
+            850,
+            1320
+          ],
+          "click": false
+        }
+      ]
+    },
+    {
+      "label": "Setly routines",
+      "screenshot": "setly-routines/screen.png",
+      "evidenceId": "ev_f453e08b7e3fa6f43ad379a7938514566430b3b5b334d053f0907619574cdc48",
+      "nodes": [
+        {
+          "label": "Navigate up",
+          "b": [
+            0,
+            70,
+            120,
+            190
+          ],
+          "click": true
+        },
+        {
+          "label": "Routines",
+          "b": [
+            120,
+            100,
+            960,
+            160
+          ],
+          "click": false
+        },
+        {
+          "label": "Overflow",
+          "b": [
+            960,
+            70,
+            1080,
+            190
+          ],
+          "click": true
+        },
+        {
+          "label": "New routine",
+          "b": [
+            100,
+            235,
+            293,
+            285
+          ],
+          "click": false
+        },
+        {
+          "label": "No routines yet. Create one to plan your workouts.",
+          "b": [
+            40,
+            360,
+            993,
+            420
+          ],
+          "click": false
+        }
+      ]
+    },
+    {
+      "label": "Setly goals",
+      "screenshot": "setly-goals/screen.png",
+      "evidenceId": "ev_adc2aa485f266c359588ca455a6662699d622069b58091f0a5ba653ca254c576",
+      "nodes": [
+        {
+          "label": "Navigate up",
+          "b": [
+            0,
+            70,
+            120,
+            190
+          ],
+          "click": true
+        },
+        {
+          "label": "Exercise goals",
+          "b": [
+            120,
+            100,
+            960,
+            160
+          ],
+          "click": false
+        },
+        {
+          "label": "Overflow",
+          "b": [
+            960,
+            70,
+            1080,
+            190
+          ],
+          "click": true
+        },
+        {
+          "label": "New goal",
+          "b": [
+            100,
+            235,
+            250,
+            285
+          ],
+          "click": false
+        },
+        {
+          "label": "No exercise goals yet.",
+          "b": [
+            40,
+            350,
+            460,
+            410
+          ],
+          "click": false
+        }
+      ]
+    },
+    {
+      "label": "Setly plates",
+      "screenshot": "setly-plate/screen.png",
+      "evidenceId": "ev_a623b108cde8ba133c6da7fed438759d4a559ac915eb56399e72b64f1d8d021f",
+      "nodes": [
+        {
+          "label": "Plate calculator",
+          "b": [
+            40,
+            85,
+            889,
+            155
+          ],
+          "click": false
+        },
+        {
+          "label": "Close",
+          "b": [
+            919,
+            95,
+            1010,
+            145
+          ],
+          "click": false
+        },
+        {
+          "label": "20",
+          "b": [
+            40,
+            220,
+            1040,
+            380
+          ],
+          "click": true
+        },
+        {
+          "label": "Bar weight (kg)",
+          "b": [
+            80,
+            220,
+            296,
+            260
+          ],
+          "click": false
+        },
+        {
+          "label": "50",
+          "b": [
+            40,
+            400,
+            1040,
+            560
+          ],
+          "click": true
+        },
+        {
+          "label": "Target weight (kg)",
+          "b": [
+            80,
+            400,
+            339,
+            440
+          ],
+          "click": false
+        },
+        {
+          "label": "50 kg total",
+          "b": [
+            80,
+            620,
+            363,
+            700
+          ],
+          "click": false
+        },
+        {
+          "label": "Load on each side",
+          "b": [
+            80,
+            940,
+            415,
+            1000
+          ],
+          "click": false
+        },
+        {
+          "label": "1 × 15 kg",
+          "b": [
+            80,
+            1010,
+            250,
+            1070
+          ],
+          "click": false
+        },
+        {
+          "label": "Available plate pairs",
+          "b": [
+            40,
+            1130,
+            411,
+            1190
+          ],
+          "click": false
+        },
+        {
+          "label": "One pair adds one plate to each side.",
+          "b": [
+            40,
+            1210,
+            566,
+            1250
+          ],
+          "click": false
+        },
+        {
+          "label": "25 kg",
+          "b": [
+            40,
+            1300,
+            727,
+            1360
+          ],
+          "click": false
+        },
+        {
+          "label": "−",
+          "b": [
+            789,
+            1305,
+            810,
+            1355
+          ],
+          "click": false
+        },
+        {
+          "label": "2",
+          "b": [
+            872,
+            1300,
+            895,
+            1360
+          ],
+          "click": false
+        },
+        {
+          "label": "+",
+          "b": [
+            958,
+            1305,
+            978,
+            1355
+          ],
+          "click": false
+        },
+        {
+          "label": "20 kg",
+          "b": [
+            40,
+            1440,
+            727,
+            1500
+          ],
+          "click": false
+        },
+        {
+          "label": "−",
+          "b": [
+            789,
+            1445,
+            810,
+            1495
+          ],
+          "click": false
+        },
+        {
+          "label": "2",
+          "b": [
+            872,
+            1440,
+            895,
+            1500
+          ],
+          "click": false
+        },
+        {
+          "label": "+",
+          "b": [
+            958,
+            1445,
+            978,
+            1495
+          ],
+          "click": false
+        },
+        {
+          "label": "15 kg",
+          "b": [
+            40,
+            1580,
+            727,
+            1640
+          ],
+          "click": false
+        },
+        {
+          "label": "−",
+          "b": [
+            789,
+            1585,
+            810,
+            1635
+          ],
+          "click": false
+        },
+        {
+          "label": "2",
+          "b": [
+            872,
+            1580,
+            895,
+            1640
+          ],
+          "click": false
+        },
+        {
+          "label": "+",
+          "b": [
+            958,
+            1585,
+            978,
+            1635
+          ],
+          "click": false
+        },
+        {
+          "label": "10 kg",
+          "b": [
+            40,
+            1720,
+            727,
+            1780
+          ],
+          "click": false
+        },
+        {
+          "label": "−",
+          "b": [
+            789,
+            1725,
+            810,
+            1775
+          ],
+          "click": false
+        },
+        {
+          "label": "2",
+          "b": [
+            872,
+            1720,
+            895,
+            1780
+          ],
+          "click": false
+        },
+        {
+          "label": "+",
+          "b": [
+            958,
+            1725,
+            978,
+            1775
+          ],
+          "click": false
+        },
+        {
+          "label": "5 kg",
+          "b": [
+            40,
+            1860,
+            727,
+            1920
+          ],
+          "click": false
+        },
+        {
+          "label": "−",
+          "b": [
+            789,
+            1865,
+            810,
+            1915
+          ],
+          "click": false
+        },
+        {
+          "label": "2",
+          "b": [
+            872,
+            1860,
+            895,
+            1920
+          ],
+          "click": false
+        },
+        {
+          "label": "+",
+          "b": [
+            958,
+            1865,
+            978,
+            1915
+          ],
+          "click": false
+        },
+        {
+          "label": "2.5 kg",
+          "b": [
+            40,
+            2000,
+            727,
+            2040
+          ],
+          "click": false
+        },
+        {
+          "label": "−",
+          "b": [
+            789,
+            2005,
+            810,
+            2040
+          ],
+          "click": false
+        },
+        {
+          "label": "2",
+          "b": [
+            872,
+            2000,
+            895,
+            2040
+          ],
+          "click": false
+        },
+        {
+          "label": "+",
+          "b": [
+            958,
+            2005,
+            978,
+            2040
+          ],
+          "click": false
+        }
+      ]
+    },
+    {
+      "label": "FitNotes backup menu",
+      "screenshot": "fitnotes-backup-menu/screen.png",
+      "evidenceId": "ev_09f6c04f40f78b003ace3d6922de902cf36f9922befc4887d179a0bbefafffed",
+      "nodes": [
+        {
+          "label": "Backup",
+          "b": [
+            160,
+            770,
+            920,
+            930
+          ],
+          "click": false,
+          "id": "android:id/title"
+        },
+        {
+          "label": "Save Backup",
+          "b": [
+            160,
+            935,
+            920,
+            1065
+          ],
+          "click": true,
+          "id": "com.github.jamesgay.fitnotes:id/backup_save_button"
+        },
+        {
+          "label": "Share Backup",
+          "b": [
+            160,
+            1067,
+            920,
+            1197
+          ],
+          "click": true,
+          "id": "com.github.jamesgay.fitnotes:id/backup_share_button"
+        },
+        {
+          "label": "Include timestamp in file name",
+          "b": [
+            185,
+            1224,
+            895,
+            1304
+          ],
+          "click": true,
+          "id": "com.github.jamesgay.fitnotes:id/backup_include_timestamp_checkbox"
+        }
+      ]
+    },
+    {
+      "label": "FitNotes backup name and actions",
+      "screenshot": "fitnotes-save-backup/screen.png",
+      "evidenceId": "ev_a56bb0b8c43453bef109de43477aae4f2767251cd03fa647600cc4107e79ca96",
+      "nodes": [
+        {
+          "label": "Downloads",
+          "b": [
+            0,
+            180,
+            274,
+            300
+          ],
+          "click": false,
+          "id": "com.google.android.documentsui:id/breadcrumb_text"
+        },
+        {
+          "label": "Files in Downloads",
+          "b": [
+            60,
+            300,
+            900,
+            450
+          ],
+          "click": false,
+          "id": "com.google.android.documentsui:id/header_title"
+        },
+        {
+          "label": "List view",
+          "b": [
+            900,
+            315,
+            1020,
+            435
+          ],
+          "click": true,
+          "id": "com.google.android.documentsui:id/sub_menu_list"
+        },
+        {
+          "label": "Show roots",
+          "b": [
+            0,
+            60,
+            140,
+            180
+          ],
+          "click": true
+        },
+        {
+          "label": "Downloads",
+          "b": [
+            180,
+            86,
+            428,
+            153
+          ],
+          "click": false
+        },
+        {
+          "label": "New folder",
+          "b": [
+            840,
+            60,
+            960,
+            180
+          ],
+          "click": true,
+          "id": "com.google.android.documentsui:id/option_menu_create_dir"
+        },
+        {
+          "label": "More options",
+          "b": [
+            960,
+            60,
+            1080,
+            180
+          ],
+          "click": true
+        },
+        {
+          "label": "setly-backup-2026-11-28.json",
+          "b": [
+            185,
+            950,
+            500,
+            997
+          ],
+          "click": false,
+          "id": "android:id/title"
+        },
+        {
+          "label": "8.34 kB",
+          "b": [
+            185,
+            997,
+            285,
+            1038
+          ],
+          "click": false,
+          "id": "com.google.android.documentsui:id/details"
+        },
+        {
+          "label": "2:39 AM",
+          "b": [
+            295,
+            997,
+            406,
+            1038
+          ],
+          "click": false,
+          "id": "com.google.android.documentsui:id/date"
+        },
+        {
+          "label": "FitNotes_Backup.fitnotes",
+          "b": [
+            180,
+            1923,
+            815,
+            2036
+          ],
+          "click": true,
+          "id": "android:id/title"
+        },
+        {
+          "label": "SAVE",
+          "b": [
+            825,
+            1920,
+            1045,
+            2040
+          ],
+          "click": true,
+          "id": "android:id/button1"
+        }
+      ]
+    },
+    {
+      "label": "Setly backup file picker",
+      "screenshot": "setly-save-backup/screen.png",
+      "evidenceId": "ev_ffa1d5223f3d1d4b9dac4fa2857c7ef158933386b20182b85f5f9e38afd0b3df",
+      "nodes": [
+        {
+          "label": "Downloads",
+          "b": [
+            0,
+            180,
+            274,
+            300
+          ],
+          "click": false,
+          "id": "com.google.android.documentsui:id/breadcrumb_text"
+        },
+        {
+          "label": "Files in Downloads",
+          "b": [
+            60,
+            300,
+            900,
+            450
+          ],
+          "click": false,
+          "id": "com.google.android.documentsui:id/header_title"
+        },
+        {
+          "label": "List view",
+          "b": [
+            900,
+            315,
+            1020,
+            435
+          ],
+          "click": true,
+          "id": "com.google.android.documentsui:id/sub_menu_list"
+        },
+        {
+          "label": "Show roots",
+          "b": [
+            0,
+            60,
+            140,
+            180
+          ],
+          "click": true
+        },
+        {
+          "label": "Downloads",
+          "b": [
+            180,
+            86,
+            428,
+            153
+          ],
+          "click": false
+        },
+        {
+          "label": "New folder",
+          "b": [
+            840,
+            60,
+            960,
+            180
+          ],
+          "click": true,
+          "id": "com.google.android.documentsui:id/option_menu_create_dir"
+        },
+        {
+          "label": "More options",
+          "b": [
+            960,
+            60,
+            1080,
+            180
+          ],
+          "click": true
+        },
+        {
+          "label": "No items",
+          "b": [
+            50,
+            1201,
+            1030,
+            1255
+          ],
+          "click": false,
+          "id": "com.google.android.documentsui:id/message"
+        },
+        {
+          "label": "setly-backup-2026-11-28.json",
+          "b": [
+            180,
+            1923,
+            815,
+            2036
+          ],
+          "click": true,
+          "id": "android:id/title"
+        },
+        {
+          "label": "SAVE",
+          "b": [
+            825,
+            1920,
+            1045,
+            2040
+          ],
+          "click": true,
+          "id": "android:id/button1"
+        }
+      ]
+    },
+    {
+      "label": "Setly data settings",
+      "screenshot": "setly-data/screen.png",
+      "evidenceId": "ev_61054e72ca6e3b9ecd96b1bba0449fc49f4817455c5d999e8ebb48cc9177933d",
+      "nodes": [
+        {
+          "label": "Navigate up",
+          "b": [
+            0,
+            60,
+            120,
+            180
+          ],
+          "click": false
+        },
+        {
+          "label": "‹",
+          "b": [
+            47,
+            80,
+            73,
+            153
+          ],
+          "click": false
+        },
+        {
+          "label": "Settings",
+          "b": [
+            120,
+            90,
+            313,
+            150
+          ],
+          "click": false
+        },
+        {
+          "label": "Stop Workout Timer Automatically",
+          "b": [
+            40,
+            183,
+            765,
+            243
+          ],
+          "click": false
+        },
+        {
+          "label": "Stop timing when every set in today's workout is complete",
+          "b": [
+            40,
+            243,
+            980,
+            363
+          ],
+          "click": false
+        },
+        {
+          "label": "Keep Screen On",
+          "b": [
+            40,
+            426,
+            375,
+            486
+          ],
+          "click": false
+        },
+        {
+          "label": "Prevent the device from sleeping while the training screen is open",
+          "b": [
+            40,
+            486,
+            980,
+            606
+          ],
+          "click": false
+        },
+        {
+          "label": "DATA",
+          "b": [
+            40,
+            669,
+            143,
+            729
+          ],
+          "click": false
+        },
+        {
+          "label": "Export workout CSV",
+          "b": [
+            40,
+            789,
+            464,
+            849
+          ],
+          "click": false
+        },
+        {
+          "label": "Save workout history for a spreadsheet",
+          "b": [
+            40,
+            849,
+            697,
+            909
+          ],
+          "click": false
+        },
+        {
+          "label": "Back up Setly",
+          "b": [
+            40,
+            972,
+            325,
+            1032
+          ],
+          "click": false
+        },
+        {
+          "label": "Save workouts, routines and measurements to a file",
+          "b": [
+            40,
+            1032,
+            910,
+            1092
+          ],
+          "click": false
+        },
+        {
+          "label": "Restore Setly backup",
+          "b": [
+            40,
+            1155,
+            485,
+            1215
+          ],
+          "click": false
+        },
+        {
+          "label": "Replace local data with a Setly backup file",
+          "b": [
+            40,
+            1215,
+            751,
+            1275
+          ],
+          "click": false
+        },
+        {
+          "label": "Back up to Google Drive",
+          "b": [
+            40,
+            1338,
+            547,
+            1398
+          ],
+          "click": false
+        },
+        {
+          "label": "Save a snapshot to your Google account",
+          "b": [
+            40,
+            1398,
+            715,
+            1458
+          ],
+          "click": false
+        },
+        {
+          "label": "Enable daily Drive backup",
+          "b": [
+            40,
+            1521,
+            579,
+            1581
+          ],
+          "click": false
+        },
+        {
+          "label": "Save a backup now and update it daily when online",
+          "b": [
+            40,
+            1581,
+            894,
+            1641
+          ],
+          "click": false
+        },
+        {
+          "label": "Restore from Google Drive",
+          "b": [
+            40,
+            1704,
+            599,
+            1764
+          ],
+          "click": false
+        },
+        {
+          "label": "Preview the latest snapshot in your Google account",
+          "b": [
+            40,
+            1764,
+            901,
+            1824
+          ],
+          "click": false
+        },
+        {
+          "label": "Import FitNotes data",
+          "b": [
+            40,
+            1887,
+            479,
+            1947
+          ],
+          "click": false
+        },
+        {
+          "label": "Add data from a FitNotes backup or CSV export",
+          "b": [
+            40,
+            1947,
+            838,
+            2007
+          ],
+          "click": false
+        }
+      ]
+    },
+    {
+      "label": "FitNotes restore entry",
+      "screenshot": "fitnotes-restore-entry/screen.png",
+      "evidenceId": "ev_792b6111c5627de1300abc65de57eccca0bd3e97b8a5cfcfe604704b080ac7d0",
+      "nodes": [
+        {
+          "label": "Restore",
+          "b": [
+            160,
+            836,
+            920,
+            996
+          ],
+          "click": false,
+          "id": "android:id/title"
+        },
+        {
+          "label": "Select Backup",
+          "b": [
+            160,
+            1001,
+            920,
+            1131
+          ],
+          "click": true,
+          "id": "com.github.jamesgay.fitnotes:id/restore_select_file_backup_button"
+        },
+        {
+          "label": "Select Automatic Backup",
+          "b": [
+            160,
+            1133,
+            920,
+            1263
+          ],
+          "click": true,
+          "id": "com.github.jamesgay.fitnotes:id/restore_select_automatic_backup_button"
+        }
+      ]
+    },
+    {
+      "label": "FitNotes restore confirmation",
+      "screenshot": "fitnotes-restore-confirmation/screen.png",
+      "evidenceId": "ev_98706ee1a8bc83e2a99f2fd1f478430c8ecf3fe27d2ca7444db157ebd59b1bc4",
+      "nodes": [
+        {
+          "label": "Confirm Restore",
+          "b": [
+            107,
+            751,
+            973,
+            825
+          ],
+          "click": false,
+          "id": "android:id/alertTitle"
+        },
+        {
+          "label": "Are you sure you want to restore the following file:",
+          "b": [
+            107,
+            913,
+            973,
+            960
+          ],
+          "click": false
+        },
+        {
+          "label": "FitNotes_Backup.fitnotes",
+          "b": [
+            107,
+            1000,
+            973,
+            1087
+          ],
+          "click": false,
+          "id": "com.github.jamesgay.fitnotes:id/restore_confirm_file_name_text_view"
+        },
+        {
+          "label": "This will overwrite your existing FitNotes data and can not be undone.",
+          "b": [
+            107,
+            1127,
+            973,
+            1215
+          ],
+          "click": false
+        },
+        {
+          "label": "Cancel",
+          "b": [
+            67,
+            1257,
+            539,
+            1392
+          ],
+          "click": true,
+          "id": "android:id/button2"
+        },
+        {
+          "label": "Restore",
+          "b": [
+            541,
+            1257,
+            1013,
+            1392
+          ],
+          "click": true,
+          "id": "android:id/button1"
+        }
+      ]
+    },
+    {
+      "label": "Setly actual restore preview",
+      "screenshot": "setly-restore-confirmation/screen.png",
+      "evidenceId": "ev_01a2ae21f29835e91664e451de84ad73705a4cf7af6722f430d5bfbb19bc7109",
+      "nodes": [
+        {
+          "label": "Replace local Setly data?",
+          "b": [
+            200,
+            750,
+            866,
+            830
+          ],
+          "click": false
+        },
+        {
+          "label": "This backup contains 1 sets, 0 workout comments, 0 workout times, 0 groups, 0 routines, 0 measurement entries, and 0 goals. Restoring it replaces your current workout, routine, goal, and Body Tracker data.",
+          "b": [
+            200,
+            870,
+            880,
+            1170
+          ],
+          "click": false
+        },
+        {
+          "label": "Cancel",
+          "b": [
+            341,
+            1265,
+            451,
+            1315
+          ],
+          "click": false
+        },
+        {
+          "label": "Replace and restore",
+          "b": [
+            531,
+            1265,
+            850,
+            1315
+          ],
+          "click": false
+        }
+      ]
+    },
+    {
+      "label": "FitNotes local restore outcome",
+      "screenshot": "fitnotes-restore-result/screen.png",
+      "evidenceId": "ev_bb615d08af087bde8a4eeb5abe882b38bfe3df78e30ec539b2eac4f3f9006131",
+      "nodes": [
+        {
+          "label": "FitNotes",
+          "b": [
+            120,
+            89,
+            291,
+            150
+          ],
+          "click": false,
+          "id": "android:id/action_bar_title"
+        },
+        {
+          "label": "Calendar",
+          "b": [
+            660,
+            60,
+            800,
+            180
+          ],
+          "click": true,
+          "id": "com.github.jamesgay.fitnotes:id/main_activity_calendar_menu_item"
+        },
+        {
+          "label": "Add Exercise To Training Log",
+          "b": [
+            800,
+            60,
+            940,
+            180
+          ],
+          "click": true,
+          "id": "com.github.jamesgay.fitnotes:id/main_activity_add_menu_item"
+        },
+        {
+          "label": "Overflow",
+          "b": [
+            940,
+            60,
+            1080,
+            180
+          ],
+          "click": true
+        },
+        {
+          "label": "Previous Day",
+          "b": [
+            0,
+            180,
+            143,
+            286
+          ],
+          "click": true,
+          "id": "com.github.jamesgay.fitnotes:id/navigation_previous_button"
+        },
+        {
+          "label": "TODAY",
+          "b": [
+            444,
+            180,
+            636,
+            286
+          ],
+          "click": true,
+          "id": "com.github.jamesgay.fitnotes:id/navigation_text_view"
+        },
+        {
+          "label": "Next Day",
+          "b": [
+            937,
+            180,
+            1080,
+            286
+          ],
+          "click": true,
+          "id": "com.github.jamesgay.fitnotes:id/navigation_next_button"
+        },
+        {
+          "label": "Flat Barbell Bench Press",
+          "b": [
+            88,
+            369,
+            1005,
+            430
+          ],
+          "click": false,
+          "id": "com.github.jamesgay.fitnotes:id/training_log_summary_title_text_view"
+        },
+        {
+          "label": "50.0 kgs",
+          "b": [
+            509,
+            471,
+            664,
+            532
+          ],
+          "click": false,
+          "id": "com.github.jamesgay.fitnotes:id/training_log_left_field"
+        },
+        {
+          "label": "8 reps",
+          "b": [
+            890,
+            471,
+            992,
+            532
+          ],
+          "click": false,
+          "id": "com.github.jamesgay.fitnotes:id/training_log_right_field"
+        }
+      ]
+    },
+    {
+      "label": "Setly local restore outcome",
+      "screenshot": "setly-restore-result/screen.png",
+      "evidenceId": "ev_d4760ae6d16e1b9e38f8618396bf7fcc45b8f11159dc299dff35ab20f2175ef9",
+      "nodes": [
+        {
+          "label": "Setly data",
+          "b": [
+            250,
+            875,
+            516,
+            955
+          ],
+          "click": false
+        },
+        {
+          "label": "Setly backup restored.",
+          "b": [
+            250,
+            995,
+            610,
+            1045
+          ],
+          "click": false
+        },
+        {
+          "label": "OK",
+          "b": [
+            734,
+            1140,
+            782,
+            1190
+          ],
+          "click": false
+        }
+      ]
+    },
+    {
+      "label": "Setly relaunched after restore",
+      "screenshot": "setly-restore-relaunch/screen.png",
+      "evidenceId": "ev_2f40691087d2afa4a7a11788f4463f9d80348c01baf77fa08ce2e155c86556d8",
+      "nodes": [
+        {
+          "label": "Setly",
+          "b": [
+            40,
+            100,
+            720,
+            160
+          ],
+          "click": false
+        },
+        {
+          "label": "Calendar",
+          "b": [
+            720,
+            70,
+            840,
+            190
+          ],
+          "click": true
+        },
+        {
+          "label": "Add exercise",
+          "b": [
+            840,
+            70,
+            960,
+            190
+          ],
+          "click": true
+        },
+        {
+          "label": "Overflow",
+          "b": [
+            960,
+            70,
+            1080,
+            190
+          ],
+          "click": true
+        },
+        {
+          "label": "Previous Day",
+          "b": [
+            35,
+            220,
+            175,
+            354
+          ],
+          "click": false
+        },
+        {
+          "label": "‹",
+          "b": [
+            92,
+            240,
+            118,
+            334
+          ],
+          "click": false
+        },
+        {
+          "label": "TODAY",
+          "b": [
+            175,
+            227,
+            905,
+            347
+          ],
+          "click": true
+        },
+        {
+          "label": "Next Day",
+          "b": [
+            905,
+            220,
+            1045,
+            354
+          ],
+          "click": false
+        },
+        {
+          "label": "›",
+          "b": [
+            963,
+            240,
+            988,
+            334
+          ],
+          "click": false
+        },
+        {
+          "label": "Flat Barbell Bench Press",
+          "b": [
+            30,
+            399,
+            545,
+            459
+          ],
+          "click": false
+        },
+        {
+          "label": "Chest",
+          "b": [
+            30,
+            459,
+            114,
+            514
+          ],
+          "click": false
+        },
+        {
+          "label": "Actions for Flat Barbell Bench Press",
+          "b": [
+            950,
+            399,
+            1070,
+            514
+          ],
+          "click": true
+        },
+        {
+          "label": "50.0 kgs · 8 reps",
+          "b": [
+            50,
+            544,
+            397,
+            604
+          ],
+          "click": false
+        },
+        {
+          "label": "+  Add Exercise",
+          "b": [
+            417,
+            1835,
+            663,
+            1885
+          ],
+          "click": false
+        },
+        {
+          "label": "Copy Previous Workout",
+          "b": [
+            355,
+            1955,
+            726,
+            2005
+          ],
+          "click": false
+        }
+      ]
+    }
+  ],
+  "observations": [
+    {
+      "label": "FitNotes missing-unit validation",
+      "nodes": [
+        {
+          "label": "Hello New FitNoter!",
+          "b": [
+            160,
+            432,
+            920,
+            592
+          ],
+          "click": false,
+          "id": "android:id/title"
+        },
+        {
+          "label": "Theme",
+          "b": [
+            160,
+            597,
+            920,
+            731
+          ],
+          "click": false
+        },
+        {
+          "label": "Light",
+          "b": [
+            200,
+            731,
+            880,
+            825
+          ],
+          "click": true,
+          "id": "com.github.jamesgay.fitnotes:id/welcome_dialog_theme_light_radio_button"
+        },
+        {
+          "label": "Dark",
+          "b": [
+            200,
+            845,
+            880,
+            939
+          ],
+          "click": true,
+          "id": "com.github.jamesgay.fitnotes:id/welcome_dialog_theme_dark_radio_button"
+        },
+        {
+          "label": "Unit System",
+          "b": [
+            160,
+            981,
+            920,
+            1115
+          ],
+          "click": false
+        },
+        {
+          "label": "Metric (kgs)",
+          "b": [
+            200,
+            1115,
+            880,
+            1209
+          ],
+          "click": true,
+          "id": "com.github.jamesgay.fitnotes:id/welcome_dialog_unit_system_metric_radio_button"
+        },
+        {
+          "label": "Imperial (lbs)",
+          "b": [
+            200,
+            1229,
+            880,
+            1323
+          ],
+          "click": true,
+          "id": "com.github.jamesgay.fitnotes:id/welcome_dialog_unit_system_imperial_radio_button"
+        },
+        {
+          "label": "Your selections can be changed from the Settings menu later.",
+          "b": [
+            160,
+            1365,
+            920,
+            1546
+          ],
+          "click": false
+        },
+        {
+          "label": "OK",
+          "b": [
+            160,
+            1548,
+            920,
+            1668
+          ],
+          "click": true,
+          "id": "com.github.jamesgay.fitnotes:id/welcome_dialog_ok_button"
+        }
+      ]
+    },
+    {
+      "label": "Setly missing-unit validation",
+      "nodes": [
+        {
+          "label": "Welcome to Setly",
+          "b": [
+            200,
+            573,
+            664,
+            653
+          ],
+          "click": false
+        },
+        {
+          "label": "Theme",
+          "b": [
+            200,
+            693,
+            312,
+            723
+          ],
+          "click": false
+        },
+        {
+          "label": "Light",
+          "b": [
+            290,
+            758,
+            371,
+            803
+          ],
+          "click": false
+        },
+        {
+          "label": "Dark",
+          "b": [
+            290,
+            838,
+            365,
+            888
+          ],
+          "click": false
+        },
+        {
+          "label": "Unit System",
+          "b": [
+            200,
+            946,
+            394,
+            976
+          ],
+          "click": false
+        },
+        {
+          "label": "Metric (kgs)",
+          "b": [
+            290,
+            1011,
+            486,
+            1056
+          ],
+          "click": false
+        },
+        {
+          "label": "Imperial (lbs)",
+          "b": [
+            290,
+            1091,
+            507,
+            1141
+          ],
+          "click": false
+        },
+        {
+          "label": "Choose a unit system to continue.",
+          "b": [
+            200,
+            1156,
+            746,
+            1206
+          ],
+          "click": false
+        },
+        {
+          "label": "Your selections can be changed from the Settings menu later.",
+          "b": [
+            200,
+            1246,
+            880,
+            1346
+          ],
+          "click": false
+        },
+        {
+          "label": "OK",
+          "b": [
+            784,
+            1441,
+            832,
+            1491
+          ],
+          "click": false
+        }
+      ]
+    },
+    {
+      "label": "FitNotes data settings",
+      "nodes": [
+        {
+          "label": "Settings, Navigate up",
+          "b": [
+            0,
+            60,
+            305,
+            180
+          ],
+          "click": true
+        },
+        {
+          "label": "Settings",
+          "b": [
+            120,
+            89,
+            285,
+            150
+          ],
+          "click": false,
+          "id": "android:id/action_bar_title"
+        },
+        {
+          "label": "Prevent the device from sleeping while the training screen is open",
+          "b": [
+            60,
+            180,
+            875,
+            199
+          ],
+          "click": false,
+          "id": "android:id/summary"
+        },
+        {
+          "label": "DATA",
+          "b": [
+            40,
+            216,
+            1040,
+            296
+          ],
+          "click": false,
+          "id": "android:id/title"
+        },
+        {
+          "label": "Backup",
+          "b": [
+            60,
+            313,
+            209,
+            374
+          ],
+          "click": false,
+          "id": "android:id/title"
+        },
+        {
+          "label": "Backup your data locally or to a cloud service such as Dropbox or Google Drive",
+          "b": [
+            60,
+            374,
+            995,
+            462
+          ],
+          "click": false,
+          "id": "android:id/summary"
+        },
+        {
+          "label": "Restore",
+          "b": [
+            60,
+            505,
+            215,
+            566
+          ],
+          "click": false,
+          "id": "android:id/title"
+        },
+        {
+          "label": "Restore your data from a previously created backup",
+          "b": [
+            60,
+            566,
+            865,
+            613
+          ],
+          "click": false,
+          "id": "android:id/summary"
+        },
+        {
+          "label": "Automatic Backup [BETA]",
+          "b": [
+            60,
+            667,
+            572,
+            728
+          ],
+          "click": false,
+          "id": "android:id/title"
+        },
+        {
+          "label": "Automatically backup data to your Google Drive account",
+          "b": [
+            60,
+            728,
+            935,
+            775
+          ],
+          "click": false,
+          "id": "android:id/summary"
+        },
+        {
+          "label": "Spreadsheet Export",
+          "b": [
+            60,
+            818,
+            452,
+            879
+          ],
+          "click": false,
+          "id": "android:id/title"
+        },
+        {
+          "label": "Export your training logs as a .csv file to view in your preferred spreadsheet application",
+          "b": [
+            60,
+            879,
+            995,
+            967
+          ],
+          "click": false,
+          "id": "android:id/summary"
+        },
+        {
+          "label": "Calculate Personal Records",
+          "b": [
+            60,
+            999,
+            610,
+            1060
+          ],
+          "click": false,
+          "id": "android:id/title"
+        },
+        {
+          "label": "Re-calculate your personal records if you think they might be incorrect",
+          "b": [
+            60,
+            1060,
+            995,
+            1148
+          ],
+          "click": false,
+          "id": "android:id/summary"
+        },
+        {
+          "label": "Delete Workout History",
+          "b": [
+            60,
+            1180,
+            523,
+            1241
+          ],
+          "click": false,
+          "id": "android:id/title"
+        },
+        {
+          "label": "Delete selected workouts while keeping the rest of your data intact",
+          "b": [
+            60,
+            1241,
+            995,
+            1329
+          ],
+          "click": false,
+          "id": "android:id/summary"
+        },
+        {
+          "label": "OTHER",
+          "b": [
+            40,
+            1346,
+            1040,
+            1426
+          ],
+          "click": false,
+          "id": "android:id/title"
+        },
+        {
+          "label": "Rate FitNotes",
+          "b": [
+            60,
+            1443,
+            333,
+            1504
+          ],
+          "click": false,
+          "id": "android:id/title"
+        },
+        {
+          "label": "If you find FitNotes useful, please consider leaving a rating on Google Play",
+          "b": [
+            60,
+            1504,
+            995,
+            1592
+          ],
+          "click": false,
+          "id": "android:id/summary"
+        },
+        {
+          "label": "Become a FitNotes Supporter",
+          "b": [
+            60,
+            1624,
+            652,
+            1685
+          ],
+          "click": false,
+          "id": "android:id/title"
+        },
+        {
+          "label": "Help support development by purchasing the FitNotes Supporter app",
+          "b": [
+            60,
+            1685,
+            995,
+            1773
+          ],
+          "click": false,
+          "id": "android:id/summary"
+        },
+        {
+          "label": "Help",
+          "b": [
+            60,
+            1805,
+            152,
+            1866
+          ],
+          "click": false,
+          "id": "android:id/title"
+        },
+        {
+          "label": "View the FitNotes Help website with instructions and screenshots for each feature",
+          "b": [
+            60,
+            1866,
+            995,
+            1954
+          ],
+          "click": false,
+          "id": "android:id/summary"
+        },
+        {
+          "label": "Feedback",
+          "b": [
+            60,
+            1997,
+            254,
+            2040
+          ],
+          "click": false,
+          "id": "android:id/title"
+        }
+      ]
+    },
+    {
+      "label": "FitNotes prefill reopened",
+      "nodes": [
+        {
+          "label": "Flat Barbell Bench Press, Open navigation drawer",
+          "b": [
+            0,
+            60,
+            520,
+            180
+          ],
+          "click": true
+        },
+        {
+          "label": "Flat Barbell Bench Press",
+          "b": [
+            120,
+            89,
+            500,
+            150
+          ],
+          "click": false,
+          "id": "android:id/action_bar_title"
+        },
+        {
+          "label": "Rest Timer",
+          "b": [
+            520,
+            60,
+            660,
+            180
+          ],
+          "click": true,
+          "id": "com.github.jamesgay.fitnotes:id/timer"
+        },
+        {
+          "label": "Stats",
+          "b": [
+            660,
+            60,
+            800,
+            180
+          ],
+          "click": true,
+          "id": "com.github.jamesgay.fitnotes:id/stats"
+        },
+        {
+          "label": "Notes",
+          "b": [
+            800,
+            60,
+            940,
+            180
+          ],
+          "click": true,
+          "id": "com.github.jamesgay.fitnotes:id/info"
+        },
+        {
+          "label": "Overflow",
+          "b": [
+            940,
+            60,
+            1080,
+            180
+          ],
+          "click": true
+        },
+        {
+          "label": "TRACK",
+          "b": [
+            0,
+            180,
+            350,
+            291
+          ],
+          "click": true
+        },
+        {
+          "label": "HISTORY",
+          "b": [
+            350,
+            180,
+            728,
+            291
+          ],
+          "click": true
+        },
+        {
+          "label": "GRAPH",
+          "b": [
+            728,
+            180,
+            1080,
+            291
+          ],
+          "click": true
+        },
+        {
+          "label": "WEIGHT (kgs)",
+          "b": [
+            50,
+            316,
+            1030,
+            363
+          ],
+          "click": false,
+          "id": "com.github.jamesgay.fitnotes:id/training_log_weight_label"
+        },
+        {
+          "label": "Decrease Weight",
+          "b": [
+            259,
+            380,
+            399,
+            500
+          ],
+          "click": true,
+          "id": "com.github.jamesgay.fitnotes:id/training_log_decrease_weight"
+        },
+        {
+          "label": "50.0",
+          "b": [
+            399,
+            368,
+            681,
+            513
+          ],
+          "click": true,
+          "id": "com.github.jamesgay.fitnotes:id/training_log_weight"
+        },
+        {
+          "label": "Increase Weight",
+          "b": [
+            681,
+            380,
+            821,
+            500
+          ],
+          "click": true,
+          "id": "com.github.jamesgay.fitnotes:id/training_log_increase_weight"
+        },
+        {
+          "label": "REPS",
+          "b": [
+            50,
+            538,
+            1030,
+            585
+          ],
+          "click": false
+        },
+        {
+          "label": "Decrease Reps",
+          "b": [
+            259,
+            602,
+            399,
+            722
+          ],
+          "click": true,
+          "id": "com.github.jamesgay.fitnotes:id/training_log_decrease_reps"
+        },
+        {
+          "label": "8",
+          "b": [
+            399,
+            590,
+            681,
+            735
+          ],
+          "click": true,
+          "id": "com.github.jamesgay.fitnotes:id/training_log_reps"
+        },
+        {
+          "label": "Increase Reps",
+          "b": [
+            681,
+            602,
+            821,
+            722
+          ],
+          "click": true,
+          "id": "com.github.jamesgay.fitnotes:id/training_log_increase_reps"
+        },
+        {
+          "label": "SAVE",
+          "b": [
+            58,
+            763,
+            532,
+            860
+          ],
+          "click": true,
+          "id": "com.github.jamesgay.fitnotes:id/training_log_save_button"
+        },
+        {
+          "label": "CLEAR",
+          "b": [
+            548,
+            763,
+            1022,
+            860
+          ],
+          "click": true,
+          "id": "com.github.jamesgay.fitnotes:id/training_log_clear_button"
+        },
+        {
+          "label": "1",
+          "b": [
+            225,
+            913,
+            251,
+            974
+          ],
+          "click": false,
+          "id": "com.github.jamesgay.fitnotes:id/training_log_set_number"
+        },
+        {
+          "label": "50.0 kgs",
+          "b": [
+            522,
+            913,
+            677,
+            974
+          ],
+          "click": false,
+          "id": "com.github.jamesgay.fitnotes:id/training_log_left_field"
+        },
+        {
+          "label": "8 reps",
+          "b": [
+            903,
+            913,
+            1005,
+            974
+          ],
+          "click": false,
+          "id": "com.github.jamesgay.fitnotes:id/training_log_right_field"
+        }
+      ]
+    },
+    {
+      "label": "FitNotes restore file picker",
+      "nodes": [
+        {
+          "label": "Downloads",
+          "b": [
+            0,
+            180,
+            274,
+            300
+          ],
+          "click": false,
+          "id": "com.google.android.documentsui:id/breadcrumb_text"
+        },
+        {
+          "label": "Files in Downloads",
+          "b": [
+            60,
+            420,
+            900,
+            570
+          ],
+          "click": false,
+          "id": "com.google.android.documentsui:id/header_title"
+        },
+        {
+          "label": "List view",
+          "b": [
+            900,
+            435,
+            1020,
+            555
+          ],
+          "click": true,
+          "id": "com.google.android.documentsui:id/sub_menu_list"
+        },
+        {
+          "label": "Show roots",
+          "b": [
+            0,
+            60,
+            140,
+            180
+          ],
+          "click": true
+        },
+        {
+          "label": "Downloads",
+          "b": [
+            180,
+            86,
+            428,
+            153
+          ],
+          "click": false
+        },
+        {
+          "label": "Search",
+          "b": [
+            840,
+            60,
+            960,
+            180
+          ],
+          "click": true,
+          "id": "com.google.android.documentsui:id/option_menu_search"
+        },
+        {
+          "label": "More options",
+          "b": [
+            960,
+            60,
+            1080,
+            180
+          ],
+          "click": true
+        },
+        {
+          "label": "Preview the file FitNotes_Backup.fitnotes",
+          "b": [
+            410,
+            580,
+            530,
+            700
+          ],
+          "click": true,
+          "id": "com.google.android.documentsui:id/preview_icon"
+        },
+        {
+          "label": "FitNotes_Backup.fitnotes",
+          "b": [
+            185,
+            1070,
+            500,
+            1117
+          ],
+          "click": false,
+          "id": "android:id/title"
+        },
+        {
+          "label": "115 kB",
+          "b": [
+            185,
+            1117,
+            277,
+            1158
+          ],
+          "click": false,
+          "id": "com.google.android.documentsui:id/details"
+        },
+        {
+          "label": "2:41 AM",
+          "b": [
+            287,
+            1117,
+            398,
+            1158
+          ],
+          "click": false,
+          "id": "com.google.android.documentsui:id/date"
+        },
+        {
+          "label": "Preview the file setly-backup-2026-11-28.json",
+          "b": [
+            900,
+            580,
+            1020,
+            700
+          ],
+          "click": true,
+          "id": "com.google.android.documentsui:id/preview_icon"
+        },
+        {
+          "label": "setly-backup-2026-11-28.json",
+          "b": [
+            675,
+            1070,
+            990,
+            1117
+          ],
+          "click": false,
+          "id": "android:id/title"
+        },
+        {
+          "label": "8.34 kB",
+          "b": [
+            675,
+            1117,
+            775,
+            1158
+          ],
+          "click": false,
+          "id": "com.google.android.documentsui:id/details"
+        },
+        {
+          "label": "2:39 AM",
+          "b": [
+            785,
+            1117,
+            896,
+            1158
+          ],
+          "click": false,
+          "id": "com.google.android.documentsui:id/date"
+        }
+      ]
+    },
+    {
+      "label": "Setly saved local file",
+      "nodes": [
+        {
+          "label": "Setly data",
+          "b": [
+            250,
+            875,
+            516,
+            955
+          ],
+          "click": false
+        },
+        {
+          "label": "Setly backup saved.",
+          "b": [
+            250,
+            995,
+            571,
+            1045
+          ],
+          "click": false
+        },
+        {
+          "label": "OK",
+          "b": [
+            734,
+            1140,
+            782,
+            1190
+          ],
+          "click": false
+        }
+      ]
+    }
+  ]
+}

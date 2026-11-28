@@ -62,7 +62,7 @@ class SettingsFlowTest {
             compose.onNodeWithText("Unit System").performClick()
             compose.onNodeWithText("Imperial (lbs)").performClick()
             compose.onNodeWithText("Mark Sets Complete").performClick()
-            compose.onNodeWithText("Keep Screen On").performClick()
+            compose.onNodeWithText("Keep Screen On").performScrollTo().performClick()
             compose.runOnIdle { assertFalse(view.keepScreenOn) }
             compose.onNodeWithContentDescription("Navigate up").performClick()
             compose.runOnIdle { assertTrue(view.keepScreenOn) }

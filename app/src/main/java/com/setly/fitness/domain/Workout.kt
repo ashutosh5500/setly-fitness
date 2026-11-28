@@ -49,6 +49,12 @@ fun validateSet(exercise: Exercise, set: WorkoutSet): Boolean {
         values.any { it != null && it > 0 }
 }
 
+data class WorkoutCopyDetails(
+    val groups: Boolean = true,
+    val setNotes: Boolean = true,
+    val workoutComment: Boolean = false
+)
+
 interface WorkoutRepository : RoutineRepository, BodyMeasurementRepository {
     fun repMaxRecords(): Flow<List<RepMaxRecord>>
     fun repMaxFavourites(): Flow<List<RepMaxFavourite>>
@@ -57,7 +63,9 @@ interface WorkoutRepository : RoutineRepository, BodyMeasurementRepository {
     suspend fun deleteRepMaxFavourite(id: String)
     fun exercises(): Flow<List<Exercise>>
     fun trainingTotals(start: LocalDate?, end: LocalDate, category: String?, exerciseId: String?): Flow<List<DailyTrainingTotals>>
-    fun workoutDates(category: String?, exerciseId: String?): Flow<List<LocalDate>>
+    fun trainingBreakdown(start: LocalDate?, end: LocalDate, category: String?, exerciseId: String?,
+        byExercise: Boolean): Flow<List<TrainingBreakdown>>
+    fun workoutCategories(category: String?, exerciseId: String?): Flow<Map<LocalDate, List<String>>>
     fun workoutGroups(date: LocalDate): Flow<List<WorkoutGroup>>
     suspend fun saveWorkoutGroup(group: WorkoutGroup)
     suspend fun deleteWorkoutGroup(id: String)
@@ -77,10 +85,12 @@ interface WorkoutRepository : RoutineRepository, BodyMeasurementRepository {
     fun exerciseGoals(): Flow<List<ExerciseGoal>>
     fun exerciseGoalHistory(): Flow<List<WorkoutSet>>
     suspend fun saveExerciseGoal(goal: ExerciseGoal)
+    suspend fun swapExerciseGoals(id: String, otherId: String)
     suspend fun deleteExerciseGoal(id: String)
-    suspend fun moveWorkout(source: LocalDate, destination: LocalDate, selectedIds: Set<String>): Int
+    suspend fun moveWorkout(source: LocalDate, destination: LocalDate, selectedIds: Set<String>, includeTime: Boolean = false, includeComment: Boolean = false): Int
     suspend fun copyWorkout(source: LocalDate, destination: LocalDate, selectedIds: Set<String>? = null,
-        settings: AppSettings = AppSettings()): Int
+        settings: AppSettings = AppSettings(), includeTime: Boolean = false,
+        details: WorkoutCopyDetails = WorkoutCopyDetails()): Int
     suspend fun initialize()
     suspend fun renameExerciseCategory(from: String, to: String)
     suspend fun setExerciseArchived(id: String, archived: Boolean)

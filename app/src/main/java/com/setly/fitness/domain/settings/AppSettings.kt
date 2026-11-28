@@ -17,7 +17,13 @@ data class AppSettings(
     val dismissedGuides: Set<String> = emptySet(),
     val firstDayOfWeek: DayOfWeek = DayOfWeek.SUNDAY,
     val workoutTimerAutoStart: Boolean = false,
-    val workoutTimerAutoStop: Boolean = false
+    val workoutTimerAutoStop: Boolean = false,
+    val copyWorkoutTime: Boolean = false,
+    val autoSelectNextSet: Boolean = false,
+    val copyWorkoutGroups: Boolean = true,
+    val copySetNotes: Boolean = false,
+    val copyWorkoutComment: Boolean = false,
+    val trackPersonalRecords: Boolean = true
 )
 
 interface SettingsRepository {

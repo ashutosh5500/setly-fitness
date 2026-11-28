@@ -1,4 +1,5 @@
 SETLY / FITNOTES PARITY AUDIT
+Historical baseline. The current comparison is in comparison-2026-11-28/README.md.
 Date: 2026-11-21
 Setly baseline: commit 31cf23f; clean working tree at audit start.
 Reference: supplied FitNotes.apk, version 25.1 (64), package com.github.jamesgay.fitnotes.

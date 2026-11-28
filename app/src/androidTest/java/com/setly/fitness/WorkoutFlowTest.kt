@@ -7,6 +7,7 @@ import androidx.room.Room
 import androidx.test.platform.app.InstrumentationRegistry
 import com.setly.fitness.data.LocalWorkoutRepository
 import com.setly.fitness.data.WorkoutDatabase
+import com.setly.fitness.domain.WorkoutSet
 import com.setly.fitness.feature.log.WorkoutScreen
 import com.setly.fitness.feature.log.WorkoutViewModel
 import com.setly.fitness.ui.theme.SetlyTheme
@@ -19,6 +20,43 @@ import java.time.LocalDate
 
 class WorkoutFlowTest {
     @get:Rule val compose = createComposeRule()
+
+    @Test fun copiesAHistoricalSetIntoTodaysWorkout() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val database = Room.inMemoryDatabaseBuilder(context, WorkoutDatabase::class.java).build()
+        try {
+            val repository = LocalWorkoutRepository(database.workoutDao())
+            val date = LocalDate.now()
+            val exerciseId = "catalogue-flat-barbell-bench-press"
+            runBlocking {
+                repository.initialize()
+                repository.saveSet(WorkoutSet("past", exerciseId, date.minusDays(1), weightKg = 45.0, reps = 6,
+                    note = "Historical note"))
+                repository.saveSet(WorkoutSet("current", exerciseId, date, weightKg = 50.0, reps = 8))
+            }
+            val model = WorkoutViewModel(repository, SavedStateHandle())
+            compose.setContent { SetlyTheme { WorkoutScreen(model) } }
+            compose.waitUntil(5000) {
+                compose.onAllNodesWithText("Flat Barbell Bench Press").fetchSemanticsNodes().isNotEmpty()
+            }
+            compose.onNodeWithText("Flat Barbell Bench Press").performClick()
+            compose.onNodeWithText("HISTORY").performClick()
+            compose.onNode(hasText("45.0 kgs · 6 reps") and hasAnyAncestor(hasTestTag("exercise-history"))).performClick()
+            compose.onNodeWithText("Historical note").assertIsDisplayed()
+            compose.onNodeWithText("Copy set to this workout").performClick()
+            compose.waitUntil(5000) { runBlocking { repository.sets(date).first().size == 2 } }
+            runBlocking {
+                val copy = repository.sets(date).first().single { it.id != "current" }
+                assertEquals(45.0, copy.weightKg)
+                assertEquals(6, copy.reps)
+                assertEquals(false, copy.completed)
+                assertEquals("", copy.note)
+                assertEquals("past", repository.sets(date.minusDays(1)).first().single().id)
+            }
+        } finally {
+            database.close()
+        }
+    }
 
     @Test fun selectsExerciseAndSavesThenUpdatesOneSet() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext

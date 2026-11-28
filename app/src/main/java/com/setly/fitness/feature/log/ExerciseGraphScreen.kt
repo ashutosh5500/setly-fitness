@@ -61,6 +61,18 @@ internal fun HistoryChart(exercise: Exercise, history: List<WorkoutSet>, units: 
         }
     }
 
+    GraphFavourites(exercise.id, GraphFavourite("", metricName, periodName, groupingName,
+        startText, endText, repsText, fromZero, showPoints, showTrend), !invalidDate && !invalidReps) { favourite ->
+        metricName = available.firstOrNull { it.name == favourite.metric }?.name ?: available.first().name
+        periodName = GraphPeriod.entries.firstOrNull { it.name == favourite.period }?.name ?: GraphPeriod.ALL.name
+        groupingName = GraphGrouping.entries.firstOrNull { it.name == favourite.grouping }?.name ?: GraphGrouping.WORKOUT.name
+        startText = favourite.from
+        endText = favourite.to
+        repsText = favourite.reps
+        fromZero = favourite.axisZero
+        showPoints = favourite.points
+        showTrend = favourite.trend
+    }
     GraphChoice("Graph", metric.title, available.map { it.title }) { title ->
         metricName = available.first { it.title == title }.name
     }
@@ -98,9 +110,11 @@ internal fun HistoryChart(exercise: Exercise, history: List<WorkoutSet>, units: 
         currentGraph == null -> LinearProgressIndicator(Modifier.fillMaxWidth())
         currentGraph.points.isEmpty() -> Text("No records found for the selected time period", Modifier.padding(vertical = 24.dp))
         else -> {
-            Text(units.graphUnit(metric), style = MaterialTheme.typography.labelMedium)
-            GraphPlot(currentGraph, metric, units.graphUnit(metric), fromZero, showPoints, showTrend)
-            Text("Completed sets only", style = MaterialTheme.typography.labelSmall)
+            SharedTrainingChart("${exercise.name} · ${metric.title}") {
+                Text(units.graphUnit(metric), style = MaterialTheme.typography.labelMedium)
+                GraphPlot(currentGraph, metric, units.graphUnit(metric), fromZero, showPoints, showTrend)
+                Text("Completed sets only", style = MaterialTheme.typography.labelSmall)
+            }
         }
     }
 }

@@ -10,6 +10,8 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.edit
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -28,7 +30,7 @@ import kotlinx.coroutines.withContext
 import java.math.BigDecimal
 
 @Composable
-internal fun PlateCalculatorDialog(units: UnitSystem, enteredWeight: String, onDismiss: () -> Unit) {
+internal fun PlateCalculatorDialog(units: UnitSystem, enteredWeight: String, exerciseId: String, onDismiss: () -> Unit) {
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(Modifier.fillMaxSize()) {
             Column(Modifier.fillMaxSize().safeDrawingPadding().imePadding()) {
@@ -36,29 +38,45 @@ internal fun PlateCalculatorDialog(units: UnitSystem, enteredWeight: String, onD
                     Text("Plate calculator", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
                     TextButton(onClick = onDismiss) { Text("Close") }
                 }
-                PlateCalculator(units, enteredWeight)
+                PlateCalculator(units, enteredWeight, exerciseId)
             }
         }
     }
 }
 
 @Composable
-private fun PlateCalculator(units: UnitSystem, enteredWeight: String) {
+private fun PlateCalculator(units: UnitSystem, enteredWeight: String, exerciseId: String) {
     val metric = units == UnitSystem.METRIC
     val unit = if (metric) "kg" else "lb"
-    val weights = remember(units) {
+    val defaultWeights = remember(units) {
         if (metric) listOf(2500, 2000, 1500, 1000, 500, 250, 125)
         else listOf(4500, 3500, 2500, 1000, 500, 250, 125)
     }
-    var barInput by rememberSaveable(units) { mutableStateOf(if (metric) "20" else "45") }
+    val defaultStock = remember(defaultWeights) { defaultWeights.map { PlateStock(it, 2) } }
+    val app = LocalContext.current.applicationContext
+    val storage = remember(app) { app.getSharedPreferences("plate_calculator", android.content.Context.MODE_PRIVATE) }
+    val stockKey = "stock.${units.name}"
+    val barKey = "bar.${units.name}.$exerciseId"
+    val defaultBar = if (metric) "20" else "45"
+    var savedBar by rememberSaveable(units, exerciseId) { mutableStateOf(storage.getString(barKey, defaultBar) ?: defaultBar) }
+    var barInput by rememberSaveable(units, exerciseId) { mutableStateOf(savedBar) }
     var targetInput by rememberSaveable(units) {
         mutableStateOf(parseLoad(enteredWeight)?.takeIf { it > 0 }?.let(::formatPlateWeight).orEmpty())
     }
-    var inventory by rememberSaveable(units) { mutableStateOf(IntArray(weights.size) { 2 }) }
+    var storedStock by rememberSaveable(units) {
+        mutableStateOf(storage.getString(stockKey, null) ?: encodeStock(defaultStock))
+    }
+    fun saveStock(stock: List<PlateStock>) {
+        storedStock = encodeStock(stock)
+        storage.edit { putString(stockKey, storedStock) }
+    }
+    var customInput by rememberSaveable(units) { mutableStateOf("") }
+    var showBarbell by rememberSaveable { mutableStateOf(true) }
     val target = parseLoad(targetInput)
     val bar = parseLoad(barInput)
     val valid = target != null && target > 0 && bar != null && bar <= target
-    val inputs = remember(weights, inventory) { weights.mapIndexed { index, weight -> PlateStock(weight, inventory[index]) } }
+    val inputs = remember(storedStock, defaultStock) { decodeStock(storedStock).ifEmpty { defaultStock } }
+    val customWeight = parseLoad(customInput)?.takeIf { weight -> weight > 0 && inputs.none { it.weight == weight } }
     val result by key(target, bar, inputs) {
         produceState<PlateLoad?>(null) {
             if (valid && target != null && bar != null) {
@@ -74,6 +92,11 @@ private fun PlateCalculator(units: UnitSystem, enteredWeight: String) {
         OutlinedTextField(barInput, { barInput = it }, label = { Text("Bar weight ($unit)") },
             modifier = Modifier.fillMaxWidth(), singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        if (bar != null && barInput != savedBar) TextButton(onClick = {
+            savedBar = formatPlateWeight(bar)
+            barInput = savedBar
+            storage.edit { putString(barKey, savedBar) }
+        }) { Text("Save bar for this exercise") }
         OutlinedTextField(targetInput, { targetInput = it }, label = { Text("Target weight ($unit)") },
             modifier = Modifier.fillMaxWidth(), singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
@@ -91,7 +114,10 @@ private fun PlateCalculator(units: UnitSystem, enteredWeight: String) {
                     Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text("${formatPlateWeight(load.total)} $unit total", style = MaterialTheme.typography.headlineSmall)
                         if (load.total != target) Text("Closest available load below the target")
-                        BarbellPreview(load.perSide)
+                        TextButton(onClick = { showBarbell = !showBarbell }) {
+                            Text(if (showBarbell) "Hide bar preview" else "Show bar preview")
+                        }
+                        if (showBarbell) BarbellPreview(load.perSide)
                         Text("Load on each side", style = MaterialTheme.typography.titleMedium)
                         if (load.perSide.isEmpty()) Text("No plates needed for this load.")
                         load.perSide.forEach { plate ->
@@ -103,21 +129,47 @@ private fun PlateCalculator(units: UnitSystem, enteredWeight: String) {
         }
         Text("Available plate pairs", style = MaterialTheme.typography.titleMedium)
         Text("One pair adds one plate to each side.", style = MaterialTheme.typography.bodySmall)
-        weights.forEachIndexed { index, weight ->
-            val count = inventory[index]
+        inputs.forEach { plate ->
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("${formatPlateWeight(weight)} $unit", Modifier.weight(1f))
-                TextButton(enabled = count > 0, onClick = {
-                    inventory = inventory.copyOf().apply { this[index] = count - 1 }
+                Text("${formatPlateWeight(plate.weight)} $unit", Modifier.weight(1f))
+                TextButton(enabled = plate.pairs > 0, onClick = {
+                    saveStock(inputs.map { if (it == plate) it.copy(pairs = it.pairs - 1) else it })
                 }) { Text("−") }
-                Text(count.toString())
-                TextButton(enabled = count < MAX_PLATE_PAIRS, onClick = {
-                    inventory = inventory.copyOf().apply { this[index] = count + 1 }
+                Text(plate.pairs.toString())
+                TextButton(enabled = plate.pairs < MAX_PLATE_PAIRS, onClick = {
+                    saveStock(inputs.map { if (it == plate) it.copy(pairs = it.pairs + 1) else it })
                 }) { Text("+") }
+                if (plate.weight !in defaultWeights) {
+                    TextButton(onClick = { saveStock(inputs - plate) }) { Text("Remove") }
+                }
             }
         }
+        if (inputs.size < 24) {
+            OutlinedTextField(customInput, { customInput = it }, label = { Text("Custom plate weight ($unit)") },
+                modifier = Modifier.fillMaxWidth(), singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+            TextButton(enabled = customWeight != null, onClick = {
+                customWeight?.let { saveStock((inputs + PlateStock(it, 1)).sortedByDescending(PlateStock::weight)) }
+                customInput = ""
+            }) { Text("Add plate") }
+        }
+        TextButton(onClick = {
+            savedBar = defaultBar
+            barInput = defaultBar
+            saveStock(defaultStock)
+            storage.edit { remove(barKey) }
+        }) { Text("Reset bar and plates") }
     }
 }
+
+private fun encodeStock(stock: List<PlateStock>): String = stock.joinToString(",") { "${it.weight}:${it.pairs}" }
+
+private fun decodeStock(raw: String): List<PlateStock> = raw.split(',').mapNotNull { row ->
+    val values = row.split(':')
+    val weight = values.firstOrNull()?.toIntOrNull()?.takeIf { it in 1..MAX_BAR_LOAD }
+    val pairs = values.getOrNull(1)?.toIntOrNull()?.takeIf { it in 0..MAX_PLATE_PAIRS }
+    if (weight != null && pairs != null) PlateStock(weight, pairs) else null
+}.distinctBy { it.weight }.take(24)
 
 private fun parseLoad(input: String): Int? {
     val normalized = input.trim().replace(',', '.')

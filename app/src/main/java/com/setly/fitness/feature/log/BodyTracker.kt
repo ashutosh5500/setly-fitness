@@ -22,6 +22,7 @@ import com.setly.fitness.domain.MeasurementEntry
 import com.setly.fitness.domain.MeasurementType
 import com.setly.fitness.domain.settings.*
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.UUID
@@ -175,11 +176,17 @@ internal fun BodyTracker(model: WorkoutViewModel, date: LocalDate, units: UnitSy
             busy = busy,
             onDismiss = { addEntry = false; editEntryId = null },
             onDelete = existing?.let { { deleteEntryId = it.id; editEntryId = null } },
-            onSave = { day, value, comment ->
+            onSave = { day, recordedTime, value, comment ->
                 val stored = if (existing != null && value == initial.toDoubleOrNull()) existing.value
                     else if (type.isBodyWeight) units.storedWeight(value) else value
                 val updated = existing?.copy(value = stored, comment = comment)
-                    ?: MeasurementEntry(type.id, day, stored, comment = comment)
+                    ?: MeasurementEntry(
+                        type.id, day, stored,
+                        id = if (recordedTime.isEmpty()) "local:${type.id}:$day"
+                            else "local:${type.id}:$day:$recordedTime",
+                        time = recordedTime,
+                        comment = comment
+                    )
                 model.saveMeasurement(updated, existing != null) {
                     addEntry = false
                     editEntryId = null
@@ -206,12 +213,20 @@ internal fun BodyTracker(model: WorkoutViewModel, date: LocalDate, units: UnitSy
 private fun MeasurementEntryDialog(
     title: String, unit: String, date: LocalDate, initial: String, initialComment: String, time: String,
     editing: Boolean, busy: Boolean, onDismiss: () -> Unit, onDelete: (() -> Unit)?,
-    onSave: (LocalDate, Double, String) -> Unit
+    onSave: (LocalDate, String, Double, String) -> Unit
 ) {
     var dateInput by rememberSaveable { mutableStateOf(date.toString()) }
+    var timeInput by rememberSaveable { mutableStateOf(time) }
     var input by rememberSaveable { mutableStateOf(initial) }
     var comment by rememberSaveable { mutableStateOf(initialComment) }
     val parsedDate = remember(dateInput) { runCatching { LocalDate.parse(dateInput.trim()) }.getOrNull() }
+    val parsedTime = remember(timeInput, editing) {
+        val trimmed = timeInput.trim()
+        if (editing || trimmed.isEmpty()) trimmed
+        else if (Regex("[0-9]{2}:[0-9]{2}").matches(trimmed)) {
+            runCatching { LocalTime.parse(trimmed).toString() }.getOrNull()
+        } else null
+    }
     val value = input.trim().replace(',', '.').toDoubleOrNull()?.takeIf { it.isFinite() && it > 0 }
     AlertDialog(
         onDismissRequest = { if (!busy) onDismiss() },
@@ -221,6 +236,10 @@ private fun MeasurementEntryDialog(
                 if (editing) Text(listOf(date.toString(), time).filter { it.isNotEmpty() }.joinToString(" · "))
                 else OutlinedTextField(dateInput, { dateInput = it }, label = { Text("Date (YYYY-MM-DD)") },
                     isError = parsedDate == null, singleLine = true, enabled = !busy)
+                if (!editing) OutlinedTextField(
+                    timeInput, { timeInput = it }, label = { Text("Time (HH:mm, optional)") },
+                    isError = parsedTime == null, singleLine = true, enabled = !busy
+                )
                 OutlinedTextField(input, { input = it }, label = { Text("Value ($unit)") },
                     isError = input.isNotBlank() && value == null, singleLine = true, enabled = !busy,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
@@ -230,8 +249,8 @@ private fun MeasurementEntryDialog(
             }
         },
         confirmButton = {
-            TextButton(enabled = !busy && parsedDate != null && value != null, onClick = {
-                if (parsedDate != null && value != null) onSave(parsedDate, value, comment)
+            TextButton(enabled = !busy && parsedDate != null && parsedTime != null && value != null, onClick = {
+                if (parsedDate != null && parsedTime != null && value != null) onSave(parsedDate, parsedTime, value, comment)
             }) { Text("Save entry") }
         },
         dismissButton = { TextButton(enabled = !busy, onClick = onDismiss) { Text("Cancel") } }

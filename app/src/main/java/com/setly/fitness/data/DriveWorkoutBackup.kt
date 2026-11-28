@@ -7,11 +7,14 @@ import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.UUID
+import java.time.Instant
 
 private const val FILES = "https://www.googleapis.com/drive/v3/files"
 private const val UPLOAD = "https://www.googleapis.com/upload/drive/v3/files"
 private const val BACKUP_NAME = "setly-workout-backup.json"
 internal const val DRIVE_BACKUP_SCOPE = "https://www.googleapis.com/auth/drive.appdata"
+
+internal data class DriveBackupVersion(val id: String, val modifiedTime: Instant?, val bytes: Long?)
 
 internal class DriveHttpException(val status: Int) : IOException("Drive request failed with status $status")
 
@@ -60,21 +63,33 @@ internal class DriveWorkoutBackup(
         }
     }
 
-    suspend fun downloadLatest(backup: WorkoutBackup): PreparedWorkoutBackup {
+    fun listVersions(): List<DriveBackupVersion> {
         val query = "name = '$BACKUP_NAME' and trashed = false"
-        val listUrl = "$FILES?spaces=appDataFolder&orderBy=modifiedTime%20desc&pageSize=10" +
-            "&fields=nextPageToken,files(id)&q=${Uri.encode(query)}"
+        val listUrl = "$FILES?spaces=appDataFolder&orderBy=modifiedTime%20desc&pageSize=100" +
+            "&fields=nextPageToken,files(id,modifiedTime,size)&q=${Uri.encode(query)}"
+        val versions = linkedMapOf<String, DriveBackupVersion>()
+        val visited = mutableSetOf<String>()
         var pageToken: String? = null
-        var fileId: String?
         do {
             val page = request(listUrl + (pageToken?.let { "&pageToken=${Uri.encode(it)}" }.orEmpty())) { connection ->
                 connection.requireSuccess()
                 connection.inputStream.bufferedReader(Charsets.UTF_8).use { JSONObject(it.readText()) }
             }
-            fileId = page.getJSONArray("files").optJSONObject(0)?.optString("id")?.takeIf { it.isNotBlank() }
+            val files = page.getJSONArray("files")
+            for (index in 0 until files.length()) {
+                val file = files.getJSONObject(index)
+                val id = file.getString("id")
+                if (id.isBlank()) continue
+                val modified = runCatching { Instant.parse(file.getString("modifiedTime")) }.getOrNull()
+                versions.putIfAbsent(id, DriveBackupVersion(id, modified, file.optString("size").toLongOrNull()))
+            }
             pageToken = page.optString("nextPageToken").takeIf { it.isNotBlank() }
-        } while (fileId == null && pageToken != null)
-        require(fileId != null) { "No Setly backup was found in this Google account." }
+            check(pageToken == null || visited.add(pageToken)) { "Google Drive returned a repeated backup page." }
+        } while (pageToken != null)
+        return versions.values.toList()
+    }
+
+    suspend fun download(fileId: String, backup: WorkoutBackup): PreparedWorkoutBackup {
         return backup.inspect {
             val connection = connect("$FILES/${Uri.encode(fileId)}?alt=media")
             try {

@@ -17,6 +17,8 @@ class LocalWorkoutRepository(private val dao: WorkoutDao) : WorkoutRepository {
 
     override suspend fun deleteMeasurementGoal(typeId: String) = dao.deleteMeasurementGoal(typeId)
 
+    override suspend fun measurementExportRows() = dao.measurementExportRows()
+
     override fun measurementTypes() = dao.measurementTypes().map { rows ->
         rows.map { MeasurementType(it.id, it.name, it.unit) }
     }
@@ -36,7 +38,9 @@ class LocalWorkoutRepository(private val dao: WorkoutDao) : WorkoutRepository {
         if (editing) {
             require(dao.updateMeasurement(row) == 1) { "This entry is no longer available." }
         } else {
-            require(dao.insertMeasurement(row) != -1L) { "An entry already exists on this date. Edit it in History." }
+            require(dao.insertMeasurement(row) != -1L) {
+                "An entry already exists for this date and time. Edit it in History."
+            }
         }
     }
 
@@ -77,6 +81,13 @@ class LocalWorkoutRepository(private val dao: WorkoutDao) : WorkoutRepository {
         dao.saveRoutine(RoutineEntity(id, name.trim()))
     }
 
+    override suspend fun updateRoutineNotes(id: String, notes: String) = dao.updateRoutineNotes(id, notes)
+
+    override suspend fun duplicateRoutine(id: String, name: String): String {
+        require(name.isNotBlank()) { "Enter a name for the duplicate." }
+        return dao.duplicateRoutine(id, name.trim())
+    }
+
     override suspend fun deleteRoutine(id: String) = dao.deleteRoutine(id)
 
     override suspend fun saveRoutineDay(routineId: String, id: String, name: String) {
@@ -104,6 +115,12 @@ class LocalWorkoutRepository(private val dao: WorkoutDao) : WorkoutRepository {
     override suspend fun moveRoutineExercise(dayId: String, id: String, direction: Int) =
         dao.moveRoutineExercise(dayId, id, direction)
 
+    override suspend fun moveExerciseToRoutineDay(id: String, destinationDayId: String) =
+        dao.moveExerciseToRoutineDay(id, destinationDayId)
+
+    override suspend fun addRoutineExercisesFromWorkout(dayId: String, date: LocalDate): Int =
+        dao.addRoutineExercisesFromWorkout(dayId, date.toString())
+
     override suspend fun startRoutineDay(dayId: String, date: LocalDate, mode: RoutineStartMode): String =
         dao.startRoutineDay(dayId, date.toString(), mode)
 
@@ -126,11 +143,14 @@ class LocalWorkoutRepository(private val dao: WorkoutDao) : WorkoutRepository {
 
     override fun trainingTotals(start: LocalDate?, end: LocalDate, category: String?, exerciseId: String?) =
         dao.trainingTotals(start?.toString(), end.toString(), category, exerciseId).map { rows ->
-            rows.map { DailyTrainingTotals(LocalDate.parse(it.date), it.sets, it.reps, it.volumeKg) }
+            rows.map { DailyTrainingTotals(LocalDate.parse(it.date), it.sets, it.reps, it.volumeKg, it.durationSeconds) }
         }
 
-    override fun workoutDates(category: String?, exerciseId: String?) =
-        dao.workoutDates(category, exerciseId).map { dates -> dates.map(LocalDate::parse) }
+    override fun trainingBreakdown(start: LocalDate?, end: LocalDate, category: String?, exerciseId: String?,
+        byExercise: Boolean) = dao.trainingBreakdown(start?.toString(), end.toString(), category, exerciseId, byExercise)
+
+    override fun workoutCategories(category: String?, exerciseId: String?) =
+        dao.workoutCategories(category, exerciseId).map { rows -> rows.groupBy({ LocalDate.parse(it.date) }, { it.category }) }
     override fun workoutGroups(date: LocalDate) =
         dao.workoutGroups(date.toString()).map { it.map(WorkoutGroupWithMembers::toDomain) }
 
@@ -186,18 +206,20 @@ class LocalWorkoutRepository(private val dao: WorkoutDao) : WorkoutRepository {
         dao.saveExerciseGoal(ExerciseGoalEntity.from(goal))
     }
 
+    override suspend fun swapExerciseGoals(id: String, otherId: String) = dao.swapExerciseGoals(id, otherId)
+
     override suspend fun deleteExerciseGoal(id: String) = dao.deleteExerciseGoal(id)
 
     override fun history(exerciseId: String) = dao.history(exerciseId).map { it.map(SetEntity::toDomain) }
 
-    override suspend fun moveWorkout(source: LocalDate, destination: LocalDate, selectedIds: Set<String>): Int {
+    override suspend fun moveWorkout(source: LocalDate, destination: LocalDate, selectedIds: Set<String>, includeTime: Boolean, includeComment: Boolean): Int {
         require(source != destination) { "Choose a different day to move to." }
-        return dao.moveWorkout(source.toString(), destination.toString(), selectedIds)
+        return dao.moveWorkout(source.toString(), destination.toString(), selectedIds, includeTime, includeComment)
     }
 
-    override suspend fun copyWorkout(source: LocalDate, destination: LocalDate, selectedIds: Set<String>?, settings: AppSettings): Int {
+    override suspend fun copyWorkout(source: LocalDate, destination: LocalDate, selectedIds: Set<String>?, settings: AppSettings, includeTime: Boolean, details: WorkoutCopyDetails): Int {
         require(source != destination) { "Choose a different day to copy from." }
-        return dao.copyWorkout(source.toString(), destination.toString(), selectedIds, settings)
+        return dao.copyWorkout(source.toString(), destination.toString(), selectedIds, settings, includeTime, details)
     }
 
     override suspend fun initialize() {

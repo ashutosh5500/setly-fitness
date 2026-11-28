@@ -2,7 +2,7 @@ package com.setly.fitness.feature.log
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -10,6 +10,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -21,28 +23,50 @@ import java.time.LocalDate
 import java.util.UUID
 
 @Composable
-internal fun ExerciseGoalsScreen(model: WorkoutViewModel, exercises: List<Exercise>, units: UnitSystem, busy: Boolean) {
+internal fun ExerciseGoalsScreen(model: WorkoutViewModel, exercises: List<Exercise>, units: UnitSystem,
+    busy: Boolean, onOpenWorkout: (LocalDate) -> Unit) {
     val goals by remember(model) { model.exerciseGoals() }.collectAsStateWithLifecycle(initialValue = emptyList())
     val history by remember(model) { model.exerciseGoalHistory() }.collectAsStateWithLifecycle(initialValue = emptyList())
     val byId = remember(exercises) { exercises.associateBy { it.id } }
     val today = LocalDate.now()
-    val progress by produceState(emptyMap<String, Double>(), goals, history, byId, today) {
+    val progress by produceState(emptyMap<String, ExerciseGoalProgress?>(), goals, history, byId, today) {
         value = withContext(Dispatchers.Default) {
             val byExercise = history.groupBy { it.exerciseId }
             goals.associate { goal ->
-                goal.id to (byId[goal.exerciseId]?.let { goal.progress(it, byExercise[it.id].orEmpty(), today) } ?: 0.0)
+                goal.id to (byId[goal.exerciseId]?.let { goal.progressWithWorkout(it, byExercise[it.id].orEmpty(), today) })
             }
         }
     }
     var editId by rememberSaveable { mutableStateOf<String?>(null) }
     var deleteId by rememberSaveable { mutableStateOf<String?>(null) }
 
+    var filterId by rememberSaveable { mutableStateOf<String?>(null) }
+    var filterOpen by remember { mutableStateOf(false) }
+    val goalExercises = goals.mapNotNull { byId[it.exerciseId] }.distinctBy { it.id }.sortedBy { it.name }
+    val activeFilter = filterId?.takeIf { id -> goalExercises.any { it.id == id } }
+    val visibleGoals = goals.filter { activeFilter == null || it.exerciseId == activeFilter }
+
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
         Button(onClick = { editId = "" }, enabled = !busy && exercises.any { !it.archived }) { Text("New goal") }
         if (goals.isEmpty()) Text("No exercise goals yet.", Modifier.padding(top = 12.dp))
+        if (goalExercises.size > 1) Box {
+            TextButton(onClick = { filterOpen = true }, enabled = !busy) {
+                Text("Exercise: ${byId[activeFilter]?.name ?: "All exercises"}")
+            }
+            DropdownMenu(expanded = filterOpen, onDismissRequest = { filterOpen = false }) {
+                DropdownMenuItem(text = { Text("All exercises") }, onClick = { filterId = null; filterOpen = false })
+                goalExercises.forEach { exercise ->
+                    DropdownMenuItem(text = { Text(exercise.name) }, onClick = {
+                        filterId = exercise.id
+                        filterOpen = false
+                    })
+                }
+            }
+        }
         LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 12.dp)) {
-            items(goals, key = { it.id }) { goal ->
-                val current = progress[goal.id]
+            itemsIndexed(visibleGoals, key = { _, goal -> goal.id }) { index, goal ->
+                val result = progress[goal.id]
+                val current = result?.value
                 val metric = goal.metric.graphMetric
                 val name = byId[goal.exerciseId]?.name.orEmpty()
                 val goalLabel = goal.metric.label()
@@ -63,6 +87,19 @@ internal fun ExerciseGoalsScreen(model: WorkoutViewModel, exercises: List<Exerci
                             )
                             if (current >= goal.target) Text("Goal reached")
                             else if (goal.targetDate?.isBefore(today) == true) Text("Target date passed")
+                        }
+                        Row {
+                            result?.date?.let { date ->
+                                TextButton(onClick = { onOpenWorkout(date) }, enabled = !busy) { Text("Open workout") }
+                            }
+                            if (visibleGoals.size > 1) {
+                                IconButton(onClick = { model.swapExerciseGoals(goal.id, visibleGoals[index - 1].id) },
+                                    enabled = !busy && index > 0,
+                                    modifier = Modifier.semantics { contentDescription = "Move goal up" }) { Text("↑") }
+                                IconButton(onClick = { model.swapExerciseGoals(goal.id, visibleGoals[index + 1].id) },
+                                    enabled = !busy && index < visibleGoals.lastIndex,
+                                    modifier = Modifier.semantics { contentDescription = "Move goal down" }) { Text("↓") }
+                            }
                         }
                     }
                 }

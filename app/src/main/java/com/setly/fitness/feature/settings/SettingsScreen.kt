@@ -87,6 +87,7 @@ fun SettingsScreen(
     onChange: (AppSettings) -> Unit,
     onBack: () -> Unit,
     onExport: (() -> Unit)? = null,
+    onExportMeasurements: (() -> Unit)? = null,
     exporting: Boolean = false,
     onBackup: (() -> Unit)? = null,
     onRestore: (() -> Unit)? = null,
@@ -113,8 +114,12 @@ fun SettingsScreen(
                 SettingRow("Calendar Week Start", weekDayLabel(settings.firstDayOfWeek), !busy) { dialog = "weekStart" }
                 SettingRow("Default Weight Increment",
                     "${editableNumber(settings.unitSystem.displayWeight(settings.weightIncrementKg))} ${settings.unitSystem.weightUnit}", !busy) { dialog = "increment" }
+                ToggleSetting("Track Personal Records", "Highlight new weight and estimated one-rep max records",
+                    settings.trackPersonalRecords, !busy) { onChange(settings.copy(trackPersonalRecords = it)) }
                 ToggleSetting("Mark Sets Complete", "Display a checkbox next to each set to indicate that it is complete",
                     settings.showCompletedSets, !busy) { onChange(settings.copy(showCompletedSets = it)) }
+                ToggleSetting("Auto-Select Next Set", "Open the next pending set after logging a planned or copied set",
+                    settings.autoSelectNextSet, !busy) { onChange(settings.copy(autoSelectNextSet = it)) }
                 ToggleSetting("Start Workout Timer Automatically", "Start timing when you log the first set of today's workout",
                     settings.workoutTimerAutoStart, !busy) { onChange(settings.copy(workoutTimerAutoStart = it)) }
                 ToggleSetting("Stop Workout Timer Automatically", "Stop timing when every set in today's workout is complete",
@@ -128,6 +133,8 @@ fun SettingsScreen(
                     SettingRow("Export workout CSV", "Save workout history for a spreadsheet",
                         !busy && !exporting, onExport)
                 }
+                if (onExportMeasurements != null) SettingRow("Export measurement CSV", "Save Body Tracker entries for a spreadsheet",
+                    !busy && !exporting, onExportMeasurements)
                 if (onBackup != null) SettingRow("Back up Setly", "Save workouts, routines and measurements to a file",
                     !busy && !exporting, onBackup)
                 if (onRestore != null) SettingRow("Restore Setly backup", "Replace local data with a Setly backup file",
@@ -139,9 +146,9 @@ fun SettingsScreen(
                     if (driveDailyEnabled) driveDailyStatus
                     else "Save a backup now and update it daily when online",
                     !busy && !exporting, onToggleDriveDaily)
-                if (onDriveRestore != null) SettingRow("Restore from Google Drive", "Preview the latest snapshot in your Google account",
+                if (onDriveRestore != null) SettingRow("Restore from Google Drive", "Choose a saved snapshot in your Google account",
                     !busy && !exporting, onDriveRestore)
-                if (onImportFitNotes != null) SettingRow("Import FitNotes data", "Add data from a FitNotes backup or CSV export",
+                if (onImportFitNotes != null) SettingRow("Import workout data", "Add data from a FitNotes backup or a Setly or FitNotes CSV",
                     !busy && !exporting, onImportFitNotes)
                 if (exporting) LinearProgressIndicator(Modifier.fillMaxWidth())
             }

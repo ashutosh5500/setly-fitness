@@ -8,6 +8,7 @@ import com.google.android.gms.auth.api.identity.AuthorizationResult
 import com.google.android.gms.auth.api.identity.Identity
 import com.google.android.gms.common.api.Scope
 import com.setly.fitness.WorkoutStore
+import com.setly.fitness.data.settings.DataStoreSettingsRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -61,7 +62,7 @@ class DriveBackupWorker(context: Context, parameters: WorkerParameters) : Corout
                 return Result.failure()
             }
             val database = WorkoutStore.database(applicationContext as Application)
-            withContext(Dispatchers.IO) { DriveWorkoutBackup(token).upload(WorkoutBackup(database), fileId) }
+            withContext(Dispatchers.IO) { DriveWorkoutBackup(token).upload(WorkoutBackup(database, DataStoreSettingsRepository(applicationContext)), fileId) }
             recordDriveBackupStatus(applicationContext, Instant.now().toString())
             return Result.success()
         } catch (cancelled: CancellationException) {

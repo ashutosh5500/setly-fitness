@@ -6,6 +6,9 @@ import com.setly.fitness.domain.ExerciseType
 import com.setly.fitness.domain.ExerciseGoalMetric
 import com.setly.fitness.domain.GoalDirection
 import com.setly.fitness.domain.RoutineStartMode
+import com.setly.fitness.domain.settings.AppSettings
+import com.setly.fitness.domain.settings.SettingsRepository
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -23,7 +26,7 @@ private const val MAX_BYTES = 16 * 1024 * 1024
 // Parents precede children for insertion. Restore deletes in the reverse order.
 private val tables = listOf(
     "exercises", "workout_sets", "workout_comments", "routines", "routine_days",
-    "routine_exercises", "routine_targets", "measurement_types", "measurement_entries", "measurement_goals", "exercise_goals", "workout_timings", "workout_groups", "workout_group_members", "rep_max_favourites", "routine_groups", "routine_group_members"
+    "routine_exercises", "routine_targets", "measurement_types", "measurement_entries", "measurement_goals", "exercise_goals", "workout_timings", "workout_groups", "workout_group_members", "rep_max_favourites", "routine_groups", "routine_group_members", "routine_set_logs"
 )
 private val booleanColumns = setOf("archived", "completed", "deleted", "routinePlanned", "autoAdvance", "startRestTimer", "isDefault")
 private val intColumns = setOf("reps", "durationSeconds", "seconds", "position", "setCount", "minimumReps")
@@ -33,7 +36,8 @@ private data class BackupColumn(val name: String, val type: String, val required
 
 internal class PreparedWorkoutBackup(
     val schemaVersion: Int,
-    val tableRows: Map<String, List<List<Any?>>>
+    val tableRows: Map<String, List<List<Any?>>>,
+    val appSettings: AppSettings? = null
 ) {
     val workouts: Int get() = tableRows.getValue("workout_sets").size
     val routines: Int get() = tableRows.getValue("routines").size
@@ -44,7 +48,7 @@ internal class PreparedWorkoutBackup(
     val goals: Int get() = tableRows.getValue("exercise_goals").size + tableRows.getValue("measurement_goals").size
 }
 
-class WorkoutBackup(private val database: WorkoutDatabase) {
+class WorkoutBackup(private val database: WorkoutDatabase, private val settings: SettingsRepository? = null) {
     internal suspend fun export(open: () -> OutputStream) = withContext(Dispatchers.IO) {
         val snapshot = database.runInTransaction<JSONObject> {
             val db = database.openHelper.writableDatabase
@@ -73,6 +77,7 @@ class WorkoutBackup(private val database: WorkoutDatabase) {
             JSONObject().put("format", FORMAT).put("version", FORMAT_VERSION)
                 .put("schema", db.version).put("tables", data)
         }
+        settings?.settings?.first()?.let { snapshot.put("settings", it.toBackupJson()) }
         val bytes = snapshot.toString().toByteArray(Charsets.UTF_8)
         require(bytes.size <= MAX_BYTES) { "This backup exceeds Setly's 16 MB file limit." }
         open().use { it.write(bytes) }
@@ -94,7 +99,8 @@ class WorkoutBackup(private val database: WorkoutDatabase) {
                 (version < 11 && table == "workout_timings") ||
                 (version < 12 && table in setOf("workout_groups", "workout_group_members")) ||
                 (version < 14 && table == "rep_max_favourites") ||
-                (version < 16 && table in setOf("routine_groups", "routine_group_members"))
+                (version < 16 && table in setOf("routine_groups", "routine_group_members")) ||
+                (version < 17 && table == "routine_set_logs")
         }
         require(data.keys().asSequence().toSet() == expectedTables.toSet()) { "The backup is missing data." }
         val snapshot = tables.associateWith { table ->
@@ -179,7 +185,16 @@ class WorkoutBackup(private val database: WorkoutDatabase) {
         require(snapshot.getValue("measurement_types").any { it[typeId] == "body-weight" }) {
             "The backup is missing the body weight measurement type."
         }
-        PreparedWorkoutBackup(db.version, snapshot)
+        val importedSettings = root.optJSONObject("settings")?.toBackupSettings()
+        PreparedWorkoutBackup(db.version, snapshot, importedSettings)
+    }
+
+    internal suspend fun restorePreferences(snapshot: PreparedWorkoutBackup) {
+        snapshot.appSettings?.let { imported ->
+            settings?.update { current ->
+                imported.copy(onboardingComplete = current.onboardingComplete, dismissedGuides = current.dismissedGuides)
+            }
+        }
     }
 
     internal suspend fun restore(snapshot: PreparedWorkoutBackup): Unit = withContext(Dispatchers.IO) {

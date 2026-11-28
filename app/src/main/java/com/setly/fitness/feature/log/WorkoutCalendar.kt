@@ -1,6 +1,7 @@
 package com.setly.fitness.feature.log
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -13,6 +14,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -35,7 +37,7 @@ import java.util.Locale
 internal fun WorkoutCalendar(
     date: LocalDate,
     exercises: List<Exercise>,
-    datesFor: (category: String?, exerciseId: String?) -> Flow<List<LocalDate>>,
+    datesFor: (category: String?, exerciseId: String?) -> Flow<Map<LocalDate, List<String>>>,
     onDismiss: () -> Unit,
     onSelect: (LocalDate) -> Unit,
     choosingCopySource: Boolean = false,
@@ -43,7 +45,8 @@ internal fun WorkoutCalendar(
     showGuide: Boolean = false,
     guideBusy: Boolean = false,
     weekStart: DayOfWeek = DayOfWeek.SUNDAY,
-    onDismissGuide: () -> Unit = {}
+    onDismissGuide: () -> Unit = {},
+    titleOverride: String? = null
 ) {
     var monthText by rememberSaveable(date) { mutableStateOf(YearMonth.from(date).toString()) }
     var filtersOpen by rememberSaveable { mutableStateOf(false) }
@@ -58,8 +61,7 @@ internal fun WorkoutCalendar(
     }
     val selectedExercise = candidates.find { it.id == exerciseId }
     val dates = remember(category, exerciseId) { datesFor(category, exerciseId) }
-    val workoutDates by key(category, exerciseId) { dates.collectAsStateWithLifecycle(initialValue = emptyList()) }
-    val logged = remember(workoutDates) { workoutDates.toHashSet() }
+    val logged by key(category, exerciseId) { dates.collectAsStateWithLifecycle(initialValue = emptyMap()) }
     val canOpen: (LocalDate) -> Boolean = { day ->
         when {
             choosingCopySource -> day != date && day in logged
@@ -97,7 +99,7 @@ internal fun WorkoutCalendar(
     val locale = Locale.getDefault()
     val start = (month.atDay(1).dayOfWeek.value - weekStart.value + 7) % 7
     val weekCount = (start + month.lengthOfMonth() + 6) / 7
-    val title = when {
+    val title = titleOverride ?: when {
         choosingCopySource -> "Choose workout to copy"
         choosingDestination -> "Choose destination"
         else -> "Workout calendar"
@@ -142,7 +144,7 @@ internal fun WorkoutCalendar(
                         Text(if (listMode) "Show month view" else "Show workout list")
                     }
                     if (listMode) {
-                        val selectableDates = workoutDates.asReversed().filter(canOpen)
+                        val selectableDates = logged.keys.sortedDescending().filter(canOpen)
                         if (selectableDates.isEmpty()) {
                             Text("No workouts match the selected filters.", modifier = Modifier.padding(vertical = 12.dp))
                         } else {
@@ -150,7 +152,7 @@ internal fun WorkoutCalendar(
                             LazyColumn(Modifier.fillMaxWidth().heightIn(max = 244.dp)) {
                                 items(selectableDates, key = { it.toEpochDay() }) { day ->
                                     TextButton(onClick = { onSelect(day) }, modifier = Modifier.fillMaxWidth()) {
-                                        Text(day.format(formatter))
+                                        Text(day.format(formatter) + " · " + logged[day].orEmpty().joinToString())
                                     }
                                 }
                             }
@@ -178,7 +180,8 @@ internal fun WorkoutCalendar(
                                     Box(Modifier.weight(1f).height(42.dp), contentAlignment = Alignment.Center) {
                                         if (day in 1..month.lengthOfMonth()) {
                                             val dayDate = month.atDay(day)
-                                            val hasWorkout = dayDate in logged
+                                            val dayCategories = logged[dayDate].orEmpty()
+                                            val hasWorkout = dayCategories.isNotEmpty()
                                             val selected = dayDate == date
                                             val label = dayDate.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL))
                                             Surface(
@@ -190,11 +193,18 @@ internal fun WorkoutCalendar(
                                                 ) else null,
                                                 modifier = Modifier.fillMaxSize().padding(2.dp)
                                                     .selectable(selected, enabled = canOpen(dayDate), role = Role.Button, onClick = { onSelect(dayDate) })
-                                                    .semantics { contentDescription = if (hasWorkout) "$label, workout logged" else label }
+                                                    .semantics { contentDescription = if (hasWorkout) "$label, workout logged: ${dayCategories.joinToString()}" else label }
                                             ) {
                                                 Box(contentAlignment = Alignment.Center) {
-                                                    Text(day.toString(), color = if (canOpen(dayDate)) MaterialTheme.colorScheme.onSurface
-                                                        else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f))
+                                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                                        Text(day.toString(), color = if (canOpen(dayDate)) MaterialTheme.colorScheme.onSurface
+                                                            else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f))
+                                                        Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                                                            dayCategories.take(4).forEach { category ->
+                                                                Box(Modifier.size(4.dp).background(calendarCategoryColor(category), CircleShape))
+                                                            }
+                                                        }
+                                                    }
                                                 }
                                             }
                                         }
@@ -202,13 +212,25 @@ internal fun WorkoutCalendar(
                                 }
                             }
                         }
-                        Text("Highlighted days match the selected filters.", style = MaterialTheme.typography.bodySmall)
+                        Text("Category markers match the selected filters.", style = MaterialTheme.typography.bodySmall)
+                        val visibleCategories = logged.filterKeys { YearMonth.from(it) == month }.values.flatten().distinct()
+                        if (visibleCategories.isNotEmpty()) {
+                            Text(visibleCategories.joinToString(), style = MaterialTheme.typography.bodySmall)
+                        }
                     }
                 }
             }
         }
     }
 }
+
+private val calendarCategoryColors = listOf(
+    Color(0xFF2867B2), Color(0xFFAD3267), Color(0xFF2B7954), Color(0xFFC25022),
+    Color(0xFF6B4AB7), Color(0xFF946916), Color(0xFF167C8A), Color(0xFFB64242)
+)
+
+private fun calendarCategoryColor(category: String): Color =
+    calendarCategoryColors[Math.floorMod(category.hashCode(), calendarCategoryColors.size)]
 
 @Composable
 private fun MonthArrow(symbol: String, label: String, onClick: () -> Unit) {

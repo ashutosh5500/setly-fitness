@@ -7,6 +7,8 @@ import androidx.room.Room
 import androidx.test.platform.app.InstrumentationRegistry
 import com.setly.fitness.data.LocalWorkoutRepository
 import com.setly.fitness.data.WorkoutDatabase
+import com.setly.fitness.domain.settings.AppSettings
+import com.setly.fitness.feature.log.RestTimerSettings
 import com.setly.fitness.feature.log.WorkoutScreen
 import com.setly.fitness.feature.log.WorkoutViewModel
 import com.setly.fitness.ui.theme.SetlyTheme
@@ -27,8 +29,8 @@ class RoutineFlowTest {
             val repository = LocalWorkoutRepository(database.workoutDao())
             runBlocking { repository.initialize() }
             val model = WorkoutViewModel(repository, SavedStateHandle())
-            compose.runOnIdle { model.restTimer.configure(90, autoStart = true) }
-            compose.setContent { SetlyTheme { WorkoutScreen(model) } }
+            compose.runOnIdle { model.restTimer.configure(RestTimerSettings(seconds = 90, automatic = true), null, false) }
+            compose.setContent { SetlyTheme { WorkoutScreen(model, AppSettings(autoSelectNextSet = true)) } }
 
             compose.onNodeWithContentDescription("Overflow").performClick()
             compose.onNodeWithText("Routines").performClick()
@@ -53,6 +55,7 @@ class RoutineFlowTest {
             compose.onAllNodesWithText("50.0 kgs · 8 reps").onFirst().performClick()
             compose.onNodeWithText("LOG SET").performClick()
             waitFor("Pause")
+            compose.onNodeWithText("LOG SET").assertIsDisplayed()
             compose.onNodeWithText("Pause").performClick()
             compose.onNodeWithText("Resume").assertIsDisplayed()
             compose.onNodeWithText("Stop").performClick()
@@ -66,6 +69,41 @@ class RoutineFlowTest {
                 assertEquals(setOf(8), sets.map { it.reps }.toSet())
             }
         } finally { database.close() }
+    }
+
+    @Test fun duplicatesARoutineAndEditsTheCopyNotesFromItsDetailScreen() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val database = Room.inMemoryDatabaseBuilder(context, WorkoutDatabase::class.java).build()
+        try {
+            val repository = LocalWorkoutRepository(database.workoutDao())
+            runBlocking {
+                repository.saveRoutine("original", "Strength")
+                repository.updateRoutineNotes("original", "Original notes")
+                repository.saveRoutineDay("original", "day", "Day A")
+            }
+            val model = WorkoutViewModel(repository, SavedStateHandle())
+            compose.setContent { SetlyTheme { WorkoutScreen(model) } }
+            compose.onNodeWithContentDescription("Overflow").performClick()
+            compose.onNodeWithText("Routines").performClick()
+            waitFor("Strength")
+            compose.onNodeWithText("Strength").performClick()
+            compose.onNodeWithText("Duplicate routine").performClick()
+            compose.onNodeWithText("Save").performClick()
+            waitFor("Strength copy")
+            compose.onNodeWithText("Original notes").assertIsDisplayed()
+            compose.onNodeWithText("Day A").assertIsDisplayed()
+            compose.onNodeWithText("Edit notes").performClick()
+            compose.onNodeWithText("Notes").performTextReplacement("Updated copy notes")
+            compose.onNodeWithText("Save").performClick()
+            waitFor("Updated copy notes")
+            runBlocking {
+                val routines = repository.routines().first()
+                assertEquals("Original notes", routines.single { it.id == "original" }.notes)
+                assertEquals("Updated copy notes", routines.single { it.id != "original" }.notes)
+            }
+        } finally {
+            database.close()
+        }
     }
 
     private fun waitFor(label: String) {

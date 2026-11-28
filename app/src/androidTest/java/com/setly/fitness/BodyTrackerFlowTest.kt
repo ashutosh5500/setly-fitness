@@ -57,6 +57,21 @@ class BodyTrackerFlowTest {
             val entry = runBlocking { repository.measurements(MeasurementType.BODY_WEIGHT_ID).first().single() }
             assertEquals(LocalDate.of(2026, 1, 10), entry.date)
             assertEquals(73.5, entry.value, 0.001)
+
+            compose.onNodeWithText("Add entry").performClick()
+            compose.onNodeWithText("Date (YYYY-MM-DD)").performTextReplacement("2026-01-10")
+            compose.onNodeWithText("Value (kgs)").performTextInput("73")
+            val timeField = compose.onNodeWithText("Time (HH:mm, optional)")
+            timeField.performTextInput("25:00")
+            compose.onNodeWithText("Save entry").assertIsNotEnabled()
+            timeField.performTextReplacement("18:30")
+            compose.onNodeWithText("Save entry").performClick()
+            compose.waitUntil(5000) {
+                compose.onAllNodesWithText("Latest: 73 kgs").fetchSemanticsNodes().isNotEmpty()
+            }
+            val readings = runBlocking { repository.measurements(MeasurementType.BODY_WEIGHT_ID).first() }
+            assertEquals(setOf("", "18:30"), readings.map { it.time }.toSet())
+            assertEquals(setOf(entry.date), readings.map { it.date }.toSet())
         } finally {
             db.close()
         }

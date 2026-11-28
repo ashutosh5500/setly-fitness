@@ -47,6 +47,7 @@ interface BodyMeasurementRepository {
     fun measurementGoal(typeId: String): Flow<MeasurementGoal?>
     suspend fun saveMeasurementGoal(goal: MeasurementGoal)
     suspend fun deleteMeasurementGoal(typeId: String)
+    suspend fun measurementExportRows(): List<MeasurementExportRow>
     fun measurementTypes(): Flow<List<MeasurementType>>
     fun measurements(typeId: String): Flow<List<MeasurementEntry>>
     suspend fun addMeasurementType(type: MeasurementType)

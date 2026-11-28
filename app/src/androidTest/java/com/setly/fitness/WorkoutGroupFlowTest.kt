@@ -10,6 +10,8 @@ import com.setly.fitness.data.WorkoutDatabase
 import com.setly.fitness.domain.Exercise
 import com.setly.fitness.domain.ExerciseType
 import com.setly.fitness.domain.WorkoutSet
+import com.setly.fitness.domain.settings.AppSettings
+import com.setly.fitness.feature.log.RestTimerSettings
 import com.setly.fitness.feature.log.WorkoutScreen
 import com.setly.fitness.feature.log.WorkoutViewModel
 import com.setly.fitness.ui.theme.SetlyTheme
@@ -32,12 +34,13 @@ class WorkoutGroupFlowTest {
             runBlocking {
                 for ((id, name) in listOf("press" to "Test Press", "row" to "Test Row")) {
                     repository.saveExercise(Exercise(id, name, "Test", ExerciseType.WEIGHT_REPS))
-                    repository.saveSet(WorkoutSet("$id-set", id, day, weightKg = 25.0, reps = 10))
+                    repository.saveSet(WorkoutSet("$id-set", id, day, weightKg = 25.0,
+                        reps = if (id == "row") 10 else 9, completed = id != "row"))
                 }
             }
             val model = WorkoutViewModel(repository, SavedStateHandle())
-            compose.runOnIdle { model.restTimer.configure(90, autoStart = true) }
-            compose.setContent { SetlyTheme { WorkoutScreen(model) } }
+            compose.runOnIdle { model.restTimer.configure(RestTimerSettings(seconds = 90, automatic = true), null, false) }
+            compose.setContent { SetlyTheme { WorkoutScreen(model, AppSettings(showCompletedSets = true)) } }
             compose.waitUntil(5000) { compose.onAllNodesWithText("Group exercises").fetchSemanticsNodes().isNotEmpty() }
             compose.onNodeWithText("Group exercises").performClick()
             compose.onNodeWithText("Group name").performTextInput("Superset A")
@@ -50,6 +53,9 @@ class WorkoutGroupFlowTest {
             val group = runBlocking { repository.workoutGroups(day).first().single() }
             assertEquals(listOf("row", "press"), group.exerciseIds)
             assertEquals(0xFF3978BB.toInt(), group.colourArgb)
+            compose.onNodeWithContentDescription("Complete set: 25.0 kgs · 10 reps").performClick()
+            compose.waitUntil(5000) { runBlocking { repository.sets(day).first().all { it.completed } } }
+            assertEquals(0L, model.restTimer.countdown.value.deadline)
             compose.onNodeWithText("Test Row").performClick()
             compose.waitUntil(5000) {
                 runBlocking { repository.history("row").first().isNotEmpty() } &&
@@ -60,13 +66,13 @@ class WorkoutGroupFlowTest {
             }
             compose.onNodeWithText("SAVE").performClick()
             compose.waitUntil(5000) { model.selectedId.value == "press" }
-            assertEquals(0L, model.restTimer.deadline.value)
+            assertEquals(0L, model.restTimer.countdown.value.deadline)
             compose.waitUntil(5000) {
                 compose.onAllNodesWithText("25", substring = false).fetchSemanticsNodes().isNotEmpty()
             }
             compose.onNodeWithText("SAVE").performClick()
             compose.waitUntil(5000) { model.selectedId.value == "row" }
-            org.junit.Assert.assertTrue(model.restTimer.deadline.value > 0)
+            org.junit.Assert.assertTrue(model.restTimer.countdown.value.deadline > 0)
             compose.onNodeWithContentDescription("Navigate up").performClick()
             compose.onNodeWithText("Superset A").performClick()
             compose.onNodeWithText("Ungroup exercises").performClick()

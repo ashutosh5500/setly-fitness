@@ -24,7 +24,8 @@ class SettingsStorageTest {
             var repository = DataStoreSettingsRepository(PreferenceDataStoreFactory.create(
                 scope = CoroutineScope(Dispatchers.IO + job), produceFile = { file }))
             assertEquals(AppSettings(), repository.settings.first())
-            val expected = AppSettings(AppTheme.DARK, UnitSystem.IMPERIAL, true, true, true, 1.25)
+            val expected = AppSettings(AppTheme.DARK, UnitSystem.IMPERIAL, true, true, true, 1.25,
+                copyWorkoutTime = true)
             repository.update { expected }
             assertEquals(expected, repository.settings.first())
             job.cancelAndJoin()

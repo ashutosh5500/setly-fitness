@@ -40,14 +40,22 @@ data class ExerciseGoal(
         require(metric != ExerciseGoalMetric.WEIGHT_AND_REPS || (minimumReps ?: 0) > 0)
     }
 
-    fun progress(exercise: Exercise, history: List<WorkoutSet>, asOf: LocalDate): Double {
-        if (exercise.id != exerciseId || !metric.supports(exercise.type)) return 0.0
+    fun progress(exercise: Exercise, history: List<WorkoutSet>, asOf: LocalDate): Double =
+        progressWithWorkout(exercise, history, asOf).value
+
+    internal fun progressWithWorkout(exercise: Exercise, history: List<WorkoutSet>, asOf: LocalDate): ExerciseGoalProgress {
+        if (exercise.id != exerciseId || !metric.supports(exercise.type)) return ExerciseGoalProgress(0.0, null)
         val end = targetDate?.let { minOf(it, asOf) } ?: asOf
-        if (startDate != null && startDate > end) return 0.0
+        if (startDate != null && startDate > end) return ExerciseGoalProgress(0.0, null)
         val applicable = if (metric == ExerciseGoalMetric.WEIGHT_AND_REPS) {
             history.filter { (it.reps ?: 0) >= checkNotNull(minimumReps) }
         } else history
         val points = exerciseGraph(exercise, applicable, metric.graphMetric, startDate, end).points
-        return if (metric.cumulative) points.sumOf { it.value } else points.maxOfOrNull { it.value } ?: 0.0
+        val contributing = points.filter { it.value > 0 }
+        if (metric.cumulative) return ExerciseGoalProgress(points.sumOf { it.value }, contributing.lastOrNull()?.date)
+        val best = contributing.maxByOrNull { it.value }
+        return ExerciseGoalProgress(best?.value ?: 0.0, best?.date)
     }
 }
+
+internal data class ExerciseGoalProgress(val value: Double, val date: LocalDate?)

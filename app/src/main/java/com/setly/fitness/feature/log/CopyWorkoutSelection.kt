@@ -14,6 +14,9 @@ import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
 import com.setly.fitness.domain.Exercise
 import com.setly.fitness.domain.WorkoutSet
+import com.setly.fitness.domain.WorkoutTiming
+import com.setly.fitness.domain.WorkoutCopyDetails
+import com.setly.fitness.domain.settings.AppSettings
 import com.setly.fitness.domain.settings.UnitSystem
 import java.time.LocalDate
 
@@ -27,11 +30,30 @@ internal fun CopyWorkoutSelection(
     busy: Boolean,
     onDismiss: () -> Unit,
     moving: Boolean = false,
-    onTransfer: (Set<String>) -> Unit
+    sourceTiming: WorkoutTiming?,
+    destinationTiming: WorkoutTiming?,
+    sourceComment: String?,
+    groupedExercises: Set<String>,
+    settings: AppSettings,
+    onCopyPreferencesChanged: (AppSettings) -> Unit,
+    onTransfer: (Set<String>, Boolean, WorkoutCopyDetails) -> Unit
 ) {
     var excluded by rememberSaveable(source.toString()) { mutableStateOf(arrayListOf<String>()) }
+    var includeTime by rememberSaveable(source.toString(), destination.toString(), moving) {
+        mutableStateOf(moving || settings.copyWorkoutTime)
+    }
+    var includeComment by rememberSaveable(source.toString(), destination.toString(), moving) {
+        mutableStateOf(moving || settings.copyWorkoutComment)
+    }
+    val hasComment = !sourceComment.isNullOrBlank()
+    val hasRecordedTime = sourceTiming?.end != null
+    val destinationRunning = destinationTiming != null && destinationTiming.end == null
+    val canTransferTime = hasRecordedTime && !destinationRunning
     val excludedIds = excluded.toHashSet()
     val selectedIds = sets.orEmpty().map { it.id }.toSet() - excludedIds
+    val selected = sets.orEmpty().filter { it.id in selectedIds }
+    val canCopyNotes = !moving && selected.any { it.note.isNotBlank() }
+    val canCopyGroups = !moving && selected.any { it.exerciseId in groupedExercises }
     val byExercise = exercises.associateBy { it.id }
     val groups = sets.orEmpty().groupBy { it.exerciseId }
 
@@ -42,6 +64,39 @@ internal fun CopyWorkoutSelection(
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(if (moving) "Selected sets will move from $source to $destination. Existing sets on $destination will be kept."
                     else "Choose sets from $source to add to $destination. Existing sets on $destination will be kept.")
+                if (hasRecordedTime) {
+                    Row(
+                        Modifier.fillMaxWidth().toggleable(
+                            value = canTransferTime && includeTime,
+                            enabled = canTransferTime && !busy,
+                            role = Role.Checkbox
+                        ) { checked ->
+                            includeTime = checked
+                            if (!moving) onCopyPreferencesChanged(settings.copy(copyWorkoutTime = checked))
+                        }.heightIn(min = 48.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Checkbox(canTransferTime && includeTime, onCheckedChange = null, enabled = canTransferTime && !busy)
+                        Text(if (moving) "Move recorded workout time" else "Copy recorded workout time")
+                    }
+                    if (destinationRunning) {
+                        Text("Stop the destination workout timer before transferring a recorded time.")
+                    } else if (includeTime && destinationTiming != null) {
+                        Text("This will replace the recorded workout time on $destination.")
+                    }
+                }
+                if (hasComment) TransferOption(
+                    if (moving) "Move workout comment" else "Copy workout comment", includeComment, !busy
+                ) {
+                    includeComment = it
+                    if (!moving) onCopyPreferencesChanged(settings.copy(copyWorkoutComment = it))
+                }
+                if (canCopyNotes) TransferOption("Copy set notes", settings.copySetNotes, !busy) {
+                    onCopyPreferencesChanged(settings.copy(copySetNotes = it))
+                }
+                if (canCopyGroups) TransferOption("Copy exercise groups", settings.copyWorkoutGroups, !busy) {
+                    onCopyPreferencesChanged(settings.copy(copyWorkoutGroups = it))
+                }
                 when {
                     sets == null -> CircularProgressIndicator()
                     sets.isEmpty() -> Text("No sets on this day.")
@@ -86,10 +141,26 @@ internal fun CopyWorkoutSelection(
             }
         },
         confirmButton = {
-            TextButton(onClick = { onTransfer(selectedIds) }, enabled = selectedIds.isNotEmpty() && !busy) {
+            TextButton(onClick = {
+                onTransfer(selectedIds, includeTime && canTransferTime,
+                    WorkoutCopyDetails(canCopyGroups && settings.copyWorkoutGroups,
+                        canCopyNotes && settings.copySetNotes, hasComment && includeComment))
+            }, enabled = selectedIds.isNotEmpty() && !busy) {
                 Text(if (moving) "Move selected sets" else "Copy selected sets")
             }
         },
         dismissButton = { TextButton(onClick = onDismiss, enabled = !busy) { Text("Choose another day") } }
     )
+}
+
+@Composable
+private fun TransferOption(label: String, checked: Boolean, enabled: Boolean, onChecked: (Boolean) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().toggleable(checked, enabled = enabled, role = Role.Checkbox, onValueChange = onChecked)
+            .heightIn(min = 48.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Checkbox(checked, onCheckedChange = null, enabled = enabled)
+        Text(label)
+    }
 }

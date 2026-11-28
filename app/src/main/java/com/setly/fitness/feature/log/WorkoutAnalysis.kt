@@ -12,18 +12,26 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.setly.fitness.domain.*
 import com.setly.fitness.domain.settings.*
 import java.time.LocalDate
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 private enum class AnalysisRange(val label: String, val days: Long?) {
     MONTH("Last 30 days", 30), QUARTER("Last 90 days", 90), YEAR("Last 365 days", 365), ALL("All time", null)
 }
 
-private val analysisMetrics = listOf(GraphMetric.WORKOUTS, GraphMetric.SETS, GraphMetric.WORKOUT_REPS, GraphMetric.WORKOUT_VOLUME)
+private enum class AnalysisView { TOTALS, BREAKDOWN, COMPARE }
+
+private val analysisMetrics = listOf(GraphMetric.WORKOUTS, GraphMetric.SETS, GraphMetric.WORKOUT_REPS,
+    GraphMetric.WORKOUT_VOLUME, GraphMetric.WORKOUT_TIME)
 
 @Composable
 internal fun WorkoutAnalysis(model: WorkoutViewModel, exercises: List<Exercise>, units: UnitSystem, onOpenRepMax: () -> Unit) {
     var range by rememberSaveable { mutableStateOf(AnalysisRange.MONTH) }
     var grouping by rememberSaveable { mutableStateOf(GraphGrouping.WEEK) }
     var metric by rememberSaveable { mutableStateOf(GraphMetric.SETS) }
+    var view by rememberSaveable { mutableStateOf(AnalysisView.TOTALS) }
+    var byExercise by rememberSaveable { mutableStateOf(false) }
+    var breakdownMetric by rememberSaveable { mutableStateOf(GraphMetric.SETS) }
     var category by rememberSaveable { mutableStateOf<String?>(null) }
     var exerciseId by rememberSaveable { mutableStateOf<String?>(null) }
     val categories = remember(exercises) { exercises.map { it.category }.distinct().sorted() }
@@ -40,7 +48,16 @@ internal fun WorkoutAnalysis(model: WorkoutViewModel, exercises: List<Exercise>,
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         OutlinedButton(onClick = onOpenRepMax, modifier = Modifier.fillMaxWidth()) { Text("Rep-max grid") }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip(view == AnalysisView.TOTALS, { view = AnalysisView.TOTALS }, label = { Text("Totals") })
+            FilterChip(view == AnalysisView.BREAKDOWN, { view = AnalysisView.BREAKDOWN }, label = { Text("Breakdown") })
+            FilterChip(view == AnalysisView.COMPARE, { view = AnalysisView.COMPARE }, label = { Text("Compare") })
+        }
         AnalysisChoice("Period", range.label, AnalysisRange.entries.map { it to it.label }) { range = it }
+        if (view == AnalysisView.COMPARE) {
+            ExerciseComparisonChart(model, exercises, units, start, today)
+            return@Column
+        }
         AnalysisChoice("Category", category ?: "All categories",
             listOf(null to "All categories") + categories.map { it to it }) {
             category = it
@@ -48,7 +65,22 @@ internal fun WorkoutAnalysis(model: WorkoutViewModel, exercises: List<Exercise>,
         }
         AnalysisChoice("Exercise", candidates.find { it.id == exerciseId }?.name ?: "All exercises",
             listOf(null to "All exercises") + candidates.map { it.id to it.name }) { exerciseId = it }
-        if (current == null) {
+        if (view == AnalysisView.BREAKDOWN) {
+            AnalysisChoice("Break down by", if (byExercise) "Exercises" else "Categories",
+                listOf(false to "Categories", true to "Exercises")) { byExercise = it }
+            AnalysisChoice("Measure", breakdownMetric.title,
+                analysisMetrics.filterNot { it == GraphMetric.WORKOUT_TIME }.map { it to it.title }) {
+                breakdownMetric = it
+            }
+            val breakdown = remember(model, start, today, category, exerciseId, byExercise) {
+                model.trainingBreakdown(start, today, category, exerciseId, byExercise)
+            }
+            val rows by key(breakdown) { breakdown.collectAsStateWithLifecycle(initialValue = null) }
+            val values = rows
+            if (values == null) CircularProgressIndicator()
+            else if (values.isEmpty()) Text("No completed sets match these filters.")
+            else TrainingBreakdownRows(values, breakdownMetric, units)
+        } else if (current == null) {
             CircularProgressIndicator()
         } else if (current.isEmpty()) {
             Text("No completed sets match these filters.", Modifier.padding(vertical = 16.dp))
@@ -71,7 +103,76 @@ internal fun WorkoutAnalysis(model: WorkoutViewModel, exercises: List<Exercise>,
             }
             if (graph.points.isNotEmpty()) {
                 GraphPlot(graph, metric, units.graphUnit(metric), fromZero = true, showPoints = true, showTrend = false)
+            } else if (metric == GraphMetric.WORKOUT_TIME) {
+                Text("No finished workout times match these filters.")
             }
+        }
+    }
+}
+
+@Composable
+private fun ExerciseComparisonChart(model: WorkoutViewModel, exercises: List<Exercise>, units: UnitSystem,
+    start: LocalDate?, end: LocalDate) {
+    var ids by rememberSaveable { mutableStateOf(arrayListOf<String>()) }
+    var selectedMetric by rememberSaveable { mutableStateOf(GraphMetric.MAX_WEIGHT) }
+    var grouping by rememberSaveable { mutableStateOf(GraphGrouping.WORKOUT) }
+    val chosen = ids.mapNotNull { id -> exercises.firstOrNull { it.id == id } }
+    val available = exercises.filterNot { it.archived || it.id in ids }.sortedBy { it.name }
+    if (chosen.size < 5 && available.isNotEmpty()) AnalysisChoice(
+        "Add exercise", "Choose", available.map { it.id to it.name }
+    ) { ids = ArrayList(ids + it) }
+    for (exercise in chosen) Row(Modifier.fillMaxWidth()) {
+        Text(exercise.name, Modifier.weight(1f).padding(vertical = 12.dp))
+        TextButton(onClick = { ids = ArrayList(ids - exercise.id) }) { Text("Remove") }
+    }
+    if (chosen.size < 2) {
+        Text("Select at least two exercises to compare.")
+        return
+    }
+    val options = GraphMetric.entries.filter { metric ->
+        metric !in setOf(GraphMetric.WEIGHT_FOR_REPS, GraphMetric.PERSONAL_RECORDS) &&
+            chosen.all { metric.supports(it.type) }
+    }
+    val metric = selectedMetric.takeIf { it in options } ?: options.first()
+    AnalysisChoice("Chart", metric.title, options.map { it to it.title }) { selectedMetric = it }
+    AnalysisChoice("Group by", grouping.title, GraphGrouping.entries.map { it to it.title }) { grouping = it }
+    val source = remember(model, chosen) { model.comparisonHistory(chosen.map { it.id }) }
+    val history by key(source) { source.collectAsStateWithLifecycle(initialValue = null) }
+    val graph by produceState<ExerciseGraph?>(null, history, chosen, metric, start, end, grouping, units) {
+        value = history?.let { rows ->
+            withContext(Dispatchers.Default) {
+                val byExercise = rows.groupBy { it.exerciseId }
+                ExerciseGraph(chosen.flatMap { exercise ->
+                    exerciseGraph(exercise, byExercise[exercise.id].orEmpty(), metric, start, end, grouping).series
+                        .map { series -> GraphSeries(exercise.name,
+                            series.points.map { point -> point.copy(value = units.graphValue(metric, point.value)) }) }
+                })
+            }
+        }
+    }
+    val current = graph
+    if (current == null) CircularProgressIndicator()
+    else if (current.points.isEmpty()) Text("No completed sets match these filters.")
+    else SharedTrainingChart("Exercise comparison · ${metric.title}") {
+        GraphPlot(current, metric, units.graphUnit(metric), fromZero = true, showPoints = true, showTrend = false)
+    }
+}
+
+@Composable
+private fun TrainingBreakdownRows(rows: List<TrainingBreakdown>, metric: GraphMetric, units: UnitSystem) {
+    val ordered = rows.sortedByDescending { it.value(metric) }
+    val max = ordered.first().value(metric)
+    for (row in ordered) {
+        val value = row.value(metric)
+        Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(row.label, Modifier.weight(1f))
+                Text("${editableNumber(units.graphValue(metric, value))} ${units.graphUnit(metric)}")
+            }
+            LinearProgressIndicator(
+                progress = { if (max > 0) (value / max).toFloat().coerceIn(0f, 1f) else 0f },
+                modifier = Modifier.fillMaxWidth().padding(top = 4.dp)
+            )
         }
     }
 }

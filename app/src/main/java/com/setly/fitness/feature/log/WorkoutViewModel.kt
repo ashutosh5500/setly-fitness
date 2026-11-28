@@ -1,9 +1,11 @@
 package com.setly.fitness.feature.log
 
+import android.content.Context
 import androidx.lifecycle.SavedStateHandle
 import com.setly.fitness.data.PreparedWorkoutBackup
 import com.setly.fitness.data.WorkoutBackup
 import com.setly.fitness.data.DriveWorkoutBackup
+import com.setly.fitness.data.DriveBackupVersion
 import com.setly.fitness.data.FitNotesImport
 import com.setly.fitness.data.readFitNotesFile
 import kotlinx.coroutines.Dispatchers
@@ -24,7 +26,8 @@ import java.time.LocalDate
 class WorkoutViewModel(
     private val repository: WorkoutRepository,
     private val saved: SavedStateHandle,
-    private val backup: WorkoutBackup? = null
+    private val backup: WorkoutBackup? = null,
+    appContext: Context? = null
 ) : ViewModel() {
     val supportsBackup: Boolean get() = backup != null
     private val _preparedBackup = MutableStateFlow<PreparedWorkoutBackup?>(null)
@@ -80,25 +83,56 @@ class WorkoutViewModel(
         }
     }
 
-    internal fun inspectDriveBackup(token: String) {
-        val service = backup ?: return
-        perform(failureMessage = "Could not read the latest Google Drive backup.") {
-            _preparedBackup.value = null
-            _preparedBackup.value = withContext(Dispatchers.IO) { DriveWorkoutBackup(token).downloadLatest(service) }
+    private val _driveVersions = MutableStateFlow<List<DriveBackupVersion>?>(null)
+    internal val driveVersions = _driveVersions.asStateFlow()
+    private var driveRestoreToken: String? = null
+
+    internal fun listDriveBackups(token: String) {
+        if (backup == null) return
+        perform(failureMessage = "Could not list Google Drive backups.") {
+            cancelDriveBackupSelection()
+            val versions = withContext(Dispatchers.IO) { DriveWorkoutBackup(token).listVersions() }
+            require(versions.isNotEmpty()) { "No Setly backup was found in this Google account." }
+            driveRestoreToken = token
+            _driveVersions.value = versions
         }
+    }
+
+    internal fun inspectDriveBackup(file: DriveBackupVersion) {
+        val service = backup ?: return
+        val token = driveRestoreToken ?: return
+        if (file !in _driveVersions.value.orEmpty()) return
+        perform(failureMessage = "Could not read the selected Google Drive backup. Reconnect and try again.") {
+            cancelDriveBackupSelection()
+            _preparedBackup.value = null
+            _preparedBackup.value = withContext(Dispatchers.IO) { DriveWorkoutBackup(token).download(file.id, service) }
+        }
+    }
+
+    internal fun cancelDriveBackupSelection() {
+        driveRestoreToken = null
+        _driveVersions.value = null
     }
 
     fun cancelRestore() {
         if (!busy.value) _preparedBackup.value = null
     }
 
-    fun restoreBackup(done: () -> Unit) {
+    fun restoreBackup(applyPreferences: Boolean, done: (Boolean) -> Unit) {
         val service = backup ?: return
         val snapshot = _preparedBackup.value ?: return
         perform(failureMessage = "Could not restore this backup. Your existing data was kept.") {
             _preparedBackup.value = null
             service.restore(snapshot)
-            done()
+            val preferencesApplied = if (!applyPreferences) true else try {
+                service.restorePreferences(snapshot)
+                true
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                false
+            }
+            done(preferencesApplied)
         }
     }
 
@@ -138,11 +172,20 @@ class WorkoutViewModel(
     }
 
     val routines = repository.routines().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
-    internal val restTimer = RestTimerState(saved)
+    internal val restTimer = RestTimerState(saved, appContext)
 
     fun saveRoutine(id: String, name: String, done: () -> Unit) = perform {
         repository.saveRoutine(id, name)
         done()
+    }
+
+    internal fun updateRoutineNotes(id: String, notes: String, done: () -> Unit) = perform {
+        repository.updateRoutineNotes(id, notes)
+        done()
+    }
+
+    internal fun duplicateRoutine(id: String, name: String, done: (String) -> Unit) = perform {
+        done(repository.duplicateRoutine(id, name))
     }
 
     fun deleteRoutine(id: String, done: () -> Unit) = perform {
@@ -178,6 +221,15 @@ class WorkoutViewModel(
         repository.moveRoutineExercise(dayId, id, direction)
     }
 
+    internal fun moveExerciseToRoutineDay(id: String, destinationDayId: String, done: () -> Unit) = perform {
+        repository.moveExerciseToRoutineDay(id, destinationDayId)
+        done()
+    }
+
+    internal fun addRoutineExercisesFromWorkout(dayId: String, date: LocalDate, done: (Int) -> Unit) = perform {
+        done(repository.addRoutineExercisesFromWorkout(dayId, date))
+    }
+
     fun startRoutineDay(dayId: String, day: LocalDate, mode: RoutineStartMode, done: (String) -> Unit) = perform {
         val firstExercise = repository.startRoutineDay(dayId, day, mode)
         done(firstExercise)
@@ -186,7 +238,10 @@ class WorkoutViewModel(
     fun trainingTotals(start: LocalDate?, end: LocalDate, category: String?, exerciseId: String?) =
         repository.trainingTotals(start, end, category, exerciseId)
 
-    fun workoutDates(category: String?, exerciseId: String?) = repository.workoutDates(category, exerciseId)
+    internal fun trainingBreakdown(start: LocalDate?, end: LocalDate, category: String?, exerciseId: String?,
+        byExercise: Boolean) = repository.trainingBreakdown(start, end, category, exerciseId, byExercise)
+
+    fun workoutCategories(category: String?, exerciseId: String?) = repository.workoutCategories(category, exerciseId)
     val sets = date.flatMapLatest { repository.sets(LocalDate.parse(it)) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     val history = selectedId.flatMapLatest { repository.history(it) }
@@ -259,14 +314,26 @@ class WorkoutViewModel(
             done(rows.size)
         }
 
+    internal fun exportMeasurements(write: suspend (List<MeasurementExportRow>) -> Unit, done: (Int) -> Unit) =
+        perform(failureMessage = "Could not export measurements. Choose a writable file and try again.") {
+            val rows = repository.measurementExportRows()
+            write(rows)
+            done(rows.size)
+        }
+
+    internal fun comparisonHistory(ids: List<String>): Flow<List<WorkoutSet>> =
+        if (ids.isEmpty()) flowOf(emptyList()) else combine(ids.map(repository::history)) { histories ->
+            histories.flatMap { it }
+        }
+
     fun setsForDay(day: LocalDate) = repository.sets(day)
 
-    fun moveWorkout(source: LocalDate, destination: LocalDate, selectedIds: Set<String>, done: (Int) -> Unit) = perform {
-        done(repository.moveWorkout(source, destination, selectedIds))
+    fun moveWorkout(source: LocalDate, destination: LocalDate, selectedIds: Set<String>, includeTime: Boolean, includeComment: Boolean, done: (Int) -> Unit) = perform {
+        done(repository.moveWorkout(source, destination, selectedIds, includeTime, includeComment))
     }
 
-    fun copyWorkout(source: LocalDate, destination: LocalDate, selectedIds: Set<String>, settings: AppSettings, done: (Int) -> Unit) = perform {
-        done(repository.copyWorkout(source, destination, selectedIds, settings))
+    fun copyWorkout(source: LocalDate, destination: LocalDate, selectedIds: Set<String>, settings: AppSettings, includeTime: Boolean, details: WorkoutCopyDetails, done: (Int) -> Unit) = perform {
+        done(repository.copyWorkout(source, destination, selectedIds, settings, includeTime, details))
     }
     fun select(id: String) { saved["exercise"] = id }
     fun clearError() { _error.value = null }
@@ -326,6 +393,10 @@ class WorkoutViewModel(
             repository.saveExerciseGoal(goal)
             done()
         }
+
+    internal fun swapExerciseGoals(id: String, otherId: String) = perform {
+        repository.swapExerciseGoals(id, otherId)
+    }
 
     internal fun deleteExerciseGoal(id: String, done: () -> Unit) =
         perform(failureMessage = "Could not delete the exercise goal.") {

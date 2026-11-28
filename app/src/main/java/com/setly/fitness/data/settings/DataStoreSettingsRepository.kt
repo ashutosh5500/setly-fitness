@@ -40,6 +40,12 @@ class DataStoreSettingsRepository(private val store: DataStore<Preferences>) : S
             preferences[weekStart] = updated.firstDayOfWeek.name
             preferences[timerAutoStart] = updated.workoutTimerAutoStart
             preferences[timerAutoStop] = updated.workoutTimerAutoStop
+            preferences[copyTime] = updated.copyWorkoutTime
+            preferences[nextSet] = updated.autoSelectNextSet
+            preferences[copyGroups] = updated.copyWorkoutGroups
+            preferences[copyNotes] = updated.copySetNotes
+            preferences[copyComment] = updated.copyWorkoutComment
+            preferences[personalRecords] = updated.trackPersonalRecords
         }
     }
 
@@ -53,7 +59,13 @@ class DataStoreSettingsRepository(private val store: DataStore<Preferences>) : S
         dismissedGuides = preferences[guides].orEmpty(),
         firstDayOfWeek = DayOfWeek.entries.firstOrNull { it.name == preferences[weekStart] } ?: DayOfWeek.SUNDAY,
         workoutTimerAutoStart = preferences[timerAutoStart] ?: false,
-        workoutTimerAutoStop = preferences[timerAutoStop] ?: false
+        workoutTimerAutoStop = preferences[timerAutoStop] ?: false,
+        copyWorkoutTime = preferences[copyTime] ?: false,
+        autoSelectNextSet = preferences[nextSet] ?: false,
+        copyWorkoutGroups = preferences[copyGroups] ?: true,
+        copySetNotes = preferences[copyNotes] ?: false,
+        copyWorkoutComment = preferences[copyComment] ?: false,
+        trackPersonalRecords = preferences[personalRecords] ?: true
     )
 
     private companion object {
@@ -67,5 +79,11 @@ class DataStoreSettingsRepository(private val store: DataStore<Preferences>) : S
         val increment = doublePreferencesKey("weight_increment_kg")
         val timerAutoStart = booleanPreferencesKey("workout_timer_auto_start")
         val timerAutoStop = booleanPreferencesKey("workout_timer_auto_stop")
+        val copyTime = booleanPreferencesKey("copy_workout_time")
+        val nextSet = booleanPreferencesKey("auto_select_next_set")
+        val copyGroups = booleanPreferencesKey("copy_workout_groups")
+        val copyNotes = booleanPreferencesKey("copy_set_notes")
+        val copyComment = booleanPreferencesKey("copy_workout_comment")
+        val personalRecords = booleanPreferencesKey("track_personal_records")
     }
 }

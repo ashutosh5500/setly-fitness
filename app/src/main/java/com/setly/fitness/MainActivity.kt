@@ -33,6 +33,7 @@ import com.setly.fitness.data.WorkoutBackup
 import com.setly.fitness.data.measurementHistoryMigration
 import com.setly.fitness.data.settings.DataStoreSettingsRepository
 import com.setly.fitness.domain.settings.AppTheme
+import com.setly.fitness.feature.log.RestTimerState
 import com.setly.fitness.feature.log.WorkoutScreen
 import com.setly.fitness.feature.log.WorkoutTimerNotifications
 import com.setly.fitness.feature.log.openWorkoutTimerAction
@@ -48,8 +49,9 @@ import kotlinx.coroutines.launch
 class MainActivity : ComponentActivity() {
     private var timerOpenRequested by mutableStateOf(false)
     private val notificationRefresh = MutableStateFlow(0)
-    private val timerPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
+    private val timerPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         notificationRefresh.update { it + 1 }
+        if (granted) RestTimerState.refreshNotification(this)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -81,7 +83,7 @@ class MainActivity : ComponentActivity() {
             SetlyTheme(darkTheme = darkTheme) {
                 val model: WorkoutViewModel = viewModel(factory = viewModelFactory {
                     initializer {
-                        WorkoutViewModel(repository, createSavedStateHandle(), WorkoutBackup(database))
+                        WorkoutViewModel(repository, createSavedStateHandle(), WorkoutBackup(database, DataStoreSettingsRepository(app)), app)
                     }
                 })
                 val current = settings
@@ -93,7 +95,8 @@ class MainActivity : ComponentActivity() {
                     WorkoutScreen(model, current, saving, preferences::save,
                         timerOpenRequested = timerOpenRequested,
                         onTimerOpened = { timerOpenRequested = false },
-                        onTimerNotificationsRequested = { notifications.requestPermission(timerPermission) })
+                        onTimerNotificationsRequested = { notifications.requestPermission(timerPermission) },
+                        onRestNotificationsRequested = { notifications.requestPermission(timerPermission, rest = true) })
                     if (!current.onboardingComplete) WelcomeDialog(saving) { theme, units ->
                         preferences.save(current.copy(theme = theme, unitSystem = units, onboardingComplete = true))
                     }

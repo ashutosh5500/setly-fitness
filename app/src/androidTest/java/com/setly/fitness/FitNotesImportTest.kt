@@ -18,6 +18,8 @@ import com.setly.fitness.domain.WorkoutSet
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -176,8 +178,15 @@ class FitNotesImportTest {
                 repository.startRoutineDay(routine.days.last().id, intervalDate.plusDays(1), RoutineStartMode.MANUAL)
                 assertEquals(templateGroup.exerciseIds, repository.workoutGroups(intervalDate.plusDays(1)).first().single().exerciseIds)
                 assertTrue(repository.sets(intervalDate.plusDays(1)).first().isEmpty())
-                assertEquals(listOf(0.4, 0.8), repository.sets(intervalDate).first().map { it.distanceKm })
-                assertEquals(listOf(110, 240), repository.sets(intervalDate).first().map { it.durationSeconds })
+                val intervalSets = repository.sets(intervalDate).first()
+                val runs = intervalSets.filter { it.exerciseId == templateGroup.exerciseIds.last() }
+                assertEquals(listOf(0.4, 0.8), runs.map { it.distanceKm })
+                assertEquals(listOf(110, 240), runs.map { it.durationSeconds })
+                val manual = intervalSets.single { it.exerciseId == templateGroup.exerciseIds.first() }
+                assertTrue(manual.routinePlanned)
+                assertFalse(manual.completed)
+                assertNull(manual.distanceKm)
+                assertNull(manual.durationSeconds)
             } finally {
                 database.close()
             }

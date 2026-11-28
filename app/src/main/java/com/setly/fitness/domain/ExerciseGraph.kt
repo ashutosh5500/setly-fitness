@@ -107,7 +107,7 @@ fun exerciseGraph(
     return ExerciseGraph(if (points.isEmpty()) emptyList() else listOf(GraphSeries(metric.title, points)))
 }
 
-private fun estimatedOneRepMax(weight: Double, reps: Int): Double? {
+internal fun estimatedOneRepMax(weight: Double, reps: Int): Double? {
     if (weight <= 0.0 || reps <= 0) return null
     return if (reps <= 10) weight / (1.0278 - 0.0278 * reps)
     else weight * (1.0 + reps / 30.0)

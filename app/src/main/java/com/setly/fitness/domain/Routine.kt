@@ -48,6 +48,8 @@ interface RoutineRepository {
     suspend fun saveRoutineGroup(dayId: String, group: RoutineGroup)
     suspend fun deleteRoutineGroup(id: String)
     suspend fun saveRoutine(id: String, name: String)
+    suspend fun updateRoutineNotes(id: String, notes: String)
+    suspend fun duplicateRoutine(id: String, name: String): String
     suspend fun deleteRoutine(id: String)
     suspend fun saveRoutineDay(routineId: String, id: String, name: String)
     suspend fun deleteRoutineDay(id: String)
@@ -55,5 +57,7 @@ interface RoutineRepository {
     suspend fun saveRoutineExercise(dayId: String, entry: RoutineExercise)
     suspend fun deleteRoutineExercise(id: String)
     suspend fun moveRoutineExercise(dayId: String, id: String, direction: Int)
+    suspend fun moveExerciseToRoutineDay(id: String, destinationDayId: String)
+    suspend fun addRoutineExercisesFromWorkout(dayId: String, date: LocalDate): Int
     suspend fun startRoutineDay(dayId: String, date: LocalDate, mode: RoutineStartMode): String
 }

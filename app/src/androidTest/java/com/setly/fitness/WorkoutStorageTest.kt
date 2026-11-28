@@ -8,9 +8,105 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
 import org.junit.Test
+import java.time.Instant
 import java.time.LocalDate
+import java.time.temporal.ChronoUnit
 
 class WorkoutStorageTest {
+    @Test fun workoutTransferHonorsMetadataChoicesAndKeepsDestinationComment() = runBlocking {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val db = Room.inMemoryDatabaseBuilder(context, WorkoutDatabase::class.java).build()
+        try {
+            val repository = LocalWorkoutRepository(db.workoutDao())
+            repository.initialize()
+            val day = LocalDate.of(2026, 1, 5)
+            val destination = day.plusDays(1)
+            val exerciseId = "catalogue-flat-barbell-bench-press"
+            val set = WorkoutSet("bench", exerciseId, day, weightKg = 50.0, reps = 8, note = "Set note")
+            repository.saveSet(set)
+            repository.saveWorkoutComment(day, "Source")
+            repository.saveWorkoutComment(destination, "Destination")
+
+            assertEquals(1, repository.copyWorkout(day, destination, setOf(set.id),
+                details = WorkoutCopyDetails(setNotes = false, workoutComment = true)))
+            assertEquals("", repository.sets(destination).first().single().note)
+            assertEquals("Destination\n\nSource", repository.workoutComment(destination).first())
+            assertEquals("Source", repository.workoutComment(day).first())
+
+            val third = day.plusDays(2)
+            assertEquals(1, repository.moveWorkout(day, third, setOf(set.id), includeComment = true))
+            assertEquals("Source", repository.workoutComment(third).first())
+            assertEquals("", repository.workoutComment(day).first())
+            assertEquals("Set note", repository.sets(third).first().single().note)
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test fun transfersRecordedTimeWithSelectedSetsAndReplacesDestinationTime() = runBlocking {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val db = Room.inMemoryDatabaseBuilder(context, WorkoutDatabase::class.java).build()
+        try {
+            val repository = LocalWorkoutRepository(db.workoutDao())
+            val source = LocalDate.of(2026, 1, 10)
+            val destination = source.plusDays(3)
+            val olderDay = source.minusDays(1)
+            val start = Instant.parse("2026-01-10T23:45:00Z")
+            val end = Instant.parse("2026-01-11T00:30:00Z")
+            val original = WorkoutTiming(source, start, end)
+            repository.saveExercise(Exercise("timing", "Timed exercise", "Test", ExerciseType.REPS))
+            repository.saveSet(WorkoutSet("selected", "timing", source, reps = 10))
+            repository.saveSet(WorkoutSet("unselected", "timing", source, reps = 12))
+            repository.saveWorkoutTiming(original)
+
+            assertEquals(1, repository.copyWorkout(source, destination, setOf("selected")))
+            assertNull(repository.workoutTiming(destination).first())
+            assertEquals(0, repository.copyWorkout(source, olderDay, emptySet(), includeTime = true))
+            assertNull(repository.workoutTiming(olderDay).first())
+
+            repository.saveWorkoutTiming(WorkoutTiming(destination, Instant.EPOCH, Instant.EPOCH.plusSeconds(60)))
+            assertEquals(1, repository.copyWorkout(source, destination, setOf("selected"), includeTime = true))
+            assertEquals(WorkoutTiming(destination, start.plus(3, ChronoUnit.DAYS), end.plus(3, ChronoUnit.DAYS)),
+                repository.workoutTiming(destination).first())
+            assertEquals(original, repository.workoutTiming(source).first())
+
+            assertEquals(1, repository.moveWorkout(source, olderDay, setOf("selected"), includeTime = true))
+            assertEquals(WorkoutTiming(olderDay, start.minus(1, ChronoUnit.DAYS), end.minus(1, ChronoUnit.DAYS)),
+                repository.workoutTiming(olderDay).first())
+            assertNull(repository.workoutTiming(source).first())
+            assertEquals(listOf("unselected"), repository.sets(source).first().map { it.id })
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test fun transferringSetsKeepsRunningTimersAndDoesNotLoseSourceTime() = runBlocking {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val db = Room.inMemoryDatabaseBuilder(context, WorkoutDatabase::class.java).build()
+        try {
+            val repository = LocalWorkoutRepository(db.workoutDao())
+            val source = LocalDate.of(2026, 1, 10)
+            val destination = source.plusDays(1)
+            repository.saveExercise(Exercise("timing", "Timed exercise", "Test", ExerciseType.REPS))
+            repository.saveSet(WorkoutSet("selected", "timing", source, reps = 10))
+            repository.startWorkoutTimer(source)
+            val runningSource = repository.workoutTiming(source).first()
+            assertEquals(1, repository.copyWorkout(source, destination, setOf("selected"), includeTime = true))
+            assertNull(repository.workoutTiming(destination).first())
+            assertEquals(runningSource, repository.workoutTiming(source).first())
+
+            repository.stopWorkoutTimer(source)
+            val recordedSource = repository.workoutTiming(source).first()
+            repository.startWorkoutTimer(destination)
+            val runningDestination = repository.workoutTiming(destination).first()
+            assertEquals(1, repository.moveWorkout(source, destination, setOf("selected"), includeTime = true))
+            assertEquals(recordedSource, repository.workoutTiming(source).first())
+            assertEquals(runningDestination, repository.workoutTiming(destination).first())
+        } finally {
+            db.close()
+        }
+    }
+
     @Test fun copyAndMoveKeepGroupSettingsAndOnlyRemoveMembershipAfterTheLastSetMoves() = runBlocking {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val db = Room.inMemoryDatabaseBuilder(context, WorkoutDatabase::class.java).build()
@@ -129,12 +225,17 @@ class WorkoutStorageTest {
             repository.saveSet(bench.copy(id = "deleted"))
             repository.deleteSet("deleted")
             repository.saveSet(bench.copy(id = "future", date = day.plusDays(1)))
+            repository.saveWorkoutTiming(WorkoutTiming(day, Instant.EPOCH, Instant.EPOCH.plusSeconds(90)))
 
-            assertEquals(listOf(DailyTrainingTotals(day, 2, 13, 900.0)),
+            assertEquals(listOf(DailyTrainingTotals(day, 2, 13, 900.0, 90.0)),
                 repository.trainingTotals(day, day, null, null).first())
-            assertEquals(listOf(DailyTrainingTotals(day, 1, 8, 400.0)),
+            assertEquals(listOf(DailyTrainingTotals(day, 1, 8, 400.0, 90.0)),
                 repository.trainingTotals(null, day, "Chest", bench.exerciseId).first())
             assertTrue(repository.trainingTotals(null, day, "Back", bench.exerciseId).first().isEmpty())
+            assertEquals(listOf(TrainingBreakdown("Chest", 1, 1, 8, 400.0)),
+                repository.trainingBreakdown(null, day, "Chest", null, byExercise = false).first())
+            assertEquals(listOf(TrainingBreakdown("Flat Barbell Bench Press", 1, 1, 8, 400.0)),
+                repository.trainingBreakdown(null, day, "Chest", null, byExercise = true).first())
         } finally { db.close() }
     }
 

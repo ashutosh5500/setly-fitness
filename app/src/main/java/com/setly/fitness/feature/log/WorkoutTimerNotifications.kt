@@ -64,8 +64,9 @@ internal class WorkoutTimerNotifications(private val activity: ComponentActivity
         }
     }
 
-    fun requestPermission(launcher: ActivityResultLauncher<String>) {
+    fun requestPermission(launcher: ActivityResultLauncher<String>, rest: Boolean = false) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || hasPermission()) return
+        val title = if (rest) "Rest timer notifications" else "Workout timer notifications"
         val permission = Manifest.permission.POST_NOTIFICATIONS
         val preferences = activity.getPreferences(Context.MODE_PRIVATE)
         val launch = {
@@ -74,13 +75,14 @@ internal class WorkoutTimerNotifications(private val activity: ComponentActivity
         }
         when {
             activity.shouldShowRequestPermissionRationale(permission) -> AlertDialog.Builder(activity)
-                .setTitle("Workout timer notifications")
-                .setMessage("Show elapsed time and reopen timer controls from the notification shade.")
+                .setTitle(title)
+                .setMessage(if (rest) "Show the countdown and cancel it from the notification shade."
+                    else "Show elapsed time and reopen timer controls from the notification shade.")
                 .setPositiveButton("Allow") { _, _ -> launch() }
                 .setNegativeButton("Not now", null)
                 .show()
             preferences.getBoolean(permission, false) -> AlertDialog.Builder(activity)
-                .setTitle("Workout timer notifications")
+                .setTitle(title)
                 .setMessage("You can turn on notifications for Setly in Android settings.")
                 .setPositiveButton("Settings") { _, _ ->
                     activity.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)

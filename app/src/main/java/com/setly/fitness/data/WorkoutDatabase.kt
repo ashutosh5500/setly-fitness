@@ -2,6 +2,7 @@ package com.setly.fitness.data
 
 import androidx.room.*
 import com.setly.fitness.domain.ExerciseType
+import com.setly.fitness.domain.TrainingBreakdown
 import com.setly.fitness.domain.FitNotesSet
 import com.setly.fitness.domain.FitNotesBackupData
 import com.setly.fitness.domain.FitNotesRoutine
@@ -9,6 +10,7 @@ import com.setly.fitness.domain.FitNotesWorkoutGroup
 import com.setly.fitness.domain.FitNotesRepMaxFavourite
 import com.setly.fitness.domain.FitNotesMeasurement
 import com.setly.fitness.domain.MeasurementType
+import com.setly.fitness.domain.MeasurementExportRow
 import com.setly.fitness.domain.settings.AppSettings
 import com.setly.fitness.domain.settings.UnitSystem
 import com.setly.fitness.domain.settings.storedWeight
@@ -21,7 +23,10 @@ import com.setly.fitness.domain.RoutineExercise
 import com.setly.fitness.domain.RoutineStartMode
 import com.setly.fitness.domain.RoutineTarget
 import com.setly.fitness.domain.WorkoutGroup
+import com.setly.fitness.domain.WorkoutCopyDetails
 import java.time.LocalDate
+import java.time.temporal.ChronoUnit
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.flow.Flow
 
 @Entity(tableName = "exercises", indices = [Index(value = ["name"], unique = true)])
@@ -63,7 +68,11 @@ data class WorkoutCommentEntity(
 
 data class RepMaxRecordRow(val exerciseId: String, val reps: Int, val weightKg: Double, val date: String)
 
-data class DailyTrainingTotalsRow(val date: String, val sets: Long, val reps: Long, val volumeKg: Double)
+data class WorkoutCategoryRow(val date: String, val category: String)
+
+data class DailyTrainingTotalsRow(
+    val date: String, val sets: Long, val reps: Long, val volumeKg: Double, val durationSeconds: Double?
+)
 
 @Dao
 interface WorkoutDao {
@@ -273,7 +282,7 @@ interface WorkoutDao {
     @Query("""
         SELECT logs.date, exercises.name AS exercise, exercises.category, logs.weightKg, logs.reps,
             logs.distanceKm, logs.durationSeconds AS seconds, logs.completed, logs.note AS setNote,
-            workout_comments.comment AS workoutComment
+            workout_comments.comment AS workoutComment, exercises.type AS exerciseType, logs.routinePlanned, logs.id AS setId
         FROM workout_sets AS logs
         JOIN exercises ON exercises.id = logs.exerciseId
         LEFT JOIN workout_comments ON workout_comments.date = logs.date
@@ -283,10 +292,20 @@ interface WorkoutDao {
     suspend fun workoutExportRows(): List<WorkoutExportRow>
 
     @Query("""
+        SELECT entries.date, entries.time, types.name, entries.value, types.unit, entries.comment
+        FROM measurement_entries AS entries
+        JOIN measurement_types AS types ON types.id = entries.typeId
+        ORDER BY entries.date, entries.time, types.name, entries.id
+    """)
+    suspend fun measurementExportRows(): List<MeasurementExportRow>
+
+    @Query("""
         SELECT logs.date, COUNT(*) AS sets, COALESCE(SUM(logs.reps), 0) AS reps,
-            COALESCE(SUM(logs.weightKg * logs.reps), 0.0) AS volumeKg
+            COALESCE(SUM(logs.weightKg * logs.reps), 0.0) AS volumeKg,
+            (MAX(timing.endMs) - MAX(timing.startMs)) / 1000.0 AS durationSeconds
         FROM workout_sets AS logs
         JOIN exercises ON exercises.id = logs.exerciseId
+        LEFT JOIN workout_timings AS timing ON timing.date = logs.date
         WHERE logs.deleted = 0 AND logs.completed = 1
             AND (:start IS NULL OR logs.date >= :start) AND logs.date <= :end
             AND (:category IS NULL OR exercises.category = :category)
@@ -294,6 +313,22 @@ interface WorkoutDao {
         GROUP BY logs.date ORDER BY logs.date
     """)
     fun trainingTotals(start: String?, end: String, category: String?, exerciseId: String?): Flow<List<DailyTrainingTotalsRow>>
+
+    @Query("""
+        SELECT CASE WHEN :byExercise THEN exercises.name ELSE exercises.category END AS label,
+            COUNT(DISTINCT logs.date) AS workouts, COUNT(*) AS sets, COALESCE(SUM(logs.reps), 0) AS reps,
+            COALESCE(SUM(logs.weightKg * logs.reps), 0.0) AS volumeKg
+        FROM workout_sets AS logs
+        JOIN exercises ON exercises.id = logs.exerciseId
+        WHERE logs.deleted = 0 AND logs.completed = 1
+            AND (:start IS NULL OR logs.date >= :start) AND logs.date <= :end
+            AND (:category IS NULL OR exercises.category = :category)
+            AND (:exerciseId IS NULL OR logs.exerciseId = :exerciseId)
+        GROUP BY CASE WHEN :byExercise THEN logs.exerciseId ELSE exercises.category END
+        ORDER BY label COLLATE NOCASE
+    """)
+    fun trainingBreakdown(start: String?, end: String, category: String?, exerciseId: String?,
+        byExercise: Boolean): Flow<List<TrainingBreakdown>>
 
     @Query("SELECT * FROM measurement_goals WHERE typeId = :typeId")
     fun measurementGoal(typeId: String): Flow<MeasurementGoalEntity?>
@@ -414,6 +449,36 @@ interface WorkoutDao {
         if (insertRoutine(routine) == -1L) renameRoutine(routine.id, routine.name)
     }
 
+    @Query("UPDATE routines SET notes = :notes WHERE id = :id")
+    suspend fun updateRoutineNotes(id: String, notes: String)
+
+    @Query("SELECT * FROM routines WHERE id = :id")
+    suspend fun routineById(id: String): RoutineEntity?
+
+    @Transaction
+    suspend fun duplicateRoutine(id: String, name: String): String {
+        val source = requireNotNull(routineById(id)) { "This routine is no longer available." }
+        val routineId = UUID.randomUUID().toString()
+        check(insertRoutine(source.copy(id = routineId, name = name)) != -1L)
+        routineDays(id).forEachIndexed { dayPosition, day ->
+            val dayId = UUID.randomUUID().toString()
+            upsertRoutineDay(day.copy(id = dayId, routineId = routineId, position = dayPosition))
+            routineExercises(day.id).forEachIndexed { exercisePosition, entry ->
+                val entryId = UUID.randomUUID().toString()
+                upsertRoutineExercise(entry.copy(id = entryId, dayId = dayId, position = exercisePosition))
+                val targets = routineTargets(entry.id).map { it.copy(routineExerciseId = entryId) }
+                if (targets.isNotEmpty()) insertRoutineTargets(targets)
+            }
+            for (group in routineGroupSnapshot(day.id)) {
+                val groupId = UUID.randomUUID().toString()
+                upsertRoutineGroup(group.group.copy(id = groupId, dayId = dayId))
+                val members = group.members.map { it.copy(groupId = groupId, dayId = dayId) }
+                if (members.isNotEmpty()) insertRoutineGroupMembers(members)
+            }
+        }
+        return routineId
+    }
+
     @Query("DELETE FROM routines WHERE id = :id")
     suspend fun deleteRoutine(id: String)
 
@@ -469,6 +534,7 @@ interface WorkoutDao {
         val target = entry.target
         upsertRoutineExercise(RoutineExerciseEntity(entry.id, dayId, entry.exerciseId, position, entry.setCount,
             target.weightKg, target.reps, target.distanceKm, target.seconds, entry.startMode?.name))
+        removeUnusedRoutineSetLogs(entry.id, entry.setCount)
         deleteRoutineTargets(entry.id)
         if (entry.setTargets.isNotEmpty()) insertRoutineTargets(entry.setTargets.mapIndexed { index, value ->
             RoutineTargetEntity(entry.id, index, value.weightKg, value.reps, value.distanceKm, value.seconds)
@@ -538,6 +604,41 @@ interface WorkoutDao {
         upsertRoutineExercise(neighbour.copy(position = entry.position))
     }
 
+    @Query("SELECT * FROM routine_days WHERE id = :id")
+    suspend fun routineDayById(id: String): RoutineDayEntity?
+
+    @Transaction
+    suspend fun moveExerciseToRoutineDay(id: String, destinationDayId: String) {
+        val entry = requireNotNull(routineExerciseById(id)) { "This exercise is no longer on the routine." }
+        val source = requireNotNull(routineDayById(entry.dayId))
+        val destination = requireNotNull(routineDayById(destinationDayId)) { "This routine day is no longer available." }
+        require(source.id != destination.id && source.routineId == destination.routineId) {
+            "Choose a different day in this routine."
+        }
+        val entries = routineExercises(destination.id)
+        require(entries.none { it.exerciseId == entry.exerciseId }) { "This exercise is already on that day." }
+        upsertRoutineExercise(entry.copy(dayId = destination.id, position = (entries.lastOrNull()?.position ?: -1) + 1))
+        if (routineExercises(source.id).none { it.exerciseId == entry.exerciseId }) {
+            deleteRoutineGroupMembership(source.id, entry.exerciseId)
+            deleteEmptyRoutineGroups(source.id)
+        }
+    }
+
+    @Transaction
+    suspend fun addRoutineExercisesFromWorkout(dayId: String, date: String): Int {
+        requireNotNull(routineDayById(dayId)) { "This routine day is no longer available." }
+        val used = routineExercises(dayId).map { it.exerciseId }.toSet()
+        val logged = setsForCopy(date).filter { it.completed }.groupBy { it.exerciseId }
+        var added = 0
+        for ((exerciseId, sets) in logged) {
+            if (exerciseId in used || exerciseById(exerciseId)?.archived != false) continue
+            saveRoutineExercise(dayId, RoutineExercise(UUID.randomUUID().toString(), exerciseId,
+                sets.size.coerceAtMost(100), RoutineTarget(), startMode = RoutineStartMode.PREVIOUS))
+            added++
+        }
+        return added
+    }
+
     @Query("SELECT * FROM exercises WHERE id = :id")
     suspend fun exerciseById(id: String): ExerciseEntity?
 
@@ -549,11 +650,27 @@ interface WorkoutDao {
     """)
     suspend fun previousCompletedSets(exerciseId: String, date: String): List<SetEntity>
 
+    @Query("""
+        SELECT s.* FROM routine_set_logs AS link
+        JOIN workout_sets AS s ON s.id = link.workoutSetId
+        WHERE link.routineExerciseId = :entryId AND link.position = :position
+          AND s.exerciseId = :exerciseId AND s.completed = 1 AND s.deleted = 0
+        ORDER BY s.date DESC, s.createdAt DESC, s.id DESC LIMIT 1
+    """)
+    suspend fun lastRoutineSet(entryId: String, position: Int, exerciseId: String): SetEntity?
+
+    @Insert
+    suspend fun insertRoutineSetLogs(links: List<RoutineSetLogEntity>)
+
+    @Query("DELETE FROM routine_set_logs WHERE routineExerciseId = :entryId AND position >= :count")
+    suspend fun removeUnusedRoutineSetLogs(entryId: String, count: Int)
+
     @Transaction
     suspend fun startRoutineDay(dayId: String, date: String, mode: RoutineStartMode): String {
         val entries = routineExercises(dayId)
         require(entries.isNotEmpty()) { "Add exercises before starting this routine day." }
         val plannedSets = mutableListOf<SetEntity>()
+        val routineSetLogs = mutableListOf<RoutineSetLogEntity>()
         val now = System.currentTimeMillis()
         for (entry in entries) {
             val exercise = exerciseById(entry.exerciseId)
@@ -563,26 +680,34 @@ interface WorkoutDao {
             val useTemplate = mode == RoutineStartMode.TEMPLATE && entry.startMode != null
             val entryMode = if (useTemplate) RoutineStartMode.valueOf(checkNotNull(entry.startMode))
                 else if (mode == RoutineStartMode.TEMPLATE) RoutineStartMode.TARGETS else mode
-            if (entryMode == RoutineStartMode.MANUAL) continue
+            if (entryMode == RoutineStartMode.MANUAL && !useTemplate) continue
             val fields = ExerciseType.valueOf(exercise.type).fields
-            val usePrevious = !useTemplate || entryMode == RoutineStartMode.PREVIOUS
-            val previous = if (usePrevious) previousCompletedSets(entry.exerciseId, date) else emptyList()
+            val previous = if (entryMode == RoutineStartMode.PREVIOUS || !useTemplate)
+                previousCompletedSets(entry.exerciseId, date) else emptyList()
             val targets = if (entryMode == RoutineStartMode.TARGETS) routineTargets(entry.id) else emptyList()
-            val count = if (useTemplate && entryMode == RoutineStartMode.PREVIOUS) previous.size else entry.setCount
+            val count = when {
+                entryMode == RoutineStartMode.MANUAL -> 1
+                useTemplate && entryMode == RoutineStartMode.PREVIOUS -> previous.size.coerceAtLeast(1)
+                else -> entry.setCount
+            }
             repeat(count) { index ->
-                val prior = previous.getOrNull(index) ?: previous.lastOrNull()
+                val predefined = entryMode == RoutineStartMode.TARGETS
                 val target = if (entryMode == RoutineStartMode.TARGETS) {
                     targets.getOrNull(index)?.let { RoutineTarget(it.weightKg, it.reps, it.distanceKm, it.seconds) }
                         ?: RoutineTarget(entry.weightKg, entry.reps, entry.distanceKm, entry.seconds)
                 } else RoutineTarget()
+                val linked = if (predefined) lastRoutineSet(entry.id, index, entry.exerciseId) else null
+                val prior = linked ?: previous.getOrNull(index) ?: previous.lastOrNull()
+                val setId = UUID.randomUUID().toString()
+                if (predefined) routineSetLogs += RoutineSetLogEntity(setId, entry.id, index)
                 plannedSets += SetEntity(
-                    id = java.util.UUID.randomUUID().toString(),
+                    id = setId,
                     exerciseId = entry.exerciseId,
                     date = date,
-                    weightKg = if (LogField.WEIGHT in fields) target.weightKg ?: prior?.weightKg else null,
-                    reps = if (LogField.REPS in fields) target.reps ?: prior?.reps else null,
-                    distanceKm = if (LogField.DISTANCE in fields) target.distanceKm ?: prior?.distanceKm else null,
-                    durationSeconds = if (LogField.TIME in fields) target.seconds ?: prior?.durationSeconds else null,
+                    weightKg = if (LogField.WEIGHT in fields) target.weightKg?.takeUnless { it == 0.0 && linked?.weightKg != null } ?: prior?.weightKg else null,
+                    reps = if (LogField.REPS in fields) target.reps?.takeUnless { it == 0 && linked?.reps != null } ?: prior?.reps else null,
+                    distanceKm = if (LogField.DISTANCE in fields) target.distanceKm?.takeUnless { it == 0.0 && linked?.distanceKm != null } ?: prior?.distanceKm else null,
+                    durationSeconds = if (LogField.TIME in fields) target.seconds?.takeUnless { it == 0 && linked?.durationSeconds != null } ?: prior?.durationSeconds else null,
                     note = "",
                     completed = false,
                     createdAt = now + plannedSets.size,
@@ -591,6 +716,7 @@ interface WorkoutDao {
             }
         }
         if (plannedSets.isNotEmpty()) insertSets(plannedSets)
+        if (routineSetLogs.isNotEmpty()) insertRoutineSetLogs(routineSetLogs)
         val dateValue = LocalDate.parse(date)
         val groups = routineGroupSnapshot(dayId).map { it.toDomain().forWorkout(dateValue) }
         val available = entries.map { it.exerciseId }.toSet()
@@ -665,6 +791,9 @@ interface WorkoutDao {
     @Query("SELECT * FROM workout_timings WHERE date = :date")
     fun workoutTiming(date: String): Flow<WorkoutTimingEntity?>
 
+    @Query("SELECT * FROM workout_timings WHERE date = :date")
+    suspend fun storedWorkoutTiming(date: String): WorkoutTimingEntity?
+
     @Query("SELECT * FROM workout_timings WHERE endMs IS NULL ORDER BY startMs LIMIT 1")
     fun observeRunningWorkoutTimer(): Flow<WorkoutTimingEntity?>
 
@@ -696,6 +825,9 @@ interface WorkoutDao {
     @Query("SELECT comment FROM workout_comments WHERE date = :date")
     fun workoutComment(date: String): Flow<String?>
 
+    @Query("SELECT comment FROM workout_comments WHERE date = :date")
+    suspend fun storedWorkoutComment(date: String): String?
+
     @Upsert
     suspend fun saveWorkoutComment(comment: WorkoutCommentEntity)
 
@@ -709,14 +841,14 @@ interface WorkoutDao {
     fun exercises(): Flow<List<ExerciseEntity>>
 
     @Query("""
-        SELECT DISTINCT sets.date FROM workout_sets AS sets
+        SELECT DISTINCT sets.date, exercises.category FROM workout_sets AS sets
         JOIN exercises ON exercises.id = sets.exerciseId
         WHERE sets.deleted = 0
           AND (:category IS NULL OR exercises.category = :category)
           AND (:exerciseId IS NULL OR sets.exerciseId = :exerciseId)
-        ORDER BY sets.date
+        ORDER BY sets.date, exercises.category COLLATE NOCASE
     """)
-    fun workoutDates(category: String?, exerciseId: String?): Flow<List<String>>
+    fun workoutCategories(category: String?, exerciseId: String?): Flow<List<WorkoutCategoryRow>>
 
     @Query("SELECT * FROM workout_sets WHERE date = :date AND deleted = 0 ORDER BY createdAt, id")
     fun sets(date: String): Flow<List<SetEntity>>
@@ -732,7 +864,8 @@ interface WorkoutDao {
 
     @Transaction
     suspend fun copyWorkout(source: String, destination: String, selectedIds: Set<String>?,
-        settings: AppSettings = AppSettings()): Int {
+        settings: AppSettings = AppSettings(), includeTime: Boolean = false,
+        details: WorkoutCopyDetails = WorkoutCopyDetails()): Int {
         require(source != destination)
         val now = System.currentTimeMillis()
         val sourceSets = setsForCopy(source).filter { selectedIds == null || it.id in selectedIds }
@@ -741,6 +874,7 @@ interface WorkoutDao {
                 id = java.util.UUID.randomUUID().toString(),
                 date = destination,
                 completed = false,
+                note = if (details.setNotes) set.note else "",
                 createdAt = now + index,
                 routinePlanned = false,
                 updatedAt = now
@@ -748,7 +882,9 @@ interface WorkoutDao {
         }
         if (copies.isNotEmpty()) {
             insertSets(copies)
-            transferWorkoutGroups(source, destination, copies.map { it.exerciseId }.toSet())
+            if (details.groups) transferWorkoutGroups(source, destination, copies.map { it.exerciseId }.toSet())
+            if (details.workoutComment) transferWorkoutComment(source, destination, moving = false)
+            if (includeTime) transferWorkoutTiming(source, destination, moving = false)
             reconcileWorkoutTimer(destination, copies.map { it.id }.toSet(), settings, allowStop = false)
         }
         return copies.size
@@ -761,7 +897,7 @@ interface WorkoutDao {
     suspend fun moveSets(source: String, destination: String, ids: List<String>, now: Long): Int
 
     @Transaction
-    suspend fun moveWorkout(source: String, destination: String, selectedIds: Set<String>): Int {
+    suspend fun moveWorkout(source: String, destination: String, selectedIds: Set<String>, includeTime: Boolean = false, includeComment: Boolean = false): Int {
         require(source != destination)
         val sets = setsForCopy(source).filter { it.id in selectedIds }
         if (sets.isEmpty()) return 0
@@ -770,7 +906,33 @@ interface WorkoutDao {
         val exerciseIds = sets.map { it.exerciseId }.toSet()
         val remaining = setsForCopy(source).map { it.exerciseId }.toSet()
         transferWorkoutGroups(source, destination, exerciseIds, removeFromSource = exerciseIds - remaining)
+        if (includeComment && moved > 0) transferWorkoutComment(source, destination, moving = true)
+        if (includeTime && moved > 0) transferWorkoutTiming(source, destination, moving = true)
         return moved
+    }
+
+    private suspend fun transferWorkoutComment(source: String, destination: String, moving: Boolean) {
+        val comment = storedWorkoutComment(source)?.takeIf { it.isNotBlank() } ?: return
+        val existing = storedWorkoutComment(destination)
+        val combined = when {
+            existing.isNullOrBlank() -> comment
+            existing == comment -> existing
+            else -> "$existing\n\n$comment"
+        }
+        saveWorkoutComment(WorkoutCommentEntity(destination, combined))
+        if (moving) deleteWorkoutComment(source)
+    }
+
+    private suspend fun transferWorkoutTiming(source: String, destination: String, moving: Boolean) {
+        val timing = storedWorkoutTiming(source) ?: return
+        val end = timing.endMs ?: return
+        val existing = storedWorkoutTiming(destination)
+        if (existing != null && existing.endMs == null) return
+
+        val days = ChronoUnit.DAYS.between(LocalDate.parse(source), LocalDate.parse(destination))
+        val shiftMs = TimeUnit.DAYS.toMillis(days)
+        saveWorkoutTiming(WorkoutTimingEntity(destination, timing.startMs + shiftMs, end + shiftMs))
+        if (moving) deleteWorkoutTiming(source)
     }
 
     private suspend fun transferWorkoutGroups(
@@ -891,6 +1053,17 @@ interface WorkoutDao {
     @Query("SELECT position FROM exercise_goals WHERE id = :id")
     suspend fun goalPosition(id: String): Int?
 
+    @Query("UPDATE exercise_goals SET position = :position WHERE id = :id")
+    suspend fun setGoalPosition(id: String, position: Int)
+
+    @Transaction
+    suspend fun swapExerciseGoals(id: String, otherId: String) {
+        val position = goalPosition(id) ?: return
+        val otherPosition = goalPosition(otherId) ?: return
+        setGoalPosition(id, otherPosition)
+        setGoalPosition(otherId, position)
+    }
+
     @Query("SELECT COALESCE(MAX(position), -1) + 1 FROM exercise_goals")
     suspend fun nextGoalPosition(): Int
 
@@ -915,9 +1088,9 @@ interface WorkoutDao {
 @Database(entities = [ExerciseEntity::class, SetEntity::class, WorkoutCommentEntity::class,
         RoutineEntity::class, RoutineDayEntity::class, RoutineExerciseEntity::class, RoutineTargetEntity::class,
         MeasurementTypeEntity::class, MeasurementEntryEntity::class, MeasurementGoalEntity::class, ExerciseGoalEntity::class, WorkoutTimingEntity::class,
-        WorkoutGroupEntity::class, WorkoutGroupMemberEntity::class, RepMaxFavouriteEntity::class, RoutineGroupEntity::class, RoutineGroupMemberEntity::class],
-    version = 16, exportSchema = true,
-    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4), AutoMigration(from = 4, to = 5), AutoMigration(from = 5, to = 6), AutoMigration(from = 6, to = 7), AutoMigration(from = 8, to = 9), AutoMigration(from = 9, to = 10), AutoMigration(from = 10, to = 11), AutoMigration(from = 11, to = 12), AutoMigration(from = 12, to = 13), AutoMigration(from = 13, to = 14), AutoMigration(from = 14, to = 15), AutoMigration(from = 15, to = 16)])
+        WorkoutGroupEntity::class, WorkoutGroupMemberEntity::class, RepMaxFavouriteEntity::class, RoutineGroupEntity::class, RoutineGroupMemberEntity::class, RoutineSetLogEntity::class],
+    version = 17, exportSchema = true,
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4), AutoMigration(from = 4, to = 5), AutoMigration(from = 5, to = 6), AutoMigration(from = 6, to = 7), AutoMigration(from = 8, to = 9), AutoMigration(from = 9, to = 10), AutoMigration(from = 10, to = 11), AutoMigration(from = 11, to = 12), AutoMigration(from = 12, to = 13), AutoMigration(from = 13, to = 14), AutoMigration(from = 14, to = 15), AutoMigration(from = 15, to = 16), AutoMigration(from = 16, to = 17)])
 abstract class WorkoutDatabase : RoomDatabase() {
     abstract fun workoutDao(): WorkoutDao
 }

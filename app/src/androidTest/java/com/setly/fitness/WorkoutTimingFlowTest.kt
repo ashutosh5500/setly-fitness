@@ -8,6 +8,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.setly.fitness.data.LocalWorkoutRepository
 import com.setly.fitness.data.WorkoutDatabase
 import com.setly.fitness.domain.WorkoutSet
+import com.setly.fitness.domain.WorkoutTiming
 import com.setly.fitness.domain.settings.AppSettings
 import com.setly.fitness.feature.log.WorkoutScreen
 import com.setly.fitness.feature.log.WorkoutViewModel
@@ -20,11 +21,54 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import java.time.Instant
 import java.time.LocalDate
+import java.time.temporal.ChronoUnit
 import java.util.UUID
 
 class WorkoutTimingFlowTest {
     @get:Rule val compose = createComposeRule()
+
+    @Test fun moveDialogIncludesRecordedTimeAndWarnsBeforeReplacement() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val database = Room.inMemoryDatabaseBuilder(context, WorkoutDatabase::class.java).build()
+        try {
+            val repository = LocalWorkoutRepository(database.workoutDao())
+            val today = LocalDate.now()
+            val source = today.minusDays(1)
+            val start = Instant.parse("${source}T18:00:00Z")
+            val end = start.plusSeconds(1800)
+            runBlocking {
+                repository.initialize()
+                val exercise = repository.exercises().first().first()
+                repository.saveSet(WorkoutSet("move-set", exercise.id, source, weightKg = 25.0, reps = 8))
+                repository.saveWorkoutTiming(WorkoutTiming(source, start, end))
+                repository.saveWorkoutTiming(WorkoutTiming(today, start.plusSeconds(60), end.plusSeconds(60)))
+            }
+            val model = WorkoutViewModel(repository, SavedStateHandle())
+            model.setDate(source)
+            compose.setContent { SetlyTheme { WorkoutScreen(model) } }
+            compose.waitUntil(5000) {
+                compose.onAllNodesWithText("25.0 kgs · 8 reps").fetchSemanticsNodes().isNotEmpty()
+            }
+            compose.onNodeWithContentDescription("Overflow").performClick()
+            compose.onNodeWithText("Move this workout").performClick()
+            compose.onNodeWithText("Today").performClick()
+            val warning = "This will replace the recorded workout time on $today."
+            compose.waitUntil(5000) { compose.onAllNodesWithText(warning).fetchSemanticsNodes().isNotEmpty() }
+            compose.onNodeWithText("Move recorded workout time").assertIsDisplayed()
+            compose.onNodeWithText(warning).assertIsDisplayed()
+            compose.onNodeWithText("Move selected sets").performClick()
+            compose.waitUntil(5000) { compose.onAllNodesWithText("1 set moved").fetchSemanticsNodes().isNotEmpty() }
+            runBlocking {
+                assertEquals(WorkoutTiming(today, start.plus(1, ChronoUnit.DAYS), end.plus(1, ChronoUnit.DAYS)),
+                    repository.workoutTiming(today).first())
+                assertNull(repository.workoutTiming(source).first())
+            }
+        } finally {
+            database.close()
+        }
+    }
 
     @Test fun startsFromHomeAndStopsFromTheElapsedTime() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext

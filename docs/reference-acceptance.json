@@ -8,7 +8,8 @@
     "implemented",
     "verified"
   ],
-  "coverage": "Initial evidence-backed scenario catalogue. No scenario is marked verified. This file is a checklist, not an executable test runner.",
+  "coverage": "Evidence-backed scenario catalogue. Full scenario verification remains open.",
+  "latestComparison": "comparison-2026-11-28/README.md",
   "scenarios": [
     {
       "id": "ONBOARD-01",
@@ -227,21 +228,32 @@
     {
       "id": "ROUTINE-01",
       "area": "routines",
-      "status": "uninvestigated",
-      "evidenceType": "resource",
-      "requirement": "Resources describe days, ordering, copy, target sets and none/previous/predefined population modes.",
+      "status": "implemented",
+      "evidenceType": "static",
+      "requirement": "Duplicate routine structure and edit it independently, move exercises across days, add exercises from a workout, and apply mixed routine instructions.",
       "steps": [
-        "Create routine with two days",
-        "Test each population mode",
-        "Change previous values",
-        "Apply again"
+        "Create a routine with notes, two days, a group, and targets",
+        "Duplicate it, edit the copy's notes, and move one exercise",
+        "Add exercises from a nonempty prior workout again after the first add",
+        "Apply mixed manual, previous, and predefined modes",
+        "Complete a predefined set and apply the routine a second time"
       ],
-      "expected": [],
+      "expected": [
+        "The copy retains order, targets and grouping with its own IDs",
+        "Moving an entry preserves its targets and detaches it from the source group",
+        "Adding from a previous workout skips exercises already on the routine day",
+        "Manual and previous-without-history entries get one placeholder in mixed mode",
+        "Blank predefined fields inherit the latest completed result for the same template position"
+      ],
       "evidence": [
-        "ev_f07c84cb60fcb1e5b272195a6de9015da270837292e4a4b1524e053ae11efd25"
+        "ev_8e5794062c5958704f2ff244a0683344c6a7323b4dcd97c9a6f3eca0f75c5f24",
+        "ev_5d16eca90842a50f359cd21832f02efc3c062e556412d1a58bf95ade5355260d",
+        "ev_a886b971ccd27fcf3dc60948ab92c11181716a8933c7e526449b9119504fdf41",
+        "ev_215526ccde03c759afbb1da8ec61d9091f08788a861dfef9a17316997bb80d02"
       ],
       "unknowns": [
-        "Runtime population and defaults"
+        "Legacy FitNotes import does not reconstruct the routine-set history link.",
+        "Paired replay of repeated mixed routines"
       ],
       "setlyVerification": {
         "status": "not_run",
@@ -376,18 +388,29 @@
     {
       "id": "REST_TIMER-01",
       "area": "rest_timer",
-      "status": "uninvestigated",
-      "evidenceType": "none",
-      "requirement": "Required v1 parity area; collect reference fixture before implementation.",
+      "status": "implemented",
+      "evidenceType": "static",
+      "requirement": "Run the rest countdown while backgrounded and expose cancel, sound, vibration, and exercise duration controls.",
       "steps": [
-        "Capture every entry point",
-        "Capture empty/populated/edit/error states",
-        "Replay with same data in Setly"
+        "Start a countdown with notifications allowed and cancel it from its notification",
+        "Deny notifications and let the countdown finish while the device is locked",
+        "Pause and resume a countdown and compare the remaining time",
+        "Set a different duration for one exercise and confirm it survives reopening",
+        "Complete the first and last exercise of a superset from Home and Track"
       ],
-      "expected": [],
-      "evidence": [],
+      "expected": [
+        "The active notification shows remaining time and Cancel",
+        "The countdown finishes on a locked screen with or without notification permission",
+        "A configured exercise duration takes precedence over the default",
+        "Forward group transitions suppress automatic rest unless the group allows it"
+      ],
+      "evidence": [
+        "ev_d105c39a6d1cf810acfee893afab036dac74d515e11cb3304465eabbf91ba073",
+        "ev_8ed579cf40ffb7ba96e931930b4b80aa425d8b7f1f0341b176038d3e735237db"
+      ],
       "unknowns": [
-        "Detailed behavior specification"
+        "Physical audio and vibration with device quiet-mode and volume settings",
+        "Extended Doze and device-specific battery restrictions"
       ],
       "setlyVerification": {
         "status": "not_run",
@@ -397,18 +420,36 @@
     {
       "id": "WORKOUT_TIMER-01",
       "area": "workout_timer",
-      "status": "uninvestigated",
-      "evidenceType": "none",
-      "requirement": "Required v1 parity area; collect reference fixture before implementation.",
+      "status": "implemented",
+      "evidenceType": "static",
+      "requirement": "Record, edit, and time workouts manually or automatically and optionally transfer a recorded time when copying or moving workout sets.",
       "steps": [
-        "Capture every entry point",
-        "Capture empty/populated/edit/error states",
-        "Replay with same data in Setly"
+        "Start and stop a workout timer from the home screen, then reopen the finished time",
+        "Enable automatic start and stop and mark two planned sets complete in sequence",
+        "Grant notifications and open the running timer from its notification",
+        "Copy one of two sets from a timed workout to a day with a recorded time, first without and then with the time option",
+        "Move one of two sets with its recorded time, leaving the other set on the source day",
+        "Repeat copy and move with a running timer at the source or destination"
       ],
-      "expected": [],
-      "evidence": [],
+      "expected": [
+        "Elapsed and recorded times remain visible on the workout day",
+        "The first eligible set starts the timer and completion of the last unfinished set stops it",
+        "A tap on the notification opens the timer controls",
+        "Including a recorded time preserves duration and replaces a completed destination time",
+        "Copy keeps the source time and move removes it after saving the destination time",
+        "Setly keeps active timers and transfers the selected sets"
+      ],
+      "evidence": [
+        "ev_97b3ec1f417615ddbbdaab8a218c7fdc38a195ee195de8d65d290af924369868",
+        "ev_4a777bdfe53be0efd8e554860e29bb73f6bd7b8375a295584391de9a15a2adc5",
+        "ev_d7ed13cd4f777fb39b5c38afc5f1e6a315471bc43e52f42d7b448cddea1b7c52",
+        "ev_6a5dd09da496a59aba25bac82db45113534b2c1c0ddc77e3988ecc2edc6117f0",
+        "ev_417a4e886b81b25466f9da5dc2c13538ab73439327f507dc35ccac6989f803ec",
+        "ev_29e7c97fa37c70a2046898681d6af653cf7e14992a4a5eff276b132ada288ddb"
+      ],
       "unknowns": [
-        "Detailed behavior specification"
+        "FitNotes device behavior when the destination has a running timer",
+        "Full fixture replay across both apps"
       ],
       "setlyVerification": {
         "status": "not_run",

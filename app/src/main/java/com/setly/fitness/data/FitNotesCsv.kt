@@ -32,13 +32,33 @@ internal fun readFitNotesExport(input: InputStream): FitNotesImport =
         val header = parser.next() ?: throw IllegalArgumentException("The CSV is empty.")
         val occurrences = HashMap<List<String>, Int>()
         when {
+            header == legacyWorkoutCsvColumns || header == setlyWorkoutCsvColumns -> {
+                val comments = linkedMapOf<LocalDate, MutableSet<String>>()
+                val extended = header == setlyWorkoutCsvColumns
+                val sets = readRows(parser, header.size) { row ->
+                    val set = toSetlyWorkout(row, extended, occurrences)
+                    decodeSetlyText(row[9]).takeIf { it.isNotBlank() }?.let { note ->
+                        comments.getOrPut(set.set.date, ::linkedSetOf).add(note)
+                    }
+                    set
+                }
+                FitNotesImport.Backup(FitNotesBackupData(sets, emptyList(),
+                    comments.mapValues { (_, notes) -> notes.joinToString("\n\n") }, emptyList()))
+            }
+            header == setlyMeasurementCsvColumns -> {
+                FitNotesImport.Measurements(readRows(parser, header.size) { row ->
+                    toMeasurement(row.mapIndexed { index, value ->
+                        if (index in listOf(1, 2, 4, 5)) decodeSetlyText(value) else value
+                    }, occurrences)
+                })
+            }
             header == columns || header == columns + "Comment" -> {
                 FitNotesImport.Workouts(readRows(parser, header.size) { row -> toFitNotesSet(row, occurrences) })
             }
             header == measurementColumns || header == measurementColumns + "Comment" -> {
                 FitNotesImport.Measurements(readRows(parser, header.size) { row -> toMeasurement(row, occurrences) })
             }
-            else -> throw IllegalArgumentException("Choose a FitNotes workout or measurement CSV.")
+            else -> throw IllegalArgumentException("Choose a Setly or FitNotes workout or measurement CSV.")
         }
     }
 
@@ -57,6 +77,44 @@ private fun <T> readRows(parser: CsvRecords, columnCount: Int, convert: (List<St
         add(item)
     }
     require(isNotEmpty()) { "The CSV contains no entries." }
+}
+
+private fun decodeSetlyText(text: String): String =
+    if (text.startsWith("'") && text.drop(1).trimStart().firstOrNull() in setOf('=', '+', '-', '@', '\'')) text.drop(1)
+    else text
+
+private fun toSetlyWorkout(row: List<String>, extended: Boolean, occurrences: MutableMap<List<String>, Int>): FitNotesSet {
+    val date = runCatching { LocalDate.parse(row[0]) }.getOrElse { throw IllegalArgumentException() }
+    val name = decodeSetlyText(row[1])
+    val category = decodeSetlyText(row[2])
+    val weight = optionalDecimal(row[3])
+    val reps = row[4].takeIf { it.isNotBlank() }?.let { it.toIntOrNull() ?: throw IllegalArgumentException() }
+    val distance = optionalDecimal(row[5])
+    val seconds = row[6].takeIf { it.isNotBlank() }?.let { it.toIntOrNull() ?: throw IllegalArgumentException() }
+    val completed = row[7].toBooleanStrict()
+    val planned = extended && row[11].toBooleanStrict()
+    val inferredFields = buildSet {
+        if (weight != null) add(LogField.WEIGHT)
+        if (reps != null) add(LogField.REPS)
+        if (distance != null) add(LogField.DISTANCE)
+        if (seconds != null) add(LogField.TIME)
+    }
+    val type = row.getOrNull(10)?.takeIf { it.isNotBlank() }?.let(ExerciseType::valueOf)
+        ?: ExerciseType.entries.firstOrNull { it.fields.toSet() == inferredFields }
+        ?: throw IllegalArgumentException()
+    require(inferredFields.all { it in type.fields })
+    val note = decodeSetlyText(row[8])
+    val set = WorkoutSet("", "", date, weight, reps, distance, seconds, note, completed, routinePlanned = planned)
+    val identity = row.take(9) + type.name
+    val id = row.getOrNull(12)?.let(::decodeSetlyText)?.takeIf { it.isNotBlank() }
+        ?: importedId("setly-csv", identity, occurrences)
+    require(id.length <= 256 && id.none { it.isISOControl() })
+    require(name.isNotBlank() && category.isNotBlank())
+    require(
+        if (completed) validateSet(Exercise("", name, category, type), set)
+        else type.fields.mapNotNull(set::value).all { it.isFinite() && it >= 0 }
+    )
+    return FitNotesSet(name, category, type, set.copy(id = id))
 }
 
 private fun toMeasurement(row: List<String>, occurrences: MutableMap<List<String>, Int>): FitNotesMeasurement {
@@ -167,7 +225,7 @@ private class CsvRecords(private val reader: Reader) {
         return buildList {
             while (true) {
                 add(readField())
-                require(size <= columns.size + 1) { "The CSV has too many columns." }
+                require(size <= setlyWorkoutCsvColumns.size) { "The CSV has too many columns." }
                 when (next) {
                     ','.code -> advance()
                     '\r'.code -> {

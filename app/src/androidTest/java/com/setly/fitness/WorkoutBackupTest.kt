@@ -35,6 +35,39 @@ import com.setly.fitness.domain.Exercise
 import com.setly.fitness.domain.ExerciseType
 
 class WorkoutBackupTest {
+    @Test fun restoresAppPreferencesOnlyWhenRequested() = runBlocking {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val db = Room.inMemoryDatabaseBuilder(context, WorkoutDatabase::class.java).build()
+        try {
+            LocalWorkoutRepository(db.workoutDao()).initialize()
+            val original = com.setly.fitness.domain.settings.AppSettings(
+                theme = com.setly.fitness.domain.settings.AppTheme.DARK, autoSelectNextSet = true,
+                trackPersonalRecords = false
+            )
+            val state = kotlinx.coroutines.flow.MutableStateFlow(original)
+            val preferences = object : com.setly.fitness.domain.settings.SettingsRepository {
+                override val settings = state
+                override suspend fun update(
+                    transform: (com.setly.fitness.domain.settings.AppSettings) -> com.setly.fitness.domain.settings.AppSettings
+                ) {
+                    state.value = transform(state.value)
+                }
+            }
+            val backup = WorkoutBackup(db, preferences)
+            val output = ByteArrayOutputStream()
+            backup.export { output }
+            val snapshot = backup.inspect { output.toByteArray().inputStream() }
+            val local = com.setly.fitness.domain.settings.AppSettings(onboardingComplete = true, dismissedGuides = setOf("calendar"))
+            state.value = local
+            backup.restore(snapshot)
+            assertEquals(local, state.value)
+            backup.restorePreferences(snapshot)
+            assertEquals(original.copy(onboardingComplete = true, dismissedGuides = setOf("calendar")), state.value)
+        } finally {
+            db.close()
+        }
+    }
+
     @Test fun restoresLocalDataAndRollsBackAnInvalidForeignKey() = runBlocking {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val db = Room.inMemoryDatabaseBuilder(context, WorkoutDatabase::class.java).build()
@@ -123,6 +156,7 @@ class WorkoutBackupTest {
                 remove("rep_max_favourites")
                 remove("routine_group_members")
                 remove("routine_groups")
+                remove("routine_set_logs")
                 getJSONArray("routines").getJSONArray(0).remove(2)
                 getJSONArray("routine_exercises").apply {
                     repeat(length()) { getJSONArray(it).remove(8) }

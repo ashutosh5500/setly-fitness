@@ -71,12 +71,15 @@ class DriveWorkoutBackupTest {
                 listing.add(url)
                 val response = when {
                     "alt=media" in url -> payload
-                    "pageToken=second" in url -> """{"files":[{"id":"saved"}]}"""
-                    else -> """{"files":[],"nextPageToken":"second"}"""
+                    "pageToken=second" in url -> """{"files":[{"id":"saved","modifiedTime":"2026-01-08T10:00:00Z","size":"123"}]}"""
+                    else -> """{"files":[{"id":"newer","modifiedTime":"2026-01-09T10:00:00Z","size":"345"}],"nextPageToken":"second"}"""
                 }
                 FakeConnection(url, 200, response)
             }
-            val preview = cloud.downloadLatest(backup)
+            val versions = cloud.listVersions()
+            assertEquals(listOf("newer", "saved"), versions.map { it.id })
+            assertEquals(123L, versions.last().bytes)
+            val preview = cloud.download(versions.last().id, backup)
             assertEquals("Current device data", repository.workoutComment(date).first())
             assertTrue(listing.last().endsWith("/saved?alt=media"))
             backup.restore(preview)

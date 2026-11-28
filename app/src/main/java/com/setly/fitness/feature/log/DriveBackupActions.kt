@@ -78,7 +78,7 @@ internal fun rememberDriveBackupActions(model: WorkoutViewModel, onNotice: (Stri
         }
         when (action) {
             DriveAction.UPLOAD -> model.saveDriveBackup(token) { notice("Setly backup saved to Google Drive.") }
-            DriveAction.RESTORE -> model.inspectDriveBackup(token)
+            DriveAction.RESTORE -> model.listDriveBackups(token)
             DriveAction.ENABLE_DAILY -> model.saveDriveBackup(token) { fileId ->
                 scheduleDriveBackup(context.applicationContext, fileId)
                 notice("Initial backup saved. Setly will update it daily when your device is online.")

@@ -16,10 +16,12 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.setly.fitness.domain.*
 import com.setly.fitness.domain.settings.*
+import java.time.DayOfWeek
 import java.time.LocalDate
 import java.util.UUID
 
@@ -32,6 +34,7 @@ internal fun RoutineScreen(
     busy: Boolean,
     routineId: String?,
     dayId: String?,
+    weekStart: DayOfWeek = DayOfWeek.SUNDAY,
     onRoutine: (String?) -> Unit,
     onDay: (String?) -> Unit,
     onOpenExercise: (String) -> Unit
@@ -39,6 +42,7 @@ internal fun RoutineScreen(
     val routines by model.routines.collectAsStateWithLifecycle()
     val routine = routines.find { it.id == routineId }
     val day = routine?.days?.find { it.id == dayId }
+    var addedMessage by rememberSaveable(dayId) { mutableStateOf<String?>(null) }
     val byId = remember(exercises) { exercises.associateBy { it.id } }
     var dialog by rememberSaveable(routineId, dayId) { mutableStateOf<String?>(null) }
     var editingExerciseId by rememberSaveable(dayId) { mutableStateOf<String?>(null) }
@@ -57,10 +61,15 @@ internal fun RoutineScreen(
             }
         } else if (routine != null && dayId == null) {
             Text(routine.name, style = MaterialTheme.typography.headlineSmall)
-            if (routine.notes.isNotBlank()) Text(routine.notes, Modifier.padding(vertical = 4.dp))
+            if (routine.notes.isNotBlank()) Text(routine.notes, Modifier.padding(vertical = 4.dp),
+                maxLines = 4, overflow = TextOverflow.Ellipsis)
             Row {
                 TextButton(onClick = { dialog = "renameRoutine" }, enabled = !busy) { Text("Rename") }
                 TextButton(onClick = { dialog = "deleteRoutine" }, enabled = !busy) { Text("Delete routine") }
+            }
+            Row {
+                TextButton(onClick = { dialog = "notes" }, enabled = !busy) { Text("Edit notes") }
+                TextButton(onClick = { dialog = "duplicate" }, enabled = !busy) { Text("Duplicate routine") }
             }
             Button(onClick = { dialog = "newDay" }, enabled = !busy) { Text("Add workout day") }
             if (routine.days.isEmpty()) Text("Add a day to start planning exercises.", Modifier.padding(vertical = 16.dp))
@@ -89,6 +98,10 @@ internal fun RoutineScreen(
                     Text("Start routine")
                 }
             }
+            TextButton(onClick = { dialog = "addFromWorkout" }, enabled = !busy) {
+                Text("Add exercises from workout")
+            }
+            addedMessage?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
             if (day.exercises.isEmpty()) Text("Add exercises and set targets for this day.", Modifier.padding(vertical = 16.dp))
             val groupsByExercise = day.groups.flatMap { group -> group.exerciseIds.map { it to group } }.toMap()
             if (day.exercises.map { it.exerciseId }.distinct().count { it !in groupsByExercise } >= 2) {
@@ -152,6 +165,60 @@ internal fun RoutineScreen(
                 if (id != null) model.saveRoutine(id, name) { close(); onRoutine(id) }
             }
         }
+        "duplicate" -> if (routine != null) {
+            RoutineNameDialog("Duplicate routine", "${routine.name} copy", busy, close) { name ->
+                model.duplicateRoutine(routine.id, name) { id -> close(); onRoutine(id) }
+            }
+        }
+        "notes" -> if (routine != null) {
+            RoutineNotesDialog(routine.notes, busy, close) { notes ->
+                model.updateRoutineNotes(routine.id, notes, close)
+            }
+        }
+        "addFromWorkout" -> if (day != null) {
+            WorkoutCalendar(
+                date = date, exercises = exercises, datesFor = model::workoutCategories,
+                onDismiss = close, choosingCopySource = true, weekStart = weekStart,
+                titleOverride = "Choose a previous workout",
+                onSelect = { source ->
+                    close()
+                    model.addRoutineExercisesFromWorkout(day.id, source) { count ->
+                        addedMessage = when (count) {
+                            0 -> "No new logged exercises to add."
+                            1 -> "Added 1 exercise using previous workout values."
+                            else -> "Added $count exercises using previous workout values."
+                        }
+                    }
+                }
+            )
+        }
+        "moveExercise" -> if (routine != null && day != null) {
+            val entry = day.exercises.find { it.id == editingEntryId }
+            if (entry != null) {
+                val choices = routine.days.filter { candidate ->
+                    candidate.id != day.id && candidate.exercises.none { it.exerciseId == entry.exerciseId }
+                }
+                AlertDialog(
+                    onDismissRequest = { if (!busy) close() },
+                    title = { Text("Move exercise to another day") },
+                    text = {
+                        Column(Modifier.verticalScroll(rememberScrollState())) {
+                            if (choices.isEmpty()) Text("No other day can accept this exercise.")
+                            if (choices.isNotEmpty() && day.groups.any { entry.exerciseId in it.exerciseIds }) {
+                                Text("Moving the exercise removes it from its group on this day.")
+                            }
+                            for (choice in choices) {
+                                TextButton(
+                                    enabled = !busy,
+                                    onClick = { model.moveExerciseToRoutineDay(entry.id, choice.id, close) }
+                                ) { Text(choice.name) }
+                            }
+                        }
+                    },
+                    confirmButton = { TextButton(onClick = close, enabled = !busy) { Text("Cancel") } }
+                )
+            }
+        }
         "newDay", "renameDay" -> if (routine != null) {
             val editing = dialog == "renameDay"
             RoutineNameDialog(if (editing) "Rename workout day" else "Add workout day", if (editing) day?.name.orEmpty() else "", busy, close) { name ->
@@ -194,7 +261,8 @@ internal fun RoutineScreen(
             val item = day.exercises.find { it.id == editingEntryId }
             if (exercise != null) RoutineTargetDialog(
                 exercise, item, units, busy, close,
-                onRemove = item?.let { { dialog = "deleteExercise" } }
+                onRemove = item?.let { { dialog = "deleteExercise" } },
+                onMove = if (item != null && routine.days.size > 1) ({ dialog = "moveExercise" }) else null
             ) { entry ->
                 model.saveRoutineExercise(day.id, entry, close)
             }
@@ -271,6 +339,21 @@ private fun RoutineNameDialog(title: String, original: String, busy: Boolean, on
 }
 
 @Composable
+private fun RoutineNotesDialog(notes: String, busy: Boolean, onDismiss: () -> Unit, onSave: (String) -> Unit) {
+    var text by rememberSaveable { mutableStateOf(notes) }
+    AlertDialog(
+        onDismissRequest = { if (!busy) onDismiss() },
+        title = { Text("Edit routine notes") },
+        text = {
+            OutlinedTextField(text, { text = it }, label = { Text("Notes") }, enabled = !busy,
+                minLines = 3, modifier = Modifier.fillMaxWidth())
+        },
+        confirmButton = { TextButton(onClick = { onSave(text) }, enabled = !busy) { Text("Save") } },
+        dismissButton = { TextButton(onClick = onDismiss, enabled = !busy) { Text("Cancel") } }
+    )
+}
+
+@Composable
 private fun RoutineDeleteDialog(title: String, busy: Boolean, onDismiss: () -> Unit, onDelete: () -> Unit) {
     AlertDialog(
         onDismissRequest = { if (!busy) onDismiss() },
@@ -323,6 +406,7 @@ private fun RoutineTargetDialog(
     busy: Boolean,
     onDismiss: () -> Unit,
     onRemove: (() -> Unit)?,
+    onMove: (() -> Unit)?,
     onSave: (RoutineExercise) -> Unit
 ) {
     var count by rememberSaveable { mutableStateOf((existing?.setCount?.coerceAtLeast(1) ?: 3).toString()) }
@@ -391,6 +475,7 @@ private fun RoutineTargetDialog(
                         }
                     }
                 }
+                if (onMove != null) TextButton(onClick = onMove, enabled = !busy) { Text("Move to another day") }
                 if (onRemove != null) TextButton(onClick = onRemove, enabled = !busy) { Text("Remove exercise") }
             }
         },
