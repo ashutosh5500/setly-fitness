@@ -6,6 +6,10 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.*
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.platform.LocalContext
 import com.google.android.gms.auth.api.identity.AuthorizationResult
@@ -23,9 +27,16 @@ import java.time.format.FormatStyle
 import com.setly.fitness.data.authorizeDriveBackup
 import com.setly.fitness.data.scheduleDriveBackup
 import com.setly.fitness.data.DRIVE_BACKUP_SCOPE
+import com.setly.fitness.data.DRIVE_SYNC_WORK
+import com.setly.fitness.data.DRIVE_SYNC_STATUS
+import com.setly.fitness.data.DriveSyncChoice
+import com.setly.fitness.data.DriveSyncResult
+import com.setly.fitness.data.driveSyncPreferences
+import com.setly.fitness.data.stopDriveSync
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.CancellationException
 
-private enum class DriveAction { UPLOAD, RESTORE, ENABLE_DAILY }
+private enum class DriveAction { UPLOAD, RESTORE, ENABLE_DAILY, SYNC, SYNC_KEEP, SYNC_REMOTE }
 
 internal data class DriveBackupActions(
     val pending: Boolean,
@@ -33,7 +44,11 @@ internal data class DriveBackupActions(
     val restore: () -> Unit,
     val dailyEnabled: Boolean,
     val dailyStatus: String,
-    val toggleDaily: () -> Unit
+    val toggleDaily: () -> Unit,
+    val syncEnabled: Boolean,
+    val syncStatus: String,
+    val sync: () -> Unit,
+    val disableSync: () -> Unit
 )
 
 @Composable
@@ -46,6 +61,27 @@ internal fun rememberDriveBackupActions(model: WorkoutViewModel, onNotice: (Stri
     val jobs = remember(manager) { manager?.getWorkInfosForUniqueWorkFlow(DRIVE_BACKUP_WORK) }
     val work = jobs?.collectAsStateWithLifecycle(initialValue = emptyList<WorkInfo>())?.value.orEmpty()
     val dailyEnabled = work.any { !it.state.isFinished }
+    val scope = rememberCoroutineScope()
+    val syncJobs = remember(manager) { manager?.getWorkInfosForUniqueWorkFlow(DRIVE_SYNC_WORK) }
+    val syncEnabled = syncJobs?.collectAsStateWithLifecycle(initialValue = emptyList<WorkInfo>())
+        ?.value.orEmpty().any { !it.state.isFinished }
+    val syncPreferences = remember(context) { driveSyncPreferences(context.applicationContext) }
+    var currentSyncStatus by remember(syncPreferences) { mutableStateOf(syncPreferences.getString(DRIVE_SYNC_STATUS, null)) }
+    DisposableEffect(syncPreferences) {
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
+            currentSyncStatus = syncPreferences.getString(DRIVE_SYNC_STATUS, null)
+        }
+        syncPreferences.registerOnSharedPreferenceChangeListener(listener)
+        onDispose { syncPreferences.unregisterOnSharedPreferenceChangeListener(listener) }
+    }
+    val syncStatus = when (currentSyncStatus) {
+        "conflict" -> "Both copies need review. Sync now to choose a copy."
+        "retry" -> "Waiting to retry."
+        "reconnect" -> "Sync paused. Sync now to reconnect."
+        "synced" -> "Workout history synced."
+        else -> "Sync workouts and routines with your other devices."
+    }
+    var conflict by remember { mutableStateOf<DriveSyncResult.Conflict?>(null) }
     val preferences = remember(context) { driveBackupPreferences(context.applicationContext) }
     var status by remember(preferences) { mutableStateOf(preferences.getString(DRIVE_BACKUP_STATUS, null)) }
     DisposableEffect(preferences, model.supportsBackup) {
@@ -58,11 +94,11 @@ internal fun rememberDriveBackupActions(model: WorkoutViewModel, onNotice: (Stri
     val dailyStatus = when (val value = status) {
         "reconnect" -> "Backup paused. Disable and re-enable to reconnect."
         "retry" -> "Upload failed. Setly will retry when online."
-        null -> "Your device will update the snapshot when online."
+        null -> "Setly will save a daily version when this device is online."
         else -> runCatching {
             val date = Instant.parse(value).atZone(ZoneId.systemDefault())
             "Last saved ${date.format(DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM))}"
-        }.getOrDefault("Your device will update the snapshot when online.")
+        }.getOrDefault("Setly will save a daily version when this device is online.")
     }
     var request by rememberSaveable { mutableStateOf<DriveAction?>(null) }
     var showingConsent by rememberSaveable { mutableStateOf(false) }
@@ -81,7 +117,27 @@ internal fun rememberDriveBackupActions(model: WorkoutViewModel, onNotice: (Stri
             DriveAction.RESTORE -> model.listDriveBackups(token)
             DriveAction.ENABLE_DAILY -> model.saveDriveBackup(token) { fileId ->
                 scheduleDriveBackup(context.applicationContext, fileId)
-                notice("Initial backup saved. Setly will update it daily when your device is online.")
+                notice("Initial backup saved. Setly will keep up to five scheduled versions for this device.")
+            }
+            DriveAction.SYNC, DriveAction.SYNC_KEEP, DriveAction.SYNC_REMOTE -> {
+                val choice = when (action) {
+                    DriveAction.SYNC_KEEP -> DriveSyncChoice.KeepDevice
+                    DriveAction.SYNC_REMOTE -> DriveSyncChoice.UseNewestDrive
+                    else -> DriveSyncChoice.Automatic
+                }
+                model.syncWithDrive(context.applicationContext, token, choice, conflict) { result ->
+                    when (result) {
+                        is DriveSyncResult.Synced -> {
+                            conflict = null
+                            notice("Workout history synced with Google Drive.")
+                        }
+                        is DriveSyncResult.Conflict -> conflict = result
+                        DriveSyncResult.LocalChanged -> {
+                            conflict = null
+                            notice("Workout history changed during sync. Try again.")
+                        }
+                    }
+                }
             }
             null -> Unit
         }
@@ -120,6 +176,23 @@ internal fun rememberDriveBackupActions(model: WorkoutViewModel, onNotice: (Stri
             notice("Could not authorize access to Google Drive.")
         }
     }
+    if (conflict != null && request == null && !showingConsent) {
+        val syncing by model.busy.collectAsStateWithLifecycle()
+        AlertDialog(
+            onDismissRequest = { if (!syncing) conflict = null },
+            title = { Text("Choose which workout history to sync") },
+            text = { Text("This device and Google Drive have different histories. Choose which copy to use across devices. Setly keeps the earlier Drive versions and backs up this device before replacing it.") },
+            confirmButton = {
+                Column {
+                    TextButton(enabled = !syncing, onClick = { request = DriveAction.SYNC_KEEP }) { Text("Keep this device") }
+                    TextButton(enabled = !syncing, onClick = { request = DriveAction.SYNC_REMOTE }) { Text("Use newest Drive copy") }
+                }
+            },
+            dismissButton = {
+                TextButton(enabled = !syncing, onClick = { conflict = null }) { Text("Cancel") }
+            }
+        )
+    }
     return DriveBackupActions(
         pending = request != null,
         upload = { request = DriveAction.UPLOAD },
@@ -129,6 +202,21 @@ internal fun rememberDriveBackupActions(model: WorkoutViewModel, onNotice: (Stri
         toggleDaily = {
             if (dailyEnabled) manager?.cancelUniqueWork(DRIVE_BACKUP_WORK)
             else request = DriveAction.ENABLE_DAILY
+        },
+        syncEnabled = syncEnabled,
+        syncStatus = syncStatus,
+        sync = { request = DriveAction.SYNC },
+        disableSync = {
+            scope.launch {
+                try {
+                    stopDriveSync(context.applicationContext)
+                    conflict = null
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    notice("Could not turn off Drive sync.")
+                }
+            }
         }
     )
 }

@@ -32,6 +32,21 @@ class LocalWorkoutRepository(private val dao: WorkoutDao) : WorkoutRepository {
         dao.addMeasurementType(MeasurementTypeEntity(type.id, type.name.trim(), type.unit.trim()))
     }
 
+    override suspend fun renameMeasurementType(id: String, name: String) {
+        val trimmed = name.trim()
+        require(trimmed.isNotEmpty()) { "Enter a measurement name." }
+        dao.renameCustomMeasurement(id, trimmed)
+    }
+
+    override suspend fun removeMeasurementType(id: String) = dao.removeCustomMeasurement(id)
+
+    override suspend fun changeMeasurementUnit(id: String, previousUnit: String, unit: String, factor: Double?) {
+        val trimmed = unit.trim()
+        require(trimmed.isNotEmpty()) { "Enter a measurement unit." }
+        require(factor == null || (factor.isFinite() && factor > 0)) { "Enter a positive conversion factor." }
+        dao.changeMeasurementUnit(id, previousUnit, trimmed, factor)
+    }
+
     override suspend fun saveMeasurement(entry: MeasurementEntry, editing: Boolean) {
         require(entry.value.isFinite() && entry.value > 0) { "Enter a positive measurement." }
         val row = MeasurementEntryEntity(entry.id, entry.typeId, entry.date.toString(), entry.value, entry.time, entry.comment)
@@ -263,6 +278,8 @@ class LocalWorkoutRepository(private val dao: WorkoutDao) : WorkoutRepository {
         dao.removeWorkoutExercise(date.toString(), exerciseId, System.currentTimeMillis())
 
     override suspend fun deleteSet(id: String) = dao.deleteSet(id, System.currentTimeMillis())
+
+    override suspend fun deleteWorkoutHistory() = dao.deleteWorkoutHistory()
 }
 
 private fun SetEntity.toDomain() = WorkoutSet(id, exerciseId, LocalDate.parse(date), weightKg, reps,

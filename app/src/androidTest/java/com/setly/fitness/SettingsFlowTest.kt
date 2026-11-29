@@ -86,6 +86,80 @@ class SettingsFlowTest {
         } finally { database.close() }
     }
 
+    @Test fun replaysGuidesAndDeletesOnlyWorkoutHistoryAfterConfirmation() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val database = Room.inMemoryDatabaseBuilder(context, WorkoutDatabase::class.java).build()
+        try {
+            val repository = LocalWorkoutRepository(database.workoutDao())
+            val today = LocalDate.now()
+            val exerciseId = "catalogue-flat-barbell-bench-press"
+            val set = com.setly.fitness.domain.WorkoutSet("test", exerciseId, today, weightKg = 50.0, reps = 5)
+            val reading = com.setly.fitness.domain.MeasurementEntry("body-weight", today, 70.0)
+            runBlocking {
+                repository.initialize()
+                repository.saveSet(set)
+                repository.saveSet(set.copy(id = "older", date = today.minusDays(3)))
+                repository.saveWorkoutComment(today, "Workout history")
+                repository.startWorkoutTimer(today)
+                repository.saveMeasurement(reading, editing = false)
+            }
+            val model = WorkoutViewModel(repository, SavedStateHandle())
+            var settings by mutableStateOf(AppSettings(onboardingComplete = true, dismissedGuides = setOf("home")))
+            var exits = 0
+            compose.setContent {
+                SetlyTheme {
+                    WorkoutScreen(model, settings, onSettingsChange = { settings = it }, onExit = { exits++ })
+                }
+            }
+            openSettings()
+            compose.onNodeWithText("Workout log display").performScrollTo().performClick()
+            compose.onNodeWithText("Category names").performClick()
+            compose.onNodeWithText("Set counts").performClick()
+            compose.onNodeWithText("Done").performClick()
+            compose.onNodeWithText("Workout log navigation").performScrollTo().performClick()
+            compose.onNodeWithText("Skip empty days").performClick()
+            compose.onNodeWithText("Confirm before exiting").performClick()
+            compose.onNodeWithText("Done").performClick()
+            compose.onNodeWithContentDescription("Navigate up").performClick()
+            compose.onNodeWithText("1 set").assertIsDisplayed()
+            compose.onNodeWithText("Chest").assertDoesNotExist()
+            compose.onNodeWithContentDescription("Previous Day").performClick()
+            compose.waitUntil(5000) { model.date.value == today.minusDays(3).toString() }
+            compose.onNodeWithContentDescription("Next Day").performClick()
+            compose.waitUntil(5000) { model.date.value == today.toString() }
+
+            val instrumentation = InstrumentationRegistry.getInstrumentation()
+            instrumentation.sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK)
+            compose.onNodeWithText("Exit Setly?").assertIsDisplayed()
+            compose.onNodeWithText("Cancel").performClick()
+            compose.runOnIdle { assertEquals(0, exits) }
+            instrumentation.sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK)
+            compose.onNodeWithText("Exit").performClick()
+            compose.runOnIdle { assertEquals(1, exits) }
+
+            openSettings()
+            compose.onNodeWithText("Replay guides").performScrollTo().performClick()
+            compose.onNodeWithText("Replay").performClick()
+            compose.runOnIdle { assertTrue(settings.dismissedGuides.isEmpty()) }
+
+            compose.onNodeWithText("Delete workout history").performScrollTo().performClick()
+            compose.onNodeWithText("Cancel").performClick()
+            assertEquals(listOf(set), runBlocking { repository.sets(today).first() })
+            compose.onNodeWithText("Delete workout history").performScrollTo().performClick()
+            compose.onNodeWithText("Delete history").performClick()
+            compose.waitUntil(5000) { runBlocking { repository.sets(today).first().isEmpty() } }
+            runBlocking {
+                assertTrue(repository.sets(today.minusDays(3)).first().isEmpty())
+                assertEquals("", repository.workoutComment(today).first())
+                assertNull(repository.workoutTiming(today).first())
+                assertEquals(listOf(reading), repository.measurements("body-weight").first())
+                assertTrue(repository.exercises().first().any { it.id == exerciseId })
+            }
+        } finally {
+            database.close()
+        }
+    }
+
     private fun openSettings() {
         compose.onNodeWithContentDescription("Overflow").performClick()
         compose.onNodeWithText("Settings").performClick()

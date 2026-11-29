@@ -5,6 +5,10 @@ import androidx.lifecycle.SavedStateHandle
 import com.setly.fitness.data.PreparedWorkoutBackup
 import com.setly.fitness.data.WorkoutBackup
 import com.setly.fitness.data.DriveWorkoutBackup
+import com.setly.fitness.data.DriveSyncChoice
+import com.setly.fitness.data.DriveSyncResult
+import com.setly.fitness.data.runDriveSync
+import com.setly.fitness.data.scheduleDriveSync
 import com.setly.fitness.data.DriveBackupVersion
 import com.setly.fitness.data.FitNotesImport
 import com.setly.fitness.data.readFitNotesFile
@@ -87,6 +91,18 @@ class WorkoutViewModel(
     internal val driveVersions = _driveVersions.asStateFlow()
     private var driveRestoreToken: String? = null
 
+    internal fun syncWithDrive(
+        context: Context, token: String, choice: DriveSyncChoice, conflict: DriveSyncResult.Conflict?,
+        done: (DriveSyncResult) -> Unit
+    ) {
+        val service = backup ?: return
+        perform(failureMessage = "Could not sync with Google Drive. Check your account and connection.") {
+            val result = runDriveSync(context, token, service, choice, conflict)
+            if (result is DriveSyncResult.Synced) scheduleDriveSync(context)
+            done(result)
+        }
+    }
+
     internal fun listDriveBackups(token: String) {
         if (backup == null) return
         perform(failureMessage = "Could not list Google Drive backups.") {
@@ -106,6 +122,30 @@ class WorkoutViewModel(
             cancelDriveBackupSelection()
             _preparedBackup.value = null
             _preparedBackup.value = withContext(Dispatchers.IO) { DriveWorkoutBackup(token).download(file.id, service) }
+        }
+    }
+
+    internal fun saveDriveBackupCopy(fileId: String, open: () -> OutputStream, done: () -> Unit) {
+        perform(failureMessage = "Could not download this Google Drive backup.") {
+            val token = driveRestoreToken
+            require(token != null && _driveVersions.value.orEmpty().any { it.id == fileId }) {
+                "Open Google Drive backups again and choose a snapshot."
+            }
+            withContext(Dispatchers.IO) { DriveWorkoutBackup(token).saveCopy(fileId, open) }
+            done()
+        }
+    }
+
+    internal fun deleteDriveBackupVersion(fileId: String, done: () -> Unit) {
+        perform(failureMessage = "Could not delete this Google Drive backup.") {
+            val token = driveRestoreToken
+            require(token != null && _driveVersions.value.orEmpty().any { it.id == fileId }) {
+                "Open Google Drive backups again and choose a snapshot."
+            }
+            withContext(Dispatchers.IO) { DriveWorkoutBackup(token).deleteVersion(fileId) }
+            val remaining = _driveVersions.value.orEmpty().filterNot { it.id == fileId }
+            if (remaining.isEmpty()) cancelDriveBackupSelection() else _driveVersions.value = remaining
+            done()
         }
     }
 
@@ -158,6 +198,22 @@ class WorkoutViewModel(
 
     fun addMeasurementType(type: MeasurementType, done: () -> Unit) = perform {
         repository.addMeasurementType(type)
+        done()
+    }
+
+    fun renameMeasurementType(id: String, name: String, done: () -> Unit) = perform {
+        repository.renameMeasurementType(id, name)
+        done()
+    }
+
+    fun changeMeasurementUnit(type: MeasurementType, unit: String, factor: Double?, done: () -> Unit) =
+        perform("Could not update the measurement unit.") {
+            repository.changeMeasurementUnit(type.id, type.unit, unit, factor)
+            done()
+        }
+
+    fun removeMeasurementType(id: String, done: () -> Unit) = perform {
+        repository.removeMeasurementType(id)
         done()
     }
 
@@ -251,7 +307,19 @@ class WorkoutViewModel(
     private val _error = MutableStateFlow<String?>(null)
     val error = _error.asStateFlow()
     init { perform { repository.initialize() } }
-    fun moveDate(days: Long) { saved["date"] = LocalDate.parse(date.value).plusDays(days).toString() }
+    fun moveDate(days: Long, skipEmpty: Boolean = false) {
+        val origin = LocalDate.parse(date.value)
+        if (!skipEmpty) {
+            setDate(origin.plusDays(days))
+            return
+        }
+        perform("Could not find the next workout day.") {
+            val dates = repository.workoutCategories(null, null).first().keys + LocalDate.now()
+            val destination = if (days < 0) dates.filter { it < origin }.maxOrNull()
+                else dates.filter { it > origin }.minOrNull()
+            if (destination != null && date.value == origin.toString()) setDate(destination)
+        }
+    }
     fun today() { setDate(LocalDate.now()) }
     fun setDate(date: LocalDate) { saved["date"] = date.toString() }
     internal fun saveRoutineGroup(dayId: String, group: RoutineGroup, done: () -> Unit) =
@@ -291,6 +359,7 @@ class WorkoutViewModel(
     }
 
     internal fun saveWorkoutTiming(timing: WorkoutTiming, done: () -> Unit) = perform("Could not save the workout time.") {
+        require(timing.end != null && timing.end > timing.start) { "End time must be after start time." }
         repository.saveWorkoutTiming(timing)
         done()
     }
@@ -357,9 +426,23 @@ class WorkoutViewModel(
         select(exercise.id)
         done()
     }
-    fun save(exercise: Exercise, set: WorkoutSet, settings: AppSettings = AppSettings(), done: () -> Unit) = perform {
+    fun save(
+        exercise: Exercise, set: WorkoutSet, settings: AppSettings = AppSettings(),
+        onNewRecord: ((Int) -> Unit)? = null, done: () -> Unit
+    ) = perform {
         require(validateSet(exercise, set)) { "Enter at least one positive value and keep all other values nonnegative." }
+        val previous = if (onNewRecord != null && settings.trackPersonalRecords &&
+            exercise.type == ExerciseType.WEIGHT_REPS && set.completed &&
+            (set.reps ?: 0) > 0 && (set.weightKg ?: 0.0) > 0
+        ) repository.history(exercise.id).first() else null
+        val isRecord = previous?.let { history ->
+            withContext(Dispatchers.Default) {
+                exercisePersonalRecords(exercise, history.filterNot { it.id == set.id } + set)
+                    .any { it.set.id == set.id && it.actualBest }
+            }
+        } == true
         repository.saveSet(set, settings)
+        if (isRecord) onNewRecord?.invoke(requireNotNull(set.reps))
         done()
     }
     fun replaceExercise(day: LocalDate, exerciseId: String, replacementId: String, done: () -> Unit) = perform {
@@ -405,6 +488,11 @@ class WorkoutViewModel(
         }
 
     fun delete(id: String) = perform { repository.deleteSet(id) }
+
+    fun deleteWorkoutHistory(done: () -> Unit) = perform("Could not delete workout history.") {
+        repository.deleteWorkoutHistory()
+        done()
+    }
     private fun perform(
         failureMessage: String = "Unable to save. Check for a duplicate exercise name and try again.",
         action: suspend () -> Unit

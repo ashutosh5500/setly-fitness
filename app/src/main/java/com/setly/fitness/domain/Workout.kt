@@ -100,4 +100,5 @@ interface WorkoutRepository : RoutineRepository, BodyMeasurementRepository {
     suspend fun replaceWorkoutExercise(date: LocalDate, exerciseId: String, replacementId: String)
     suspend fun removeWorkoutExercise(date: LocalDate, exerciseId: String)
     suspend fun deleteSet(id: String)
+    suspend fun deleteWorkoutHistory()
 }

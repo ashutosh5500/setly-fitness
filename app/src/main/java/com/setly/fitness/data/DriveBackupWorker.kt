@@ -62,7 +62,10 @@ class DriveBackupWorker(context: Context, parameters: WorkerParameters) : Corout
                 return Result.failure()
             }
             val database = WorkoutStore.database(applicationContext as Application)
-            withContext(Dispatchers.IO) { DriveWorkoutBackup(token).upload(WorkoutBackup(database, DataStoreSettingsRepository(applicationContext)), fileId) }
+            val backup = WorkoutBackup(database, DataStoreSettingsRepository(applicationContext))
+            withContext(Dispatchers.IO) {
+                DriveWorkoutBackup(token).rotateDaily(backup, fileId, java.time.LocalDate.now(java.time.ZoneOffset.UTC))
+            }
             recordDriveBackupStatus(applicationContext, Instant.now().toString())
             return Result.success()
         } catch (cancelled: CancellationException) {

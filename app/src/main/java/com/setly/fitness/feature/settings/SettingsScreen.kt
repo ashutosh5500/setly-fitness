@@ -96,7 +96,12 @@ fun SettingsScreen(
     onDriveRestore: (() -> Unit)? = null,
     driveDailyEnabled: Boolean = false,
     driveDailyStatus: String = "",
-    onToggleDriveDaily: (() -> Unit)? = null
+    onToggleDriveDaily: (() -> Unit)? = null,
+    onDeleteWorkoutHistory: (() -> Unit)? = null,
+    driveSyncEnabled: Boolean = false,
+    driveSyncStatus: String = "",
+    onDriveSync: (() -> Unit)? = null,
+    onDisableDriveSync: (() -> Unit)? = null
 ) {
     var dialog by rememberSaveable { mutableStateOf<String?>(null) }
     Surface(Modifier.fillMaxSize()) {
@@ -128,6 +133,15 @@ fun SettingsScreen(
                 }
                 ToggleSetting("Keep Screen On", "Prevent the device from sleeping while the training screen is open",
                     settings.keepScreenOn, !busy) { onChange(settings.copy(keepScreenOn = it)) }
+                SettingRow("Workout log display", "Choose which exercise details appear on the home screen", !busy) {
+                    dialog = "homeDisplay"
+                }
+                SettingRow("Workout log navigation", "Set how day navigation and Back work", !busy) {
+                    dialog = "homeNavigation"
+                }
+                SettingRow("Replay guides", "Show first-visit tips again", !busy && settings.dismissedGuides.isNotEmpty()) {
+                    dialog = "replayGuides"
+                }
                 if (onExport != null) {
                     Text("DATA", color = ReferenceAccent, modifier = Modifier.padding(vertical = 12.dp))
                     SettingRow("Export workout CSV", "Save workout history for a spreadsheet",
@@ -144,12 +158,24 @@ fun SettingsScreen(
                 if (onToggleDriveDaily != null) SettingRow(
                     if (driveDailyEnabled) "Disable daily Drive backup" else "Enable daily Drive backup",
                     if (driveDailyEnabled) driveDailyStatus
-                    else "Save a backup now and update it daily when online",
+                    else "Save a backup now and keep up to five scheduled versions from this device",
                     !busy && !exporting, onToggleDriveDaily)
                 if (onDriveRestore != null) SettingRow("Restore from Google Drive", "Choose a saved snapshot in your Google account",
                     !busy && !exporting, onDriveRestore)
+                if (onDriveSync != null) {
+                    SettingRow(if (driveSyncEnabled) "Sync with Drive now" else "Enable Drive sync",
+                        driveSyncStatus, !busy && !exporting, onDriveSync)
+                }
+                if (driveSyncEnabled && onDisableDriveSync != null) {
+                    SettingRow("Turn off Drive sync", "Stop automatic sync on this device",
+                        !busy && !exporting, onDisableDriveSync)
+                }
                 if (onImportFitNotes != null) SettingRow("Import workout data", "Add data from a FitNotes backup or a Setly or FitNotes CSV",
                     !busy && !exporting, onImportFitNotes)
+                if (onDeleteWorkoutHistory != null) {
+                    SettingRow("Delete workout history", "Remove all workout sets, comments, groups, and recorded times",
+                        !busy && !exporting) { dialog = "deleteWorkoutHistory" }
+                }
                 if (exporting) LinearProgressIndicator(Modifier.fillMaxWidth())
             }
         }
@@ -163,6 +189,63 @@ fun SettingsScreen(
             settings.firstDayOfWeek.ordinal, onDismiss = { dialog = null }, onSelect = {
                 onChange(settings.copy(firstDayOfWeek = DayOfWeek.entries[it])); dialog = null
             })
+        "homeNavigation" -> AlertDialog(
+            onDismissRequest = { dialog = null },
+            title = { Text("Workout log navigation") },
+            text = {
+                Column {
+                    ToggleSetting("Skip empty days", "Jump to a day with sets or to today", settings.skipEmptyWorkoutDays, !busy) {
+                        onChange(settings.copy(skipEmptyWorkoutDays = it))
+                    }
+                    ToggleSetting("Confirm before exiting", "Ask before closing Setly from the workout log", settings.confirmExit, !busy) {
+                        onChange(settings.copy(confirmExit = it))
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { dialog = null }) { Text("Done") } }
+        )
+        "homeDisplay" -> AlertDialog(
+            onDismissRequest = { dialog = null },
+            title = { Text("Workout log display") },
+            text = {
+                Column {
+                    ToggleSetting("Category names", "Show the category under each exercise", settings.showHomeCategories, !busy) {
+                        onChange(settings.copy(showHomeCategories = it))
+                    }
+                    ToggleSetting("Category colors", "Show a colored marker beside each exercise", settings.showHomeCategoryColors, !busy) {
+                        onChange(settings.copy(showHomeCategoryColors = it))
+                    }
+                    ToggleSetting("Set counts", "Show the number of sets for each exercise", settings.showHomeSetCounts, !busy) {
+                        onChange(settings.copy(showHomeSetCounts = it))
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { dialog = null }) { Text("Done") } }
+        )
+        "deleteWorkoutHistory" -> AlertDialog(
+            onDismissRequest = { dialog = null },
+            title = { Text("Delete all workout history?") },
+            text = { Text("This permanently deletes all local workout sets, comments, groups, and recorded times. Your exercise library, routines, goals, and measurements stay available.") },
+            confirmButton = {
+                TextButton(enabled = !busy && !exporting, onClick = {
+                    dialog = null
+                    onDeleteWorkoutHistory?.invoke()
+                }) { Text("Delete history") }
+            },
+            dismissButton = { TextButton(onClick = { dialog = null }) { Text("Cancel") } }
+        )
+        "replayGuides" -> AlertDialog(
+            onDismissRequest = { dialog = null },
+            title = { Text("Replay first-visit guides?") },
+            text = { Text("The tips will appear again as you open the workout log, exercise list, and calendar.") },
+            confirmButton = {
+                TextButton(enabled = !busy, onClick = {
+                    onChange(settings.copy(dismissedGuides = emptySet()))
+                    dialog = null
+                }) { Text("Replay") }
+            },
+            dismissButton = { TextButton(onClick = { dialog = null }) { Text("Cancel") } }
+        )
         "increment" -> IncrementDialog(settings, onDismiss = { dialog = null }, onSave = {
             onChange(settings.copy(weightIncrementKg = it)); dialog = null
         })

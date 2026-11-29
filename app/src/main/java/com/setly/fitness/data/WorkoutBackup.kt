@@ -51,36 +51,48 @@ internal class PreparedWorkoutBackup(
 class WorkoutBackup(private val database: WorkoutDatabase, private val settings: SettingsRepository? = null) {
     internal suspend fun export(open: () -> OutputStream) = withContext(Dispatchers.IO) {
         val snapshot = database.runInTransaction<JSONObject> {
-            val db = database.openHelper.writableDatabase
-            val data = JSONObject()
-            for (table in tables) {
-                val columns = columns(db, table)
-                val rows = JSONArray()
-                val projection = columns.joinToString(",") { quote(it.name) }
-                db.query("SELECT $projection FROM ${quote(table)}").use { cursor ->
-                    while (cursor.moveToNext()) {
-                        val row = JSONArray()
-                        for (index in columns.indices) {
-                            row.put(when (cursor.getType(index)) {
-                                Cursor.FIELD_TYPE_NULL -> JSONObject.NULL
-                                Cursor.FIELD_TYPE_INTEGER -> cursor.getLong(index)
-                                Cursor.FIELD_TYPE_FLOAT -> cursor.getDouble(index)
-                                Cursor.FIELD_TYPE_STRING -> cursor.getString(index)
-                                else -> error("Unsupported value in $table")
-                            })
-                        }
-                        rows.put(row)
-                    }
-                }
-                data.put(table, rows)
-            }
-            JSONObject().put("format", FORMAT).put("version", FORMAT_VERSION)
-                .put("schema", db.version).put("tables", data)
+            capture(database.openHelper.writableDatabase)
         }
         settings?.settings?.first()?.let { snapshot.put("settings", it.toBackupJson()) }
         val bytes = snapshot.toString().toByteArray(Charsets.UTF_8)
         require(bytes.size <= MAX_BYTES) { "This backup exceeds Setly's 16 MB file limit." }
         open().use { it.write(bytes) }
+    }
+
+    internal suspend fun syncPayload(): ByteArray = withContext(Dispatchers.IO) {
+        database.runInTransaction<ByteArray> { syncBytes(database.openHelper.writableDatabase) }
+    }
+
+    private fun syncBytes(db: SupportSQLiteDatabase): ByteArray =
+        capture(db).toString().toByteArray(Charsets.UTF_8).also {
+            require(it.size <= MAX_BYTES) { "This snapshot exceeds Setly's 16 MB file limit." }
+        }
+
+    private fun capture(db: SupportSQLiteDatabase): JSONObject {
+        val data = JSONObject()
+        for (table in tables) {
+            val columns = columns(db, table)
+            val rows = JSONArray()
+            val projection = columns.joinToString(",") { quote(it.name) }
+            db.query("SELECT $projection FROM ${quote(table)} ORDER BY $projection").use { cursor ->
+                while (cursor.moveToNext()) {
+                    val row = JSONArray()
+                    for (index in columns.indices) {
+                        row.put(when (cursor.getType(index)) {
+                            Cursor.FIELD_TYPE_NULL -> JSONObject.NULL
+                            Cursor.FIELD_TYPE_INTEGER -> cursor.getLong(index)
+                            Cursor.FIELD_TYPE_FLOAT -> cursor.getDouble(index)
+                            Cursor.FIELD_TYPE_STRING -> cursor.getString(index)
+                            else -> error("Unsupported value in $table")
+                        })
+                    }
+                    rows.put(row)
+                }
+            }
+            data.put(table, rows)
+        }
+        return JSONObject().put("format", FORMAT).put("version", FORMAT_VERSION)
+            .put("schema", db.version).put("tables", data)
     }
 
     internal suspend fun inspect(open: () -> InputStream): PreparedWorkoutBackup = withContext(Dispatchers.IO) {
@@ -198,28 +210,39 @@ class WorkoutBackup(private val database: WorkoutDatabase, private val settings:
     }
 
     internal suspend fun restore(snapshot: PreparedWorkoutBackup): Unit = withContext(Dispatchers.IO) {
-        database.runInTransaction {
-            val db = database.openHelper.writableDatabase
-            require(db.version == snapshot.schemaVersion) { "The backup database version does not match." }
-            for (table in tables.asReversed()) db.execSQL("DELETE FROM ${quote(table)}")
-            for (table in tables) {
-                val columns = columns(db, table)
-                val names = columns.joinToString(",") { quote(it.name) }
-                val arguments = columns.joinToString(",") { "?" }
-                db.compileStatement("INSERT INTO ${quote(table)} ($names) VALUES ($arguments)").use { statement ->
-                    for (row in snapshot.tableRows.getValue(table)) {
-                        statement.clearBindings()
-                        row.forEachIndexed { index, value ->
-                            when (value) {
-                                null -> statement.bindNull(index + 1)
-                                is Long -> statement.bindLong(index + 1, value)
-                                is Double -> statement.bindDouble(index + 1, value)
-                                is String -> statement.bindString(index + 1, value)
-                                else -> error("Unexpected backup value")
-                            }
+        database.runInTransaction { restoreRows(database.openHelper.writableDatabase, snapshot) }
+    }
+
+    internal suspend fun restoreForSync(snapshot: PreparedWorkoutBackup, expectedDigest: String): Boolean =
+        withContext(Dispatchers.IO) {
+            database.runInTransaction<Boolean> {
+                val db = database.openHelper.writableDatabase
+                if (syncBytes(db).sha256() != expectedDigest) return@runInTransaction false
+                restoreRows(db, snapshot)
+                true
+            }
+        }
+
+    private fun restoreRows(db: SupportSQLiteDatabase, snapshot: PreparedWorkoutBackup) {
+        require(db.version == snapshot.schemaVersion) { "The backup database version does not match." }
+        for (table in tables.asReversed()) db.execSQL("DELETE FROM ${quote(table)}")
+        for (table in tables) {
+            val columns = columns(db, table)
+            val names = columns.joinToString(",") { quote(it.name) }
+            val arguments = columns.joinToString(",") { "?" }
+            db.compileStatement("INSERT INTO ${quote(table)} ($names) VALUES ($arguments)").use { statement ->
+                for (row in snapshot.tableRows.getValue(table)) {
+                    statement.clearBindings()
+                    row.forEachIndexed { index, value ->
+                        when (value) {
+                            null -> statement.bindNull(index + 1)
+                            is Long -> statement.bindLong(index + 1, value)
+                            is Double -> statement.bindDouble(index + 1, value)
+                            is String -> statement.bindString(index + 1, value)
+                            else -> error("Unexpected backup value")
                         }
-                        statement.executeInsert()
                     }
+                    statement.executeInsert()
                 }
             }
         }

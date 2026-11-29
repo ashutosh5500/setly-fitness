@@ -60,7 +60,8 @@ fun WorkoutScreen(model: WorkoutViewModel, settings: AppSettings = AppSettings()
     timerOpenRequested: Boolean = false,
     onTimerOpened: () -> Unit = {},
     onTimerNotificationsRequested: () -> Unit = {},
-    onRestNotificationsRequested: () -> Unit = {}
+    onRestNotificationsRequested: () -> Unit = {},
+    onExit: (() -> Unit)? = null
 ) {
     val exercises by model.exercises.collectAsStateWithLifecycle()
     val observedSets by model.sets.collectAsStateWithLifecycle()
@@ -136,10 +137,27 @@ fun WorkoutScreen(model: WorkoutViewModel, settings: AppSettings = AppSettings()
             else -> route = "home"
         }
     }
+    var confirmExit by rememberSaveable { mutableStateOf(false) }
     NavigationBackHandler(
         state = rememberNavigationEventState(currentInfo = NavigationEventInfo.None),
-        isBackEnabled = route != "home", onBackCompleted = back
+        isBackEnabled = route != "home" || (settings.confirmExit && settings.onboardingComplete && onExit != null),
+        onBackCompleted = {
+            if (route == "home") confirmExit = true else back()
+        }
     )
+    if (confirmExit) {
+        AlertDialog(
+            onDismissRequest = { confirmExit = false },
+            title = { Text("Exit Setly?") },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmExit = false
+                    onExit?.invoke()
+                }) { Text("Exit") }
+            },
+            dismissButton = { TextButton(onClick = { confirmExit = false }) { Text("Cancel") } }
+        )
+    }
     val context = LocalContext.current
     val resolver = context.applicationContext.contentResolver
     val exportPicker = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
@@ -164,6 +182,16 @@ fun WorkoutScreen(model: WorkoutViewModel, settings: AppSettings = AppSettings()
             done = { notice = "Setly backup saved." }
         )
     }
+    var driveCopyId by rememberSaveable { mutableStateOf<String?>(null) }
+    val driveCopyPicker = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        val id = driveCopyId
+        driveCopyId = null
+        if (uri != null && id != null) model.saveDriveBackupCopy(
+            id,
+            open = { resolver.openOutputStream(uri, "wt") ?: error("File could not be opened") },
+            done = { notice = "Drive backup downloaded." }
+        )
+    }
     val restorePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) model.inspectBackup {
             resolver.openInputStream(uri) ?: error("File could not be opened")
@@ -185,7 +213,7 @@ fun WorkoutScreen(model: WorkoutViewModel, settings: AppSettings = AppSettings()
     }
     if (route == "settings") {
         SettingsScreen(
-            settings, settingsBusy, { updated ->
+            settings, settingsBusy || busy, { updated ->
                 onSettingsChange(updated)
                 if (!settings.workoutTimerAutoStart && updated.workoutTimerAutoStart) onTimerNotificationsRequested()
             }, back,
@@ -201,33 +229,78 @@ fun WorkoutScreen(model: WorkoutViewModel, settings: AppSettings = AppSettings()
             onDriveRestore = if (model.supportsBackup) drive.restore else null,
             driveDailyEnabled = drive.dailyEnabled,
             driveDailyStatus = drive.dailyStatus,
-            onToggleDriveDaily = if (model.supportsBackup) drive.toggleDaily else null
+            onToggleDriveDaily = if (model.supportsBackup) drive.toggleDaily else null,
+            onDeleteWorkoutHistory = { model.deleteWorkoutHistory { notice = "Workout history deleted." } },
+            driveSyncEnabled = drive.syncEnabled,
+            driveSyncStatus = drive.syncStatus,
+            onDriveSync = if (model.supportsBackup) drive.sync else null,
+            onDisableDriveSync = if (model.supportsBackup) drive.disableSync else null
         )
         val driveVersions by model.driveVersions.collectAsStateWithLifecycle()
         driveVersions?.let { versions ->
+            var pendingDeleteId by rememberSaveable { mutableStateOf<String?>(null) }
             AlertDialog(
-                onDismissRequest = model::cancelDriveBackupSelection,
+                onDismissRequest = { if (!busy) model.cancelDriveBackupSelection() },
                 title = { Text("Choose a Drive backup") },
                 text = {
                     val format = java.time.format.DateTimeFormatter.ofLocalizedDateTime(java.time.format.FormatStyle.MEDIUM)
                         .withZone(java.time.ZoneId.systemDefault())
                     LazyColumn(Modifier.fillMaxWidth().heightIn(max = 320.dp)) {
                         items(versions, key = { it.id }) { version ->
-                            TextButton(onClick = { model.inspectDriveBackup(version) }, enabled = !busy,
-                                modifier = Modifier.fillMaxWidth()) {
-                                Column(Modifier.fillMaxWidth()) {
-                                    Text(version.modifiedTime?.let(format::format) ?: "Saved snapshot")
-                                    version.bytes?.let {
-                                        Text(android.text.format.Formatter.formatFileSize(context, it),
-                                            style = MaterialTheme.typography.bodySmall)
+                            val label = version.modifiedTime?.let(format::format) ?: "Saved snapshot"
+                            var options by remember { mutableStateOf(false) }
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                TextButton(
+                                    onClick = { model.inspectDriveBackup(version) }, enabled = !busy,
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Column(Modifier.fillMaxWidth()) {
+                                        Text(label)
+                                        version.bytes?.let {
+                                            Text(android.text.format.Formatter.formatFileSize(context, it),
+                                                style = MaterialTheme.typography.bodySmall)
+                                        }
+                                    }
+                                }
+                                Box {
+                                    TextButton(onClick = { options = true }, enabled = !busy,
+                                        modifier = Modifier.semantics { contentDescription = "Options for $label" }) {
+                                        Text("More")
+                                    }
+                                    DropdownMenu(expanded = options, onDismissRequest = { options = false }) {
+                                        DropdownMenuItem(text = { Text("Download") }, onClick = {
+                                            options = false
+                                            driveCopyId = version.id
+                                            driveCopyPicker.launch("setly-drive-backup-${LocalDate.now()}.json")
+                                        })
+                                        DropdownMenuItem(text = { Text("Delete snapshot") }, onClick = {
+                                            options = false
+                                            pendingDeleteId = version.id
+                                        })
                                     }
                                 }
                             }
                         }
                     }
                 },
-                confirmButton = { TextButton(onClick = model::cancelDriveBackupSelection) { Text("Cancel") } }
+                confirmButton = { TextButton(onClick = model::cancelDriveBackupSelection, enabled = !busy) { Text("Close") } }
             )
+            pendingDeleteId?.let { id ->
+                AlertDialog(
+                    onDismissRequest = { pendingDeleteId = null },
+                    title = { Text("Delete this Drive backup?") },
+                    text = {
+                        Text("This permanently deletes the selected snapshot from Google Drive. If a device uses this snapshot for daily backups, reconnect daily backup on that device.")
+                    },
+                    confirmButton = {
+                        TextButton(onClick = {
+                            pendingDeleteId = null
+                            model.deleteDriveBackupVersion(id) { notice = "Drive backup deleted." }
+                        }, enabled = !busy) { Text("Delete backup") }
+                    },
+                    dismissButton = { TextButton(onClick = { pendingDeleteId = null }) { Text("Cancel") } }
+                )
+            }
         }
         fitNotesPreview?.let { preview ->
             val importedPreferences = (preview as? FitNotesImport.Backup)?.preferences
@@ -432,7 +505,9 @@ fun WorkoutScreen(model: WorkoutViewModel, settings: AppSettings = AppSettings()
                 }
                 "analysis" -> WorkoutAnalysis(model, exercises, settings.unitSystem) { route = "repMax" }
                 "repMax" -> RepMaxGridScreen(model, exercises, settings.unitSystem)
-                "body" -> BodyTracker(model, date, settings.unitSystem, busy)
+                "body" -> BodyTracker(model, date, settings, busy || settingsBusy) {
+                    onSettingsChange(settings.copy(hiddenMeasurementIds = it))
+                }
                 "routines" -> RoutineScreen(
                     model = model,
                     date = date,
@@ -452,16 +527,21 @@ fun WorkoutScreen(model: WorkoutViewModel, settings: AppSettings = AppSettings()
                 )
                 "home" -> {
                     var drag by remember { mutableFloatStateOf(0f) }
-                    Column(Modifier.fillMaxSize().pointerInput(dateText) {
+                    Column(Modifier.fillMaxSize().pointerInput(dateText, settings.skipEmptyWorkoutDays) {
                         detectHorizontalDragGestures(
                             onDragStart = { drag = 0f },
                             onDragEnd = {
-                                if (kotlin.math.abs(drag) > 80.dp.toPx()) model.moveDate(if (drag < 0) 1 else -1)
+                                if (kotlin.math.abs(drag) > 80.dp.toPx()) {
+                                    model.moveDate(if (drag < 0) 1 else -1, settings.skipEmptyWorkoutDays)
+                                }
                             },
                             onHorizontalDrag = { change, amount -> change.consume(); drag += amount }
                         )
                     }) {
-                        DateNavigation(date, { model.moveDate(-1) }, { model.moveDate(1) }, { calendar = true })
+                        DateNavigation(
+                            date, { model.moveDate(-1, settings.skipEmptyWorkoutDays) },
+                            { model.moveDate(1, settings.skipEmptyWorkoutDays) }, { calendar = true }
+                        )
                         workoutTiming?.let { WorkoutElapsed(it) { timingDialogDay = dateText } }
                     comment?.takeIf { it.isNotBlank() }?.let { text ->
                             WorkoutCommentPreview(text, onClick = { editingComment = true })
@@ -517,9 +597,25 @@ fun WorkoutScreen(model: WorkoutViewModel, settings: AppSettings = AppSettings()
                                                 returnRoute = "home"
                                                 route = "track"
                                             }.padding(vertical = 10.dp)) {
-                                                Text(exercise?.name ?: "Exercise", fontSize = 18.sp)
-                                                Text(exercise?.category.orEmpty(), fontSize = 12.sp,
-                                                    color = MaterialTheme.colorScheme.primary)
+                                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                                    if (settings.showHomeCategoryColors && exercise != null) {
+                                                        Box(Modifier.size(8.dp).background(
+                                                            workoutCategoryColor(exercise.category), RoundedCornerShape(4.dp)
+                                                        ))
+                                                        Spacer(Modifier.width(8.dp))
+                                                    }
+                                                    Text(exercise?.name ?: "Exercise", fontSize = 18.sp)
+                                                }
+                                                val details = buildList {
+                                                    if (settings.showHomeCategories && exercise != null) add(exercise.category)
+                                                    if (settings.showHomeSetCounts) {
+                                                        add("${group.size} ${if (group.size == 1) "set" else "sets"}")
+                                                    }
+                                                }
+                                                if (details.isNotEmpty()) {
+                                                    Text(details.joinToString(" · "), fontSize = 12.sp,
+                                                        color = MaterialTheme.colorScheme.primary)
+                                                }
                                             }
                                             if (exercise != null) {
                                                 ExerciseActions(
@@ -599,8 +695,14 @@ fun WorkoutScreen(model: WorkoutViewModel, settings: AppSettings = AppSettings()
                         onCloseSetCalculator = { showSetCalculator = false },
                         showRecords = showRecords,
                         onCloseRecords = { showRecords = false },
+                        onEstimatedRepLimit = { onSettingsChange(settings.copy(estimatedRepLimit = it)) },
                         onSave = { set, newlyLogged, done ->
-                            model.save(selected, set, settings) {
+                            model.save(
+                                selected, set, settings,
+                                onNewRecord = if (newlyLogged) { reps ->
+                                    android.widget.Toast.makeText(context, "New $reps-rep max!", android.widget.Toast.LENGTH_SHORT).show()
+                                } else null
+                            ) {
                                 done()
                                 if (newlyLogged) advanceAfterSet()
                             }
@@ -618,7 +720,7 @@ fun WorkoutScreen(model: WorkoutViewModel, settings: AppSettings = AppSettings()
                         onCopyHistorySet = { set, done ->
                             model.save(selected, set.copy(id = java.util.UUID.randomUUID().toString(), date = date,
                                 completed = false, routinePlanned = false, note = "", createdAt = System.currentTimeMillis()),
-                                settings, done)
+                                settings, done = done)
                         })
                     }
                 }
@@ -950,7 +1052,7 @@ private fun SetRow(exercise: Exercise?, set: WorkoutSet, busy: Boolean, settings
 private fun ExerciseTracking(exercise: Exercise, date: LocalDate, sets: List<WorkoutSet>, history: List<WorkoutSet>,
     busy: Boolean, settings: AppSettings, showPlates: Boolean, onClosePlates: () -> Unit,
     showSetCalculator: Boolean, onCloseSetCalculator: () -> Unit,
-    showRecords: Boolean, onCloseRecords: () -> Unit,
+    showRecords: Boolean, onCloseRecords: () -> Unit, onEstimatedRepLimit: (Int?) -> Unit,
     onSave: (WorkoutSet, Boolean, () -> Unit) -> Unit, onComplete: (WorkoutSet) -> Unit,
     onDelete: (WorkoutSet) -> Unit, onOpenHistoryDay: (LocalDate) -> Unit,
     onCopyHistorySet: (WorkoutSet, () -> Unit) -> Unit) {
@@ -987,15 +1089,18 @@ private fun ExerciseTracking(exercise: Exercise, date: LocalDate, sets: List<Wor
     }
     val prefilledSet = history.find { it.id == prefilledSetId }
     val units = settings.unitSystem
-    val records by produceState(emptyList<ExercisePersonalRecord>(), exercise, history, settings.trackPersonalRecords, showRecords) {
-        value = if (settings.trackPersonalRecords || showRecords) withContext(Dispatchers.Default) {
-            exercisePersonalRecords(exercise, history)
+    val records by produceState(emptyList<ExercisePersonalRecord>(), exercise, history, settings.trackPersonalRecords, settings.estimatedRepLimit) {
+        value = if (settings.trackPersonalRecords) withContext(Dispatchers.Default) {
+            exercisePersonalRecords(exercise, history, settings.estimatedRepLimit)
         } else emptyList()
     }
     val highlightedIds = remember(records, settings.trackPersonalRecords) {
         if (settings.trackPersonalRecords) records.map { it.set.id }.toSet() else emptySet()
     }
-    if (showRecords) ExerciseRecordsDialog(records, exercise, units, onCloseRecords) { day ->
+    if (showRecords) ExerciseRecordsDialog(
+        history, exercise, units, date, settings.firstDayOfWeek,
+        settings.estimatedRepLimit, onEstimatedRepLimit, onCloseRecords
+    ) { day ->
         onCloseRecords()
         onOpenHistoryDay(day)
     }

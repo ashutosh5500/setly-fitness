@@ -76,6 +76,26 @@ data class DailyTrainingTotalsRow(
 
 @Dao
 interface WorkoutDao {
+    @Query("DELETE FROM workout_sets")
+    suspend fun deleteAllWorkoutSets()
+
+    @Query("DELETE FROM workout_groups")
+    suspend fun deleteAllWorkoutGroups()
+
+    @Query("DELETE FROM workout_comments")
+    suspend fun deleteAllWorkoutComments()
+
+    @Query("DELETE FROM workout_timings")
+    suspend fun deleteAllWorkoutTimings()
+
+    @Transaction
+    suspend fun deleteWorkoutHistory() {
+        deleteAllWorkoutSets()
+        deleteAllWorkoutGroups()
+        deleteAllWorkoutComments()
+        deleteAllWorkoutTimings()
+    }
+
     @Query("""
         WITH best AS (
             SELECT sets.exerciseId, sets.reps, MAX(sets.weightKg) AS weightKg
@@ -420,6 +440,60 @@ interface WorkoutDao {
     suspend fun addMeasurementType(type: MeasurementTypeEntity) {
         require(!hasMeasurementType(type.name)) { "A measurement with this name already exists." }
         insertMeasurementType(type)
+    }
+
+    @Query("SELECT EXISTS(SELECT 1 FROM measurement_types WHERE id != :id AND name = :name COLLATE NOCASE)")
+    suspend fun hasOtherMeasurementType(id: String, name: String): Boolean
+
+    @Query("UPDATE measurement_types SET name = :name WHERE id = :id AND id != 'body-weight'")
+    suspend fun updateCustomMeasurementName(id: String, name: String): Int
+
+    @Transaction
+    suspend fun renameCustomMeasurement(id: String, name: String) {
+        require(!hasOtherMeasurementType(id, name)) { "A measurement with this name already exists." }
+        require(updateCustomMeasurementName(id, name) == 1) { "This measurement cannot be renamed." }
+    }
+
+    @Query("UPDATE measurement_types SET unit = :unit WHERE id = :id AND unit = :previousUnit AND id != 'body-weight'")
+    suspend fun updateMeasurementUnit(id: String, previousUnit: String, unit: String): Int
+
+    @Query("""
+        SELECT EXISTS(SELECT 1 FROM measurement_entries WHERE typeId = :id
+            AND NOT (value * :factor > 0 AND value * :factor <= :maximum))
+        OR EXISTS(SELECT 1 FROM measurement_goals WHERE typeId = :id
+            AND NOT (target * :factor > 0 AND target * :factor <= :maximum))
+    """)
+    suspend fun measurementConversionOutOfRange(id: String, factor: Double, maximum: Double): Boolean
+
+    @Query("UPDATE measurement_entries SET value = value * :factor WHERE typeId = :id")
+    suspend fun scaleMeasurementValues(id: String, factor: Double)
+
+    @Query("UPDATE measurement_goals SET target = target * :factor WHERE typeId = :id")
+    suspend fun scaleMeasurementGoal(id: String, factor: Double)
+
+    @Transaction
+    suspend fun changeMeasurementUnit(id: String, previousUnit: String, unit: String, factor: Double?) {
+        require(updateMeasurementUnit(id, previousUnit, unit) == 1) { "This measurement unit is no longer editable." }
+        if (factor != null) {
+            require(!measurementConversionOutOfRange(id, factor, Double.MAX_VALUE)) {
+                "The conversion factor would produce an unsupported measurement value."
+            }
+            scaleMeasurementValues(id, factor)
+            scaleMeasurementGoal(id, factor)
+        }
+    }
+
+    @Query("DELETE FROM measurement_entries WHERE typeId = :id")
+    suspend fun deleteMeasurementsByType(id: String)
+
+    @Query("DELETE FROM measurement_types WHERE id = :id AND id != 'body-weight'")
+    suspend fun deleteCustomMeasurementType(id: String): Int
+
+    @Transaction
+    suspend fun removeCustomMeasurement(id: String) {
+        require(id != "body-weight") { "Body weight cannot be removed." }
+        deleteMeasurementsByType(id)
+        require(deleteCustomMeasurementType(id) == 1) { "This measurement is no longer available." }
     }
 
     @Query("SELECT * FROM measurement_entries WHERE typeId = :typeId ORDER BY date DESC, time DESC, id")

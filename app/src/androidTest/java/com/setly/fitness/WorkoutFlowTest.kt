@@ -1,5 +1,6 @@
 package com.setly.fitness
 
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.lifecycle.SavedStateHandle
@@ -8,6 +9,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.setly.fitness.data.LocalWorkoutRepository
 import com.setly.fitness.data.WorkoutDatabase
 import com.setly.fitness.domain.WorkoutSet
+import com.setly.fitness.domain.settings.AppSettings
 import com.setly.fitness.feature.log.WorkoutScreen
 import com.setly.fitness.feature.log.WorkoutViewModel
 import com.setly.fitness.ui.theme.SetlyTheme
@@ -20,6 +22,57 @@ import java.time.LocalDate
 
 class WorkoutFlowTest {
     @get:Rule val compose = createComposeRule()
+
+    @Test fun switchesPersonalRecordTypeAndWorkoutPeriod() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val database = Room.inMemoryDatabaseBuilder(context, WorkoutDatabase::class.java).build()
+        try {
+            val repository = LocalWorkoutRepository(database.workoutDao())
+            val date = LocalDate.now()
+            val exerciseId = "catalogue-flat-barbell-bench-press"
+            runBlocking {
+                repository.initialize()
+                repository.saveSet(WorkoutSet("past-record", exerciseId, date.minusDays(1), weightKg = 70.0, reps = 1))
+                repository.saveSet(WorkoutSet("current-record", exerciseId, date, weightKg = 60.0, reps = 7))
+            }
+            val model = WorkoutViewModel(repository, SavedStateHandle())
+            val settings = mutableStateOf(AppSettings())
+            compose.setContent {
+                SetlyTheme { WorkoutScreen(model, settings.value, onSettingsChange = { settings.value = it }) }
+            }
+            compose.waitUntil(5000) {
+                compose.onAllNodesWithText("Flat Barbell Bench Press").fetchSemanticsNodes().isNotEmpty()
+            }
+            compose.onNodeWithText("Flat Barbell Bench Press").performClick()
+            compose.onNodeWithContentDescription("Overflow").performClick()
+            compose.onNodeWithText("Personal records").performClick()
+            compose.onNodeWithText("1RM · 70 kgs").assertIsDisplayed()
+            compose.onNodeWithText("Period: All").performClick()
+            compose.onNodeWithText("Workout").performClick()
+            compose.onNodeWithText("1RM · 60 kgs").assertIsDisplayed()
+            compose.onNodeWithText("Actual records").performClick()
+            compose.onNodeWithText("1RM · 72 kgs").assertIsDisplayed()
+            compose.onNode(hasText("Best set", substring = true) and hasText(date.toString(), substring = true))
+                .assertIsDisplayed()
+            compose.onNodeWithText("Estimated 1RM settings").performClick()
+            compose.onNodeWithText("Maximum reps").performTextInput("6")
+            compose.onNodeWithText("Save limit").performClick()
+            compose.onNodeWithText("No records for Flat Barbell Bench Press.").assertIsDisplayed()
+            runBlocking {
+                val current = repository.sets(date).first().single()
+                repository.saveSet(current.copy(reps = 5))
+            }
+            compose.waitUntil(5000) {
+                compose.onAllNodesWithText("1RM · 67.5 kgs").fetchSemanticsNodes().isNotEmpty()
+            }
+            runBlocking { repository.deleteSet("current-record") }
+            compose.waitUntil(5000) {
+                compose.onAllNodesWithText("No records for Flat Barbell Bench Press.").fetchSemanticsNodes().isNotEmpty()
+            }
+        } finally {
+            database.close()
+        }
+    }
 
     @Test fun copiesAHistoricalSetIntoTodaysWorkout() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext

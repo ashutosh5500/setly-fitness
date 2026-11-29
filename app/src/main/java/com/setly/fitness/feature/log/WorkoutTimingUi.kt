@@ -65,6 +65,8 @@ internal fun WorkoutTimingDialog(
     val start = if (startText == initialStart) timing?.start else parseWorkoutTime(startText, day, zone)
     val end = if (endText == initialEnd) timing?.end else parseWorkoutTime(endText, day, zone)
 
+    val endIsTooEarly = start != null && end != null && end <= start
+
     if (confirmDelete) {
         AlertDialog(
             onDismissRequest = { if (!busy) confirmDelete = false },
@@ -91,7 +93,8 @@ internal fun WorkoutTimingDialog(
                         isError = startText.isNotBlank() && start == null)
                     OutlinedTextField(endText, { endText = it }, label = { Text("End time") },
                         placeholder = { Text("HH:mm") }, singleLine = true, enabled = !busy,
-                        isError = (endText.isNotBlank() && end == null) || (start != null && end != null && end < start))
+                        isError = (endText.isNotBlank() && end == null) || endIsTooEarly,
+                        supportingText = if (endIsTooEarly) ({ Text("End time must be after start time.") }) else null)
                     Text("Use HH:mm for this day or add YYYY-MM-DD before the time for another day.")
                     if (timing == null) Button(enabled = !busy, onClick = onStart) { Text("Start timer") }
                     else TextButton(enabled = !busy, onClick = { confirmDelete = true }) { Text("Remove time") }
@@ -100,9 +103,9 @@ internal fun WorkoutTimingDialog(
         },
         confirmButton = {
             if (!running) TextButton(
-                enabled = !busy && start != null && end != null && end >= start,
+                enabled = !busy && start != null && end != null && !endIsTooEarly,
                 onClick = {
-                    if (start != null && end != null) onSave(WorkoutTiming(day, start, end))
+                    if (start != null && end != null && !endIsTooEarly) onSave(WorkoutTiming(day, start, end))
                 }
             ) { Text("Save time") }
         },

@@ -49,10 +49,11 @@ import kotlinx.coroutines.launch
 class MainActivity : ComponentActivity() {
     private var timerOpenRequested by mutableStateOf(false)
     private val notificationRefresh = MutableStateFlow(0)
-    private val timerPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        notificationRefresh.update { it + 1 }
-        if (granted) RestTimerState.refreshNotification(this)
-    }
+    private val timerPermission =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            notificationRefresh.update { it + 1 }
+            if (granted) RestTimerState.refreshNotification(this)
+        }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -61,7 +62,8 @@ class MainActivity : ComponentActivity() {
         val database = WorkoutStore.database(app)
         val repository = LocalWorkoutRepository(database.workoutDao())
         val notifications = WorkoutTimerNotifications(this)
-        if (savedInstanceState == null) timerOpenRequested = intent?.action == openWorkoutTimerAction
+        if (savedInstanceState == null) timerOpenRequested =
+            intent?.action == openWorkoutTimerAction
         lifecycleScope.launch {
             combine(repository.runningWorkoutTiming(), notificationRefresh) { timing, _ -> timing }
                 .collect(notifications::update)
@@ -83,30 +85,58 @@ class MainActivity : ComponentActivity() {
             SetlyTheme(darkTheme = darkTheme) {
                 val model: WorkoutViewModel = viewModel(factory = viewModelFactory {
                     initializer {
-                        WorkoutViewModel(repository, createSavedStateHandle(), WorkoutBackup(database, DataStoreSettingsRepository(app)), app)
+                        WorkoutViewModel(
+                            repository,
+                            createSavedStateHandle(),
+                            WorkoutBackup(database, DataStoreSettingsRepository(app)),
+                            app
+                        )
                     }
                 })
                 val current = settings
                 if (current == null) {
                     Surface(Modifier.fillMaxSize()) {
-                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+                        Box(
+                            Modifier.fillMaxSize(),
+                            contentAlignment = Alignment.Center
+                        ) { CircularProgressIndicator() }
                     }
                 } else {
-                    WorkoutScreen(model, current, saving, preferences::save,
+                    WorkoutScreen(
+                        model, current, saving, preferences::save,
                         timerOpenRequested = timerOpenRequested,
                         onTimerOpened = { timerOpenRequested = false },
-                        onTimerNotificationsRequested = { notifications.requestPermission(timerPermission) },
-                        onRestNotificationsRequested = { notifications.requestPermission(timerPermission, rest = true) })
+                        onTimerNotificationsRequested = {
+                            notifications.requestPermission(
+                                timerPermission
+                            )
+                        },
+                        onRestNotificationsRequested = {
+                            notifications.requestPermission(
+                                timerPermission,
+                                rest = true
+                            )
+                        },
+                        onExit = { finish() })
                     if (!current.onboardingComplete) WelcomeDialog(saving) { theme, units ->
-                        preferences.save(current.copy(theme = theme, unitSystem = units, onboardingComplete = true))
+                        preferences.save(
+                            current.copy(
+                                theme = theme,
+                                unitSystem = units,
+                                onboardingComplete = true
+                            )
+                        )
                     }
                 }
                 settingsError?.let { message ->
-                    AlertDialog(onDismissRequest = { if (current != null) preferences.clearError() },
+                    AlertDialog(
+                        onDismissRequest = { if (current != null) preferences.clearError() },
                         title = { Text("Settings") }, text = { Text(message) },
-                        confirmButton = { TextButton(onClick = {
-                            if (current == null) preferences.load() else preferences.clearError()
-                        }) { Text(if (current == null) "Retry" else "OK") } })
+                        confirmButton = {
+                            TextButton(onClick = {
+                                if (current == null) preferences.load() else preferences.clearError()
+                            }) { Text(if (current == null) "Retry" else "OK") }
+                        })
                 }
             }
         }
@@ -124,7 +154,8 @@ class MainActivity : ComponentActivity() {
 }
 
 internal object WorkoutStore {
-    @Volatile private var instance: WorkoutDatabase? = null
+    @Volatile
+    private var instance: WorkoutDatabase? = null
 
     fun database(app: android.app.Application): WorkoutDatabase = instance ?: synchronized(this) {
         instance ?: Room.databaseBuilder(app, WorkoutDatabase::class.java, "setly.db")

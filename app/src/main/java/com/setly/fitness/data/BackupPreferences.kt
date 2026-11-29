@@ -3,6 +3,7 @@ package com.setly.fitness.data
 import com.setly.fitness.domain.settings.AppSettings
 import com.setly.fitness.domain.settings.AppTheme
 import com.setly.fitness.domain.settings.UnitSystem
+import org.json.JSONArray
 import org.json.JSONObject
 import java.time.DayOfWeek
 
@@ -17,6 +18,13 @@ internal fun AppSettings.toBackupJson(): JSONObject = JSONObject()
     .put("workoutTimerAutoStop", workoutTimerAutoStop)
     .put("autoSelectNextSet", autoSelectNextSet)
     .put("trackPersonalRecords", trackPersonalRecords)
+    .put("estimatedRepLimit", estimatedRepLimit ?: JSONObject.NULL)
+    .put("hiddenMeasurementIds", JSONArray(hiddenMeasurementIds.sorted()))
+    .put("showHomeCategories", showHomeCategories)
+    .put("showHomeCategoryColors", showHomeCategoryColors)
+    .put("showHomeSetCounts", showHomeSetCounts)
+    .put("skipEmptyWorkoutDays", skipEmptyWorkoutDays)
+    .put("confirmExit", confirmExit)
     .put("copyWorkoutTime", copyWorkoutTime)
     .put("copyWorkoutGroups", copyWorkoutGroups)
     .put("copySetNotes", copySetNotes)
@@ -37,6 +45,15 @@ internal fun JSONObject.toBackupSettings(): AppSettings {
         workoutTimerAutoStop = optBoolean("workoutTimerAutoStop", defaults.workoutTimerAutoStop),
         autoSelectNextSet = optBoolean("autoSelectNextSet", defaults.autoSelectNextSet),
         trackPersonalRecords = optBoolean("trackPersonalRecords", defaults.trackPersonalRecords),
+        estimatedRepLimit = optInt("estimatedRepLimit").takeIf { it > 0 },
+        hiddenMeasurementIds = optJSONArray("hiddenMeasurementIds")?.let { ids ->
+            (0 until ids.length()).mapNotNull { (ids.opt(it) as? String)?.takeIf(String::isNotBlank) }.toSet()
+        }.orEmpty(),
+        showHomeCategories = optBoolean("showHomeCategories", defaults.showHomeCategories),
+        showHomeCategoryColors = optBoolean("showHomeCategoryColors", defaults.showHomeCategoryColors),
+        showHomeSetCounts = optBoolean("showHomeSetCounts", defaults.showHomeSetCounts),
+        skipEmptyWorkoutDays = optBoolean("skipEmptyWorkoutDays", defaults.skipEmptyWorkoutDays),
+        confirmExit = optBoolean("confirmExit", defaults.confirmExit),
         copyWorkoutTime = optBoolean("copyWorkoutTime", defaults.copyWorkoutTime),
         copyWorkoutGroups = optBoolean("copyWorkoutGroups", defaults.copyWorkoutGroups),
         copySetNotes = optBoolean("copySetNotes", defaults.copySetNotes),

@@ -9,6 +9,23 @@ data class MeasurementType(val id: String, val name: String, val unit: String) {
     companion object {
         const val BODY_WEIGHT_ID = "body-weight"
         val BodyWeight = MeasurementType(BODY_WEIGHT_ID, "Body weight", "kg")
+
+        val CommonMeasurements = listOf(
+            MeasurementType("catalogue-body-fat", "Body Fat", "%"),
+            MeasurementType("catalogue-neck", "Neck", "cm"),
+            MeasurementType("catalogue-shoulders", "Shoulders", "cm"),
+            MeasurementType("catalogue-chest", "Chest", "cm"),
+            MeasurementType("catalogue-waist", "Waist", "cm"),
+            MeasurementType("catalogue-hips", "Hips", "cm"),
+            MeasurementType("catalogue-upper-arm-right", "Upper Arm (Right)", "cm"),
+            MeasurementType("catalogue-upper-arm-left", "Upper Arm (Left)", "cm"),
+            MeasurementType("catalogue-forearm-right", "Forearm (Right)", "cm"),
+            MeasurementType("catalogue-forearm-left", "Forearm (Left)", "cm"),
+            MeasurementType("catalogue-thigh-right", "Thigh (Right)", "cm"),
+            MeasurementType("catalogue-thigh-left", "Thigh (Left)", "cm"),
+            MeasurementType("catalogue-calf-right", "Calf (Right)", "cm"),
+            MeasurementType("catalogue-calf-left", "Calf (Left)", "cm")
+        )
     }
 }
 
@@ -51,6 +68,9 @@ interface BodyMeasurementRepository {
     fun measurementTypes(): Flow<List<MeasurementType>>
     fun measurements(typeId: String): Flow<List<MeasurementEntry>>
     suspend fun addMeasurementType(type: MeasurementType)
+    suspend fun renameMeasurementType(id: String, name: String)
+    suspend fun removeMeasurementType(id: String)
+    suspend fun changeMeasurementUnit(id: String, previousUnit: String, unit: String, factor: Double?)
     suspend fun saveMeasurement(entry: MeasurementEntry, editing: Boolean)
     suspend fun deleteMeasurement(id: String)
     suspend fun importFitNotesMeasurements(rows: List<FitNotesMeasurement>): FitNotesImportResult

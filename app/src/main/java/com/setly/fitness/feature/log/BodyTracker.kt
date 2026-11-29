@@ -28,17 +28,31 @@ import java.time.format.FormatStyle
 import java.util.UUID
 
 @Composable
-internal fun BodyTracker(model: WorkoutViewModel, date: LocalDate, units: UnitSystem, busy: Boolean) {
+internal fun BodyTracker(
+    model: WorkoutViewModel, date: LocalDate, settings: AppSettings, busy: Boolean,
+    onHiddenMeasurementsChange: (Set<String>) -> Unit
+) {
+    val units = settings.unitSystem
     val types by model.measurementTypes.collectAsStateWithLifecycle()
     var typeId by rememberSaveable { mutableStateOf(MeasurementType.BODY_WEIGHT_ID) }
     var typeMenu by remember { mutableStateOf(false) }
     var addType by rememberSaveable { mutableStateOf(false) }
+    var manageTypes by rememberSaveable { mutableStateOf(false) }
+    var deleteType by rememberSaveable { mutableStateOf(false) }
+    var editUnit by rememberSaveable { mutableStateOf(false) }
+    var renameType by rememberSaveable { mutableStateOf(false) }
     var addEntry by rememberSaveable { mutableStateOf(false) }
     var editEntryId by rememberSaveable { mutableStateOf<String?>(null) }
     var deleteEntryId by rememberSaveable { mutableStateOf<String?>(null) }
     var editingGoal by rememberSaveable(typeId) { mutableStateOf(false) }
     var chart by rememberSaveable { mutableStateOf(false) }
-    val type = types.find { it.id == typeId }
+    val trackedTypes = types.filter { it.isBodyWeight || it.id !in settings.hiddenMeasurementIds }
+    LaunchedEffect(typeId, settings.hiddenMeasurementIds) {
+        if (typeId != MeasurementType.BODY_WEIGHT_ID && typeId in settings.hiddenMeasurementIds) {
+            typeId = MeasurementType.BODY_WEIGHT_ID
+        }
+    }
+    val type = trackedTypes.find { it.id == typeId }
     val source = remember(model, typeId) { model.measurements(typeId) }
     val entries by key(typeId) { source.collectAsStateWithLifecycle(initialValue = emptyList()) }
     val goalFlow = remember(model, typeId) { model.measurementGoal(typeId) }
@@ -49,11 +63,11 @@ internal fun BodyTracker(model: WorkoutViewModel, date: LocalDate, units: UnitSy
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.weight(1f)) {
-                OutlinedButton(onClick = { typeMenu = true }, enabled = types.isNotEmpty()) {
+                OutlinedButton(onClick = { typeMenu = true }, enabled = trackedTypes.isNotEmpty()) {
                     Text(type?.name ?: "Choose measurement")
                 }
                 DropdownMenu(typeMenu, onDismissRequest = { typeMenu = false }) {
-                    types.forEach { option ->
+                    trackedTypes.forEach { option ->
                         DropdownMenuItem(text = { Text(option.name) }, onClick = {
                             typeId = option.id
                             typeMenu = false
@@ -61,7 +75,7 @@ internal fun BodyTracker(model: WorkoutViewModel, date: LocalDate, units: UnitSy
                     }
                 }
             }
-            TextButton(onClick = { addType = true }, enabled = !busy) { Text("New measurement") }
+            TextButton(onClick = { manageTypes = true }, enabled = !busy) { Text("Manage measurements") }
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilterChip(selected = !chart, onClick = { chart = false }, label = { Text("History") })
@@ -70,6 +84,13 @@ internal fun BodyTracker(model: WorkoutViewModel, date: LocalDate, units: UnitSy
             Button(onClick = { addEntry = true }, enabled = type != null && !busy) { Text("Add entry") }
         }
         if (type != null) {
+            if (!type.isBodyWeight) {
+                Row {
+                    TextButton(onClick = { renameType = true }, enabled = !busy) { Text("Rename measurement") }
+                    TextButton(onClick = { deleteType = true }, enabled = !busy) { Text("Delete measurement") }
+                }
+                TextButton(onClick = { editUnit = true }, enabled = !busy) { Text("Change unit") }
+            }
             val currentGoal = goal
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
@@ -119,6 +140,53 @@ internal fun BodyTracker(model: WorkoutViewModel, date: LocalDate, units: UnitSy
         }
     }
 
+    if (manageTypes) {
+        val savedTypes = types
+        val available = MeasurementType.CommonMeasurements.filter { template ->
+            savedTypes.none { it.id == template.id || it.name.equals(template.name, ignoreCase = true) }
+        }
+        AlertDialog(
+            onDismissRequest = { manageTypes = false },
+            title = { Text("Manage measurements") },
+            text = {
+                LazyColumn(Modifier.heightIn(max = 360.dp)) {
+                    items(savedTypes, key = { it.id }) { option ->
+                        val checked = option.isBodyWeight || option.id !in settings.hiddenMeasurementIds
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Checkbox(
+                                checked = checked,
+                                enabled = !busy && !option.isBodyWeight,
+                                onCheckedChange = { enabled ->
+                                    val hidden = settings.hiddenMeasurementIds
+                                    onHiddenMeasurementsChange(if (enabled) hidden - option.id else hidden + option.id)
+                                },
+                                modifier = Modifier.semantics { contentDescription = "Track ${option.name}" }
+                            )
+                            Text(option.name)
+                        }
+                    }
+                    if (available.isNotEmpty()) {
+                        item { Text("Measurement catalogue", style = MaterialTheme.typography.titleSmall) }
+                    }
+                    items(available, key = { "available:${it.id}" }) { template ->
+                        TextButton(enabled = !busy, onClick = {
+                            model.addMeasurementType(template) {
+                                typeId = template.id
+                                manageTypes = false
+                            }
+                        }) { Text("Add ${template.name} (${template.unit})") }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { manageTypes = false }) { Text("Done") } },
+            dismissButton = {
+                TextButton(enabled = !busy, onClick = { manageTypes = false; addType = true }) {
+                    Text("New measurement")
+                }
+            }
+        )
+    }
+
     if (type != null && editingGoal) {
         val savedGoal = goal
         val initial = savedGoal?.let { editableNumber(display(it.target)) }.orEmpty()
@@ -137,28 +205,62 @@ internal fun BodyTracker(model: WorkoutViewModel, date: LocalDate, units: UnitSy
         )
     }
 
-    if (addType) {
-        var name by rememberSaveable { mutableStateOf("") }
+    if (editUnit && type != null && !type.isBodyWeight) {
+        MeasurementUnitDialog(type, busy, onDismiss = { editUnit = false }) { updated, factor ->
+            model.changeMeasurementUnit(type, updated, factor) { editUnit = false }
+        }
+    }
+
+    if (deleteType && type != null && !type.isBodyWeight) {
+        AlertDialog(
+            onDismissRequest = { if (!busy) deleteType = false },
+            title = { Text("Delete ${type.name}?") },
+            text = { Text("This removes the measurement, all its readings, and its goal.") },
+            confirmButton = {
+                TextButton(enabled = !busy, onClick = {
+                    model.removeMeasurementType(type.id) {
+                        deleteType = false
+                        typeId = MeasurementType.BODY_WEIGHT_ID
+                    }
+                }) { Text("Delete") }
+            },
+            dismissButton = {
+                TextButton(enabled = !busy, onClick = { deleteType = false }) { Text("Cancel") }
+            }
+        )
+    }
+
+    if (addType || renameType) {
+        var name by rememberSaveable { mutableStateOf(if (renameType) type?.name.orEmpty() else "") }
         var customUnit by rememberSaveable { mutableStateOf("") }
         AlertDialog(
-            onDismissRequest = { if (!busy) addType = false },
-            title = { Text("New measurement") },
+            onDismissRequest = {
+                if (!busy) {
+                    addType = false
+                    renameType = false
+                }
+            },
+            title = { Text(if (renameType) "Rename measurement" else "New measurement") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(name, { name = it }, label = { Text("Name") }, singleLine = true, enabled = !busy)
-                    OutlinedTextField(customUnit, { customUnit = it }, label = { Text("Unit, e.g. cm") }, singleLine = true, enabled = !busy)
+                    if (!renameType) OutlinedTextField(customUnit, { customUnit = it }, label = { Text("Unit, e.g. cm") }, singleLine = true, enabled = !busy)
                 }
             },
             confirmButton = {
-                TextButton(enabled = !busy && name.isNotBlank() && customUnit.isNotBlank(), onClick = {
+                TextButton(enabled = !busy && name.isNotBlank() && (renameType || customUnit.isNotBlank()), onClick = {
+                    if (renameType) {
+                        model.renameMeasurementType(typeId, name) { renameType = false }
+                        return@TextButton
+                    }
                     val id = UUID.randomUUID().toString()
                     model.addMeasurementType(MeasurementType(id, name, customUnit)) {
                         typeId = id
                         addType = false
                     }
-                }) { Text("Create") }
+                }) { Text(if (renameType) "Save" else "Create") }
             },
-            dismissButton = { TextButton(enabled = !busy, onClick = { addType = false }) { Text("Cancel") } }
+            dismissButton = { TextButton(enabled = !busy, onClick = { addType = false; renameType = false }) { Text("Cancel") } }
         )
     }
 
@@ -207,6 +309,50 @@ internal fun BodyTracker(model: WorkoutViewModel, date: LocalDate, units: UnitSy
             dismissButton = { TextButton(enabled = !busy, onClick = { deleteEntryId = null }) { Text("Cancel") } }
         )
     }
+}
+
+@Composable
+private fun MeasurementUnitDialog(
+    type: MeasurementType, busy: Boolean, onDismiss: () -> Unit, onSave: (String, Double?) -> Unit
+) {
+    var unit by rememberSaveable(type.id) { mutableStateOf(type.unit) }
+    var convert by rememberSaveable(type.id) { mutableStateOf(true) }
+    var input by rememberSaveable(type.id) { mutableStateOf("") }
+    val factor = input.trim().replace(',', '.').toDoubleOrNull()?.takeIf { it.isFinite() && it > 0 }
+    AlertDialog(
+        onDismissRequest = { if (!busy) onDismiss() },
+        title = { Text("Change measurement unit") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(unit, { unit = it }, label = { Text("New unit") }, singleLine = true, enabled = !busy)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(
+                        checked = convert, onCheckedChange = { convert = it }, enabled = !busy,
+                        modifier = Modifier.semantics { contentDescription = "Convert readings and goal" }
+                    )
+                    Text("Convert readings and goal")
+                }
+                if (convert) {
+                    OutlinedTextField(
+                        value = input, onValueChange = { input = it },
+                        label = { Text("Conversion factor") },
+                        supportingText = { Text("Enter how many new units equal 1 ${type.unit}.") },
+                        singleLine = true, enabled = !busy, isError = input.isNotBlank() && factor == null,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
+                    )
+                } else {
+                    Text("Only the unit label changes. Saved numbers stay the same.")
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                enabled = !busy && unit.isNotBlank() && unit.trim() != type.unit && (!convert || factor != null),
+                onClick = { onSave(unit.trim(), factor.takeIf { convert }) }
+            ) { Text("Save unit") }
+        },
+        dismissButton = { TextButton(enabled = !busy, onClick = onDismiss) { Text("Cancel") } }
+    )
 }
 
 @Composable

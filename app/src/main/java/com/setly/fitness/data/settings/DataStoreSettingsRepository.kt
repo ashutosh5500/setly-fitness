@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.doublePreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -46,6 +47,14 @@ class DataStoreSettingsRepository(private val store: DataStore<Preferences>) : S
             preferences[copyNotes] = updated.copySetNotes
             preferences[copyComment] = updated.copyWorkoutComment
             preferences[personalRecords] = updated.trackPersonalRecords
+            preferences[hiddenMeasurementIds] = updated.hiddenMeasurementIds
+            preferences[showHomeCategories] = updated.showHomeCategories
+            preferences[showHomeCategoryColors] = updated.showHomeCategoryColors
+            preferences[showHomeSetCounts] = updated.showHomeSetCounts
+            preferences[skipEmptyWorkoutDays] = updated.skipEmptyWorkoutDays
+            preferences[confirmExit] = updated.confirmExit
+            val limit = updated.estimatedRepLimit
+            if (limit == null) preferences.remove(estimatedRepLimit) else preferences[estimatedRepLimit] = limit
         }
     }
 
@@ -65,7 +74,14 @@ class DataStoreSettingsRepository(private val store: DataStore<Preferences>) : S
         copyWorkoutGroups = preferences[copyGroups] ?: true,
         copySetNotes = preferences[copyNotes] ?: false,
         copyWorkoutComment = preferences[copyComment] ?: false,
-        trackPersonalRecords = preferences[personalRecords] ?: true
+        trackPersonalRecords = preferences[personalRecords] ?: true,
+        estimatedRepLimit = preferences[estimatedRepLimit]?.takeIf { it > 0 },
+        hiddenMeasurementIds = preferences[hiddenMeasurementIds].orEmpty(),
+        showHomeCategories = preferences[showHomeCategories] ?: true,
+        showHomeCategoryColors = preferences[showHomeCategoryColors] ?: false,
+        showHomeSetCounts = preferences[showHomeSetCounts] ?: false,
+        skipEmptyWorkoutDays = preferences[skipEmptyWorkoutDays] ?: false,
+        confirmExit = preferences[confirmExit] ?: false
     )
 
     private companion object {
@@ -85,5 +101,12 @@ class DataStoreSettingsRepository(private val store: DataStore<Preferences>) : S
         val copyNotes = booleanPreferencesKey("copy_set_notes")
         val copyComment = booleanPreferencesKey("copy_workout_comment")
         val personalRecords = booleanPreferencesKey("track_personal_records")
+        val estimatedRepLimit = intPreferencesKey("estimated_rep_limit")
+        val hiddenMeasurementIds = stringSetPreferencesKey("hidden_measurement_ids")
+        val showHomeCategories = booleanPreferencesKey("show_home_categories")
+        val showHomeCategoryColors = booleanPreferencesKey("show_home_category_colors")
+        val showHomeSetCounts = booleanPreferencesKey("show_home_set_counts")
+        val skipEmptyWorkoutDays = booleanPreferencesKey("skip_empty_workout_days")
+        val confirmExit = booleanPreferencesKey("confirm_exit")
     }
 }

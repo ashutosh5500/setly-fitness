@@ -201,7 +201,7 @@ internal fun WorkoutCalendar(
                                                             else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f))
                                                         Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                                                             dayCategories.take(4).forEach { category ->
-                                                                Box(Modifier.size(4.dp).background(calendarCategoryColor(category), CircleShape))
+                                                                Box(Modifier.size(4.dp).background(workoutCategoryColor(category), CircleShape))
                                                             }
                                                         }
                                                     }
@@ -229,7 +229,7 @@ private val calendarCategoryColors = listOf(
     Color(0xFF6B4AB7), Color(0xFF946916), Color(0xFF167C8A), Color(0xFFB64242)
 )
 
-private fun calendarCategoryColor(category: String): Color =
+internal fun workoutCategoryColor(category: String): Color =
     calendarCategoryColors[Math.floorMod(category.hashCode(), calendarCategoryColors.size)]
 
 @Composable

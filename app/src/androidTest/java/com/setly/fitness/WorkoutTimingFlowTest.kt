@@ -3,6 +3,7 @@ package com.setly.fitness
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.viewModelScope
 import androidx.room.Room
 import androidx.test.platform.app.InstrumentationRegistry
 import com.setly.fitness.data.LocalWorkoutRepository
@@ -13,6 +14,8 @@ import com.setly.fitness.domain.settings.AppSettings
 import com.setly.fitness.feature.log.WorkoutScreen
 import com.setly.fitness.feature.log.WorkoutViewModel
 import com.setly.fitness.ui.theme.SetlyTheme
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -28,6 +31,31 @@ import java.util.UUID
 
 class WorkoutTimingFlowTest {
     @get:Rule val compose = createComposeRule()
+
+    @Test fun manualTimeRequiresAnEndAfterTheStart() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val database = Room.inMemoryDatabaseBuilder(context, WorkoutDatabase::class.java).build()
+        val repository = LocalWorkoutRepository(database.workoutDao())
+        val model = WorkoutViewModel(repository, SavedStateHandle())
+        try {
+            compose.setContent { SetlyTheme { WorkoutScreen(model) } }
+            compose.onNodeWithContentDescription("Overflow").performClick()
+            compose.onNodeWithText("Time workout").performClick()
+            compose.onNodeWithText("Start time").performTextInput("08:00")
+            compose.onNodeWithText("End time").performTextInput("08:00")
+            compose.onNodeWithText("End time must be after start time.").assertExists()
+            compose.onNodeWithText("Save time").assertIsNotEnabled()
+            compose.onNodeWithText("End time").performTextReplacement("08:01")
+            compose.onNodeWithText("Save time").assertIsEnabled().performClick()
+            compose.waitUntil(5000) {
+                compose.onAllNodesWithText("Workout time ·", substring = true).fetchSemanticsNodes().isNotEmpty()
+            }
+            assertNotNull(runBlocking { repository.workoutTiming(LocalDate.now()).first()?.end })
+        } finally {
+            runBlocking { model.viewModelScope.coroutineContext[Job]?.cancelAndJoin() }
+            database.close()
+        }
+    }
 
     @Test fun moveDialogIncludesRecordedTimeAndWarnsBeforeReplacement() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext

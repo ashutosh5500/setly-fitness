@@ -23,7 +23,14 @@ data class AppSettings(
     val copyWorkoutGroups: Boolean = true,
     val copySetNotes: Boolean = false,
     val copyWorkoutComment: Boolean = false,
-    val trackPersonalRecords: Boolean = true
+    val trackPersonalRecords: Boolean = true,
+    val estimatedRepLimit: Int? = null,
+    val hiddenMeasurementIds: Set<String> = emptySet(),
+    val showHomeCategories: Boolean = true,
+    val showHomeCategoryColors: Boolean = false,
+    val showHomeSetCounts: Boolean = false,
+    val skipEmptyWorkoutDays: Boolean = false,
+    val confirmExit: Boolean = false
 )
 
 interface SettingsRepository {

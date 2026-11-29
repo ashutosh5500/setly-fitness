@@ -18,29 +18,70 @@ import java.net.URL
 import java.time.LocalDate
 
 class DriveWorkoutBackupTest {
-    @Test fun updatesOnlyThePreviouslyAuthorizedSnapshot() = runBlocking {
+    @Test fun rotatesOnlyScheduledBackupsFromTheAuthorizedSeries() = runBlocking {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val database = Room.inMemoryDatabaseBuilder(context, WorkoutDatabase::class.java).build()
         try {
             LocalWorkoutRepository(database.workoutDao()).initialize()
             val source = WorkoutBackup(database)
+            val today = LocalDate.of(2026, 1, 8)
             val attempts = mutableListOf<FakeConnection>()
-            val drive = DriveWorkoutBackup("test-token") { url ->
-                FakeConnection(url, 200, """{"name":"setly-workout-backup.json"}""").also(attempts::add)
+            val versions = org.json.JSONArray()
+            repeat(6) { index ->
+                versions.put(org.json.JSONObject().put("id", "scheduled-$index").put(
+                    "appProperties", org.json.JSONObject()
+                        .put("daily-series", "bound-file").put("backup-day", today.minusDays(index + 1L).toString())
+                ))
             }
-            assertEquals("bound-file", drive.upload(source, "bound-file"))
-            assertEquals(listOf("GET", "PATCH"), attempts.map { it.requestMethod })
-            assertTrue(attempts.all { it.url.path.endsWith("/bound-file") })
-            assertTrue(attempts.last().sent.toString("UTF-8").contains("setly-backup"))
-            val platform = URL("https://www.googleapis.com").openConnection() as HttpURLConnection
-            try { platform.requestMethod = "PATCH" } finally { platform.disconnect() }
+            versions.put(org.json.JSONObject().put("id", "manual"))
+            versions.put(org.json.JSONObject().put("id", "other-device").put(
+                "appProperties", org.json.JSONObject().put("daily-series", "other-device-anchor")
+                    .put("backup-day", today.minusDays(10).toString())
+            ))
+            val drive = DriveWorkoutBackup("test-token") { url ->
+                val response = when {
+                    "fields=id,name" in url -> """{"name":"setly-workout-backup.json"}"""
+                    "spaces=appDataFolder" in url -> org.json.JSONObject().put("files", versions).toString()
+                    "uploadType=multipart" in url -> """{"id":"newest"}"""
+                    else -> ""
+                }
+                FakeConnection(url, 200, response).also(attempts::add)
+            }
+            val failedAttempts = mutableListOf<FakeConnection>()
+            val failedUpload = DriveWorkoutBackup("test-token") { url ->
+                val uploading = "uploadType=multipart" in url
+                val body = when {
+                    "fields=id,name" in url -> """{"name":"setly-workout-backup.json"}"""
+                    else -> org.json.JSONObject().put("files", versions).toString()
+                }
+                FakeConnection(url, if (uploading) 503 else 200, body).also(failedAttempts::add)
+            }
+            val uploadFailure = runCatching { failedUpload.rotateDaily(source, "bound-file", today) }.exceptionOrNull()
+            assertTrue(uploadFailure is DriveHttpException && uploadFailure.status == 503)
+            assertEquals(listOf("GET", "GET", "POST"), failedAttempts.map { it.requestMethod })
+
+            drive.rotateDaily(source, "bound-file", today)
+            assertEquals(listOf("GET", "GET", "POST", "DELETE", "DELETE"), attempts.map { it.requestMethod })
+            assertTrue(attempts[2].sent.toString("UTF-8").contains("daily-series"))
+            assertEquals(listOf("/drive/v3/files/scheduled-4", "/drive/v3/files/scheduled-5"),
+                attempts.takeLast(2).map { it.url.path })
+
+            repeat(2) { versions.remove(versions.length() - 1) }
+            versions.remove(5)
+            versions.remove(4)
+            versions.put(org.json.JSONObject().put("id", "newest").put(
+                "appProperties", org.json.JSONObject().put("daily-series", "bound-file").put("backup-day", today.toString())
+            ))
+            attempts.clear()
+            drive.rotateDaily(source, "bound-file", today)
+            assertEquals(listOf("GET", "GET"), attempts.map { it.requestMethod })
 
             var requests = 0
             val unavailable = DriveWorkoutBackup("different-account") { url ->
                 requests++
                 FakeConnection(url, 404, "")
             }
-            val failure = runCatching { unavailable.upload(source, "bound-file") }.exceptionOrNull()
+            val failure = runCatching { unavailable.rotateDaily(source, "bound-file", today) }.exceptionOrNull()
             assertTrue(failure is DriveHttpException && failure.status == 404)
             assertEquals(1, requests)
         } finally {
@@ -87,6 +128,23 @@ class DriveWorkoutBackupTest {
         } finally {
             database.close()
         }
+    }
+
+    @Test fun downloadsAndDeletesOnlyTheSelectedVersion() {
+        val requests = mutableListOf<FakeConnection>()
+        val cloud = DriveWorkoutBackup("test-token") { url ->
+            val download = "alt=media" in url
+            FakeConnection(url, if (download) 200 else 204, if (download) "backup contents" else "")
+                .also(requests::add)
+        }
+        val destination = ByteArrayOutputStream()
+        cloud.saveCopy("older", open = { destination })
+        assertEquals("backup contents", destination.toString("UTF-8"))
+        cloud.deleteVersion("older")
+        assertEquals(listOf("GET", "DELETE"), requests.map { it.requestMethod })
+        assertTrue(requests.all { it.url.path.endsWith("/older") })
+        assertEquals("alt=media", requests.first().url.query)
+        assertEquals(null, requests.last().url.query)
     }
 
     private class FakeConnection(url: String, private val status: Int, private val response: String) :

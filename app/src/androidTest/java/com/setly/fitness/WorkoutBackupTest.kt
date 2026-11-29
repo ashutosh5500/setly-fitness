@@ -42,7 +42,10 @@ class WorkoutBackupTest {
             LocalWorkoutRepository(db.workoutDao()).initialize()
             val original = com.setly.fitness.domain.settings.AppSettings(
                 theme = com.setly.fitness.domain.settings.AppTheme.DARK, autoSelectNextSet = true,
-                trackPersonalRecords = false
+                trackPersonalRecords = false, estimatedRepLimit = 12,
+                hiddenMeasurementIds = setOf("waist", "neck"),
+                showHomeCategories = false, showHomeCategoryColors = true, showHomeSetCounts = true,
+                skipEmptyWorkoutDays = true, confirmExit = true
             )
             val state = kotlinx.coroutines.flow.MutableStateFlow(original)
             val preferences = object : com.setly.fitness.domain.settings.SettingsRepository {

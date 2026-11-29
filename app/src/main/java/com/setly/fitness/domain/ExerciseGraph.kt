@@ -109,9 +109,19 @@ fun exerciseGraph(
 
 internal fun estimatedOneRepMax(weight: Double, reps: Int): Double? {
     if (weight <= 0.0 || reps <= 0) return null
-    return if (reps <= 10) weight / (1.0278 - 0.0278 * reps)
-    else weight * (1.0 + reps / 30.0)
+    return weight / repMaxFactor(reps)
 }
+
+internal fun estimatedRepMaxes(displayedOneRepMax: Double): List<Pair<Int, Double>> {
+    if (!displayedOneRepMax.isFinite() || displayedOneRepMax <= 0) return emptyList()
+    return (1..15).map { reps ->
+        val weight = displayedOneRepMax * repMaxFactor(reps)
+        reps to (kotlin.math.floor(weight * 2) / 2)
+    }
+}
+
+private fun repMaxFactor(reps: Int): Double =
+    if (reps <= 10) 1.0278 - 0.0278 * reps else 1 / (1.0 + reps / 30.0)
 
 /** Least-squares trend against calendar days, rather than evenly spaced array positions. */
 fun trendLine(points: List<GraphPoint>): List<GraphPoint> {
