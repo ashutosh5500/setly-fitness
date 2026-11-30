@@ -53,19 +53,17 @@ internal data class DriveBackupActions(
 )
 
 @Composable
-internal fun rememberDriveBackupActions(model: WorkoutViewModel, onNotice: (String) -> Unit): DriveBackupActions {
+internal fun rememberDriveBackupActions(model: BackupViewModel, onNotice: (String) -> Unit): DriveBackupActions {
     val context = LocalContext.current
     val notice by rememberUpdatedState(onNotice)
-    val manager = remember(context, model.supportsBackup) {
-        if (model.supportsBackup) WorkManager.getInstance(context.applicationContext) else null
-    }
-    val jobs = remember(manager) { manager?.getWorkInfosForUniqueWorkFlow(DRIVE_BACKUP_WORK) }
-    val work = jobs?.collectAsStateWithLifecycle(initialValue = emptyList<WorkInfo>())?.value.orEmpty()
+    val manager = remember(context) { WorkManager.getInstance(context.applicationContext) }
+    val jobs = remember(manager) { manager.getWorkInfosForUniqueWorkFlow(DRIVE_BACKUP_WORK) }
+    val work = jobs.collectAsStateWithLifecycle(initialValue = emptyList<WorkInfo>()).value
     val dailyEnabled = work.any { !it.state.isFinished }
     val scope = rememberCoroutineScope()
-    val syncJobs = remember(manager) { manager?.getWorkInfosForUniqueWorkFlow(DRIVE_SYNC_WORK) }
-    val syncEnabled = syncJobs?.collectAsStateWithLifecycle(initialValue = emptyList<WorkInfo>())
-        ?.value.orEmpty().any { !it.state.isFinished }
+    val syncJobs = remember(manager) { manager.getWorkInfosForUniqueWorkFlow(DRIVE_SYNC_WORK) }
+    val syncEnabled = syncJobs.collectAsStateWithLifecycle(initialValue = emptyList<WorkInfo>())
+        .value.any { !it.state.isFinished }
     val syncPreferences = remember(context) { driveSyncPreferences(context.applicationContext) }
     var currentSyncStatus by remember(syncPreferences) { mutableStateOf(syncPreferences.getString(DRIVE_SYNC_STATUS, null)) }
     DisposableEffect(syncPreferences) {
@@ -85,11 +83,11 @@ internal fun rememberDriveBackupActions(model: WorkoutViewModel, onNotice: (Stri
     var conflict by remember { mutableStateOf<DriveSyncResult.Conflict?>(null) }
     val preferences = remember(context) { driveBackupPreferences(context.applicationContext) }
     var status by remember(preferences) { mutableStateOf(preferences.getString(DRIVE_BACKUP_STATUS, null)) }
-    DisposableEffect(preferences, model.supportsBackup) {
+    DisposableEffect(preferences) {
         val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
             if (key == DRIVE_BACKUP_STATUS) status = preferences.getString(DRIVE_BACKUP_STATUS, null)
         }
-        if (model.supportsBackup) preferences.registerOnSharedPreferenceChangeListener(listener)
+        preferences.registerOnSharedPreferenceChangeListener(listener)
         onDispose { preferences.unregisterOnSharedPreferenceChangeListener(listener) }
     }
     val dailyStatus = when (val value = status) {
@@ -208,7 +206,7 @@ internal fun rememberDriveBackupActions(model: WorkoutViewModel, onNotice: (Stri
         dailyEnabled = dailyEnabled,
         dailyStatus = dailyStatus,
         toggleDaily = {
-            if (dailyEnabled) manager?.cancelUniqueWork(DRIVE_BACKUP_WORK)
+            if (dailyEnabled) manager.cancelUniqueWork(DRIVE_BACKUP_WORK)
             else request = DriveAction.ENABLE_DAILY
         },
         syncEnabled = syncEnabled,

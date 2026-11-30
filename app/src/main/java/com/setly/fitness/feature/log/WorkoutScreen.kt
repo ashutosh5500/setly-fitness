@@ -61,7 +61,8 @@ fun WorkoutScreen(model: WorkoutViewModel, settings: AppSettings = AppSettings()
     onTimerOpened: () -> Unit = {},
     onTimerNotificationsRequested: () -> Unit = {},
     onRestNotificationsRequested: () -> Unit = {},
-    onExit: (() -> Unit)? = null
+    onExit: (() -> Unit)? = null,
+    backupModel: BackupViewModel? = null
 ) {
     val exercises by model.exercises.collectAsStateWithLifecycle()
     val observedSets by model.sets.collectAsStateWithLifecycle()
@@ -177,7 +178,7 @@ fun WorkoutScreen(model: WorkoutViewModel, settings: AppSettings = AppSettings()
         }, done = { count -> notice = "Exported $count measurement entries." })
     }
     val backupPicker = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
-        if (uri != null) model.saveBackup(
+        if (uri != null) backupModel?.saveBackup(
             open = { resolver.openOutputStream(uri, "wt") ?: error("File could not be opened") },
             done = { notice = "Setly backup saved." }
         )
@@ -186,25 +187,25 @@ fun WorkoutScreen(model: WorkoutViewModel, settings: AppSettings = AppSettings()
     val driveCopyPicker = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         val id = driveCopyId
         driveCopyId = null
-        if (uri != null && id != null) model.saveDriveBackupCopy(
+        if (uri != null && id != null) backupModel?.saveDriveBackupCopy(
             id,
             open = { resolver.openOutputStream(uri, "wt") ?: error("File could not be opened") },
             done = { notice = "Drive backup downloaded." }
         )
     }
     val restorePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) model.inspectBackup {
+        if (uri != null) backupModel?.inspectBackup {
             resolver.openInputStream(uri) ?: error("File could not be opened")
         }
     }
     val fitNotesPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) model.inspectFitNotesFile(context.cacheDir) {
+        if (uri != null) backupModel?.inspectFitNotesFile(context.cacheDir) {
             resolver.openInputStream(uri) ?: error("File could not be opened")
         }
     }
-    val fitNotesPreview by model.fitNotesPreview.collectAsStateWithLifecycle()
-    val preparedBackup by model.preparedBackup.collectAsStateWithLifecycle()
-    val drive = rememberDriveBackupActions(model) { notice = it }
+    val fitNotesPreview = backupModel?.fitNotesPreview?.collectAsStateWithLifecycle()?.value
+    val preparedBackup = backupModel?.preparedBackup?.collectAsStateWithLifecycle()?.value
+    val drive = backupModel?.let { rememberDriveBackupActions(it) { message -> notice = message } }
     val view = LocalView.current
     DisposableEffect(view, settings.keepScreenOn, route) {
         val previous = view.keepScreenOn
@@ -219,28 +220,29 @@ fun WorkoutScreen(model: WorkoutViewModel, settings: AppSettings = AppSettings()
             }, back,
             onExport = { exportPicker.launch("setly-workouts-${LocalDate.now()}.csv") },
             onExportMeasurements = { measurementExportPicker.launch("setly-measurements-${LocalDate.now()}.csv") },
-            exporting = busy || drive.pending,
-            onBackup = if (model.supportsBackup) ({
+            exporting = busy || drive?.pending == true,
+            onBackup = if (backupModel != null) ({
                 backupPicker.launch("setly-backup-${LocalDate.now()}.json")
             }) else null,
-            onRestore = if (model.supportsBackup) ({ restorePicker.launch(arrayOf("*/*")) }) else null,
-            onImportFitNotes = { fitNotesPicker.launch(arrayOf("*/*")) },
-            onDriveBackup = if (model.supportsBackup) drive.upload else null,
-            onDriveRestore = if (model.supportsBackup) drive.restore else null,
-            driveDailyEnabled = drive.dailyEnabled,
-            driveDailyStatus = drive.dailyStatus,
-            onToggleDriveDaily = if (model.supportsBackup) drive.toggleDaily else null,
+            onRestore = if (backupModel != null) ({ restorePicker.launch(arrayOf("*/*")) }) else null,
+            onImportFitNotes = backupModel?.let { { fitNotesPicker.launch(arrayOf("*/*")) } },
+            onDriveBackup = drive?.upload,
+            onDriveRestore = drive?.restore,
+            driveDailyEnabled = drive?.dailyEnabled ?: false,
+            driveDailyStatus = drive?.dailyStatus.orEmpty(),
+            onToggleDriveDaily = drive?.toggleDaily,
             onDeleteWorkoutHistory = { model.deleteWorkoutHistory { notice = "Workout history deleted." } },
-            driveSyncEnabled = drive.syncEnabled,
-            driveSyncStatus = drive.syncStatus,
-            onDriveSync = if (model.supportsBackup) drive.sync else null,
-            onDisableDriveSync = if (model.supportsBackup) drive.disableSync else null
+            driveSyncEnabled = drive?.syncEnabled ?: false,
+            driveSyncStatus = drive?.syncStatus.orEmpty(),
+            onDriveSync = drive?.sync,
+            onDisableDriveSync = drive?.disableSync
         )
-        val driveVersions by model.driveVersions.collectAsStateWithLifecycle()
-        driveVersions?.let { versions ->
+        val driveVersions = backupModel?.driveVersions?.collectAsStateWithLifecycle()?.value
+        if (backupModel != null && driveVersions != null) {
+            val versions = driveVersions
             var pendingDeleteId by rememberSaveable { mutableStateOf<String?>(null) }
             AlertDialog(
-                onDismissRequest = { if (!busy) model.cancelDriveBackupSelection() },
+                onDismissRequest = { if (!busy) backupModel.cancelDriveBackupSelection() },
                 title = { Text("Choose a Drive backup") },
                 text = {
                     val format = java.time.format.DateTimeFormatter.ofLocalizedDateTime(java.time.format.FormatStyle.MEDIUM)
@@ -251,7 +253,7 @@ fun WorkoutScreen(model: WorkoutViewModel, settings: AppSettings = AppSettings()
                             var options by remember { mutableStateOf(false) }
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                 TextButton(
-                                    onClick = { model.inspectDriveBackup(version) }, enabled = !busy,
+                                    onClick = { backupModel.inspectDriveBackup(version) }, enabled = !busy,
                                     modifier = Modifier.weight(1f)
                                 ) {
                                     Column(Modifier.fillMaxWidth()) {
@@ -283,7 +285,7 @@ fun WorkoutScreen(model: WorkoutViewModel, settings: AppSettings = AppSettings()
                         }
                     }
                 },
-                confirmButton = { TextButton(onClick = model::cancelDriveBackupSelection, enabled = !busy) { Text("Close") } }
+                confirmButton = { TextButton(onClick = backupModel::cancelDriveBackupSelection, enabled = !busy) { Text("Close") } }
             )
             pendingDeleteId?.let { id ->
                 AlertDialog(
@@ -295,14 +297,15 @@ fun WorkoutScreen(model: WorkoutViewModel, settings: AppSettings = AppSettings()
                     confirmButton = {
                         TextButton(onClick = {
                             pendingDeleteId = null
-                            model.deleteDriveBackupVersion(id) { notice = "Drive backup deleted." }
+                            backupModel.deleteDriveBackupVersion(id) { notice = "Drive backup deleted." }
                         }, enabled = !busy) { Text("Delete backup") }
                     },
                     dismissButton = { TextButton(onClick = { pendingDeleteId = null }) { Text("Cancel") } }
                 )
             }
         }
-        fitNotesPreview?.let { preview ->
+        if (backupModel != null && fitNotesPreview != null) {
+            val preview = fitNotesPreview
             val importedPreferences = (preview as? FitNotesImport.Backup)?.preferences
             var applyPreferences by rememberSaveable { mutableStateOf(false) }
             val summary = remember(preview) {
@@ -343,7 +346,7 @@ fun WorkoutScreen(model: WorkoutViewModel, settings: AppSettings = AppSettings()
                 }
             }
             AlertDialog(
-                onDismissRequest = model::cancelFitNotesImport,
+                onDismissRequest = backupModel::cancelFitNotesImport,
                 title = { Text("Import workout data?") },
                 text = {
                     val merge = if (preview is FitNotesImport.Backup) {
@@ -370,9 +373,9 @@ fun WorkoutScreen(model: WorkoutViewModel, settings: AppSettings = AppSettings()
                     TextButton(enabled = !busy && !settingsBusy, onClick = {
                         if (summary.isEmpty() && importedPreferences != null) {
                             onSettingsChange(importedPreferences.applyTo(settings))
-                            model.cancelFitNotesImport()
+                            backupModel.cancelFitNotesImport()
                         } else {
-                            model.importFitNotesFile { result ->
+                            backupModel.importFitNotesFile { result ->
                                 if (applyPreferences && importedPreferences != null) {
                                     onSettingsChange(importedPreferences.applyTo(settings))
                                 }
@@ -382,14 +385,15 @@ fun WorkoutScreen(model: WorkoutViewModel, settings: AppSettings = AppSettings()
                     }) { Text(if (summary.isEmpty()) "Apply preferences" else "Import entries") }
                 },
                 dismissButton = {
-                    TextButton(enabled = !busy, onClick = model::cancelFitNotesImport) { Text("Cancel") }
+                    TextButton(enabled = !busy, onClick = backupModel::cancelFitNotesImport) { Text("Cancel") }
                 }
             )
         }
-        preparedBackup?.let { snapshot ->
+        if (backupModel != null && preparedBackup != null) {
+            val snapshot = preparedBackup
             var applyPreferences by remember(snapshot) { mutableStateOf(false) }
             AlertDialog(
-                onDismissRequest = model::cancelRestore,
+                onDismissRequest = backupModel::cancelRestore,
                 title = { Text("Replace local Setly data?") },
                 text = {
                     Column {
@@ -405,7 +409,7 @@ fun WorkoutScreen(model: WorkoutViewModel, settings: AppSettings = AppSettings()
                 },
                 confirmButton = {
                     TextButton(enabled = !busy, onClick = {
-                        model.restoreBackup(applyPreferences) { preferencesApplied ->
+                        backupModel.restoreBackup(applyPreferences) { preferencesApplied ->
                             model.select("")
                             settingsReturnRoute = "home"
                             notice = if (preferencesApplied) "Setly backup restored."
@@ -414,7 +418,7 @@ fun WorkoutScreen(model: WorkoutViewModel, settings: AppSettings = AppSettings()
                     }) { Text("Replace and restore") }
                 },
                 dismissButton = {
-                    TextButton(enabled = !busy, onClick = model::cancelRestore) { Text("Cancel") }
+                    TextButton(enabled = !busy, onClick = backupModel::cancelRestore) { Text("Cancel") }
                 }
             )
         }

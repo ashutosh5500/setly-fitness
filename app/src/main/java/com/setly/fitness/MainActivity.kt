@@ -33,6 +33,7 @@ import com.setly.fitness.data.WorkoutBackup
 import com.setly.fitness.data.measurementHistoryMigration
 import com.setly.fitness.data.settings.DataStoreSettingsRepository
 import com.setly.fitness.domain.settings.AppTheme
+import com.setly.fitness.feature.log.BackupViewModel
 import com.setly.fitness.feature.log.RestTimerState
 import com.setly.fitness.feature.log.WorkoutScreen
 import com.setly.fitness.feature.log.WorkoutTimerNotifications
@@ -88,8 +89,16 @@ class MainActivity : ComponentActivity() {
                         WorkoutViewModel(
                             repository,
                             createSavedStateHandle(),
-                            WorkoutBackup(database, DataStoreSettingsRepository(app)),
                             app
+                        )
+                    }
+                })
+                val backupModel: BackupViewModel = viewModel(factory = viewModelFactory {
+                    initializer {
+                        BackupViewModel(
+                            repository,
+                            WorkoutBackup(database, DataStoreSettingsRepository(app)),
+                            model.operations
                         )
                     }
                 })
@@ -117,7 +126,9 @@ class MainActivity : ComponentActivity() {
                                 rest = true
                             )
                         },
-                        onExit = { finish() })
+                        onExit = { finish() },
+                        backupModel = backupModel
+                    )
                     if (!current.onboardingComplete) WelcomeDialog(saving) { theme, units ->
                         preferences.save(
                             current.copy(
