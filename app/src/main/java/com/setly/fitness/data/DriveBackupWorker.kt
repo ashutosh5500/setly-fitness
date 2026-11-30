@@ -1,14 +1,14 @@
 package com.setly.fitness.data
 
-import android.app.Application
 import android.content.Context
+import androidx.hilt.work.HiltWorker
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedInject
 import androidx.work.*
 import com.google.android.gms.auth.api.identity.AuthorizationRequest
 import com.google.android.gms.auth.api.identity.AuthorizationResult
 import com.google.android.gms.auth.api.identity.Identity
 import com.google.android.gms.common.api.Scope
-import com.setly.fitness.WorkoutStore
-import com.setly.fitness.data.settings.DataStoreSettingsRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -51,7 +51,12 @@ internal suspend fun scheduleDriveBackup(context: Context, fileId: String) {
     recordDriveBackupStatus(context, Instant.now().toString())
 }
 
-class DriveBackupWorker(context: Context, parameters: WorkerParameters) : CoroutineWorker(context, parameters) {
+@HiltWorker
+class DriveBackupWorker @AssistedInject constructor(
+    @Assisted context: Context,
+    @Assisted parameters: WorkerParameters,
+    private val backup: WorkoutBackup
+) : CoroutineWorker(context, parameters) {
     override suspend fun doWork(): Result {
         val fileId = inputData.getString(FILE_ID) ?: return Result.failure()
         try {
@@ -61,8 +66,6 @@ class DriveBackupWorker(context: Context, parameters: WorkerParameters) : Corout
                 recordDriveBackupStatus(applicationContext, "reconnect")
                 return Result.failure()
             }
-            val database = WorkoutStore.database(applicationContext as Application)
-            val backup = WorkoutBackup(database, DataStoreSettingsRepository(applicationContext))
             withContext(Dispatchers.IO) {
                 DriveWorkoutBackup(token).rotateDaily(backup, fileId, java.time.LocalDate.now(java.time.ZoneOffset.UTC))
             }

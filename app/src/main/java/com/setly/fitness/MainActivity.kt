@@ -4,6 +4,7 @@ import android.content.Intent
 import android.os.Bundle
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.ComponentActivity
+import androidx.activity.viewModels
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Box
@@ -21,17 +22,8 @@ import androidx.core.view.WindowCompat
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.lifecycleScope
-import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.lifecycle.viewmodel.initializer
-import androidx.lifecycle.viewmodel.viewModelFactory
-import androidx.room.Room
-import com.setly.fitness.data.LocalWorkoutRepository
-import com.setly.fitness.data.WorkoutDatabase
-import com.setly.fitness.data.WorkoutBackup
-import com.setly.fitness.data.measurementHistoryMigration
-import com.setly.fitness.data.settings.DataStoreSettingsRepository
+import com.setly.fitness.domain.WorkoutRepository
 import com.setly.fitness.domain.settings.AppTheme
 import com.setly.fitness.feature.log.BackupViewModel
 import com.setly.fitness.feature.log.RestTimerState
@@ -46,8 +38,17 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
 
+@AndroidEntryPoint
 class MainActivity : ComponentActivity() {
+    @Inject lateinit var repository: WorkoutRepository
+
+    private val preferences: SettingsViewModel by viewModels()
+    private val model: WorkoutViewModel by viewModels()
+    private val backupModel: BackupViewModel by viewModels()
+
     private var timerOpenRequested by mutableStateOf(false)
     private val notificationRefresh = MutableStateFlow(0)
     private val timerPermission =
@@ -59,9 +60,6 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        val app = application
-        val database = WorkoutStore.database(app)
-        val repository = LocalWorkoutRepository(database.workoutDao())
         val notifications = WorkoutTimerNotifications(this)
         if (savedInstanceState == null) timerOpenRequested =
             intent?.action == openWorkoutTimerAction
@@ -70,9 +68,6 @@ class MainActivity : ComponentActivity() {
                 .collect(notifications::update)
         }
         setContent {
-            val preferences: SettingsViewModel = viewModel(factory = viewModelFactory {
-                initializer { SettingsViewModel(DataStoreSettingsRepository(app)) }
-            })
             val settings by preferences.settings.collectAsStateWithLifecycle()
             val saving by preferences.busy.collectAsStateWithLifecycle()
             val settingsError by preferences.error.collectAsStateWithLifecycle()
@@ -84,24 +79,6 @@ class MainActivity : ComponentActivity() {
                 }
             }
             SetlyTheme(darkTheme = darkTheme) {
-                val model: WorkoutViewModel = viewModel(factory = viewModelFactory {
-                    initializer {
-                        WorkoutViewModel(
-                            repository,
-                            createSavedStateHandle(),
-                            app
-                        )
-                    }
-                })
-                val backupModel: BackupViewModel = viewModel(factory = viewModelFactory {
-                    initializer {
-                        BackupViewModel(
-                            repository,
-                            WorkoutBackup(database, DataStoreSettingsRepository(app)),
-                            model.operations
-                        )
-                    }
-                })
                 val current = settings
                 if (current == null) {
                     Surface(Modifier.fillMaxSize()) {
@@ -161,16 +138,5 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         notificationRefresh.update { it + 1 }
-    }
-}
-
-internal object WorkoutStore {
-    @Volatile
-    private var instance: WorkoutDatabase? = null
-
-    fun database(app: android.app.Application): WorkoutDatabase = instance ?: synchronized(this) {
-        instance ?: Room.databaseBuilder(app, WorkoutDatabase::class.java, "setly.db")
-            .addMigrations(measurementHistoryMigration)
-            .build().also { instance = it }
     }
 }

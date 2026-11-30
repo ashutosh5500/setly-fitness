@@ -5,9 +5,12 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import dagger.hilt.android.scopes.ActivityRetainedScoped
+import javax.inject.Inject
 
 /** Serializes interactive writes, including restores that replace workout data. */
-internal class WorkoutOperations {
+@ActivityRetainedScoped
+internal class WorkoutOperations @Inject constructor() {
     private val _busy = MutableStateFlow(false)
     val busy = _busy.asStateFlow()
     private val _error = MutableStateFlow<String?>(null)

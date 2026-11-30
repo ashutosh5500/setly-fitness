@@ -8,8 +8,11 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 
-class SettingsViewModel(private val repository: SettingsRepository) : ViewModel() {
+@HiltViewModel
+class SettingsViewModel @Inject constructor(private val repository: SettingsRepository) : ViewModel() {
     private val _settings = MutableStateFlow<AppSettings?>(null)
     val settings = _settings.asStateFlow()
     private val _busy = MutableStateFlow(false)

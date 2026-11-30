@@ -11,12 +11,21 @@ import com.setly.fitness.domain.settings.AppSettings
 import kotlinx.coroutines.flow.*
 import java.time.LocalDate
 
+import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
+import javax.inject.Inject
+
+@HiltViewModel
 @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
-class WorkoutViewModel(
+class WorkoutViewModel @Inject internal constructor(
     private val repository: WorkoutRepository,
     private val saved: SavedStateHandle,
-    appContext: Context? = null
+    @ApplicationContext appContext: Context?,
+    private val operations: WorkoutOperations
 ) : ViewModel() {
+    constructor(repository: WorkoutRepository, saved: SavedStateHandle) :
+        this(repository, saved, null, WorkoutOperations())
+
     val date = saved.getStateFlow("date", LocalDate.now().toString())
     val selectedId = saved.getStateFlow("exercise", "")
     val exercises = repository.exercises().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
@@ -143,7 +152,6 @@ class WorkoutViewModel(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     val history = selectedId.flatMapLatest { repository.history(it) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
-    internal val operations = WorkoutOperations()
     val busy = operations.busy
     val error = operations.error
     init { perform { repository.initialize() } }

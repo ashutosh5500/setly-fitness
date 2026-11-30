@@ -23,8 +23,11 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import com.setly.fitness.domain.FitNotesImportResult
 import com.setly.fitness.domain.WorkoutRepository
+import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 
-class BackupViewModel internal constructor(
+@HiltViewModel
+class BackupViewModel @Inject internal constructor(
     private val repository: WorkoutRepository,
     private val backup: WorkoutBackup,
     private val operations: WorkoutOperations

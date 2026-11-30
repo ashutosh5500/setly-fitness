@@ -1,7 +1,9 @@
 package com.setly.fitness.data
 
-import android.app.Application
 import android.content.Context
+import androidx.hilt.work.HiltWorker
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedInject
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
@@ -10,8 +12,6 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import androidx.work.await
-import com.setly.fitness.WorkoutStore
-import com.setly.fitness.data.settings.DataStoreSettingsRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
@@ -72,7 +72,12 @@ internal suspend fun stopDriveSync(context: Context) {
     }
 }
 
-class DriveSyncWorker(context: Context, parameters: WorkerParameters) : CoroutineWorker(context, parameters) {
+@HiltWorker
+class DriveSyncWorker @AssistedInject constructor(
+    @Assisted context: Context,
+    @Assisted parameters: WorkerParameters,
+    private val backup: WorkoutBackup
+) : CoroutineWorker(context, parameters) {
     override suspend fun doWork(): Result {
         val context = applicationContext
         val prefs = driveSyncPreferences(context)
@@ -83,7 +88,6 @@ class DriveSyncWorker(context: Context, parameters: WorkerParameters) : Coroutin
                 prefs.edit().putString(DRIVE_SYNC_STATUS, "reconnect").apply()
                 return Result.failure()
             }
-            val backup = WorkoutBackup(WorkoutStore.database(context as Application), DataStoreSettingsRepository(context))
             return when (runDriveSync(context, token, backup, DriveSyncChoice.Automatic, background = true)) {
                 DriveSyncResult.LocalChanged -> Result.retry()
                 else -> Result.success()
