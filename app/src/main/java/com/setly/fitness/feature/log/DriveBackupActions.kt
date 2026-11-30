@@ -14,6 +14,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.platform.LocalContext
 import com.google.android.gms.auth.api.identity.AuthorizationResult
 import com.google.android.gms.auth.api.identity.Identity
+import com.google.android.gms.common.api.ApiException
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
@@ -143,18 +144,27 @@ internal fun rememberDriveBackupActions(model: WorkoutViewModel, onNotice: (Stri
         }
     }
 
+    fun authorizationFailed(message: String, failure: Exception? = null) {
+        request = null
+        showingConsent = false
+        val code = (failure as? ApiException)?.statusCode
+        notice(if (code == null) message else "$message Google Play services code: $code.")
+    }
+
     val consent = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { response ->
+        val client = Identity.getAuthorizationClient(context)
         if (response.resultCode == Activity.RESULT_OK) {
             try {
-                authorized(Identity.getAuthorizationClient(context).getAuthorizationResultFromIntent(response.data))
-            } catch (_: Exception) {
-                request = null
-                showingConsent = false
-                notice("Could not authorize access to Google Drive.")
+                authorized(client.getAuthorizationResultFromIntent(response.data))
+            } catch (failure: Exception) {
+                authorizationFailed("Could not authorize access to Google Drive.", failure)
             }
         } else {
-            request = null
-            showingConsent = false
+            // Google can return an error with a canceled result after account selection.
+            val failure = response.data?.let { data ->
+                runCatching { client.getAuthorizationResultFromIntent(data) }.exceptionOrNull() as? ApiException
+            }
+            authorizationFailed("Google Drive connection did not complete. Try again from Settings.", failure)
         }
     }
 
@@ -170,10 +180,8 @@ internal fun rememberDriveBackupActions(model: WorkoutViewModel, onNotice: (Stri
             }
         } catch (cancelled: CancellationException) {
             throw cancelled
-        } catch (_: Exception) {
-            request = null
-            showingConsent = false
-            notice("Could not authorize access to Google Drive.")
+        } catch (failure: Exception) {
+            authorizationFailed("Could not authorize access to Google Drive.", failure)
         }
     }
     if (conflict != null && request == null && !showingConsent) {
