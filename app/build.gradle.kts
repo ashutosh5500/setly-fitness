@@ -39,20 +39,15 @@ android {
     }
 }
 
-ksp { arg("room.schemaLocation", "$projectDir/schemas") }
-
 dependencies {
+    implementation(project(":core:domain"))
+    implementation(project(":core:data"))
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
     implementation(libs.androidx.hilt.work)
-    ksp(libs.androidx.hilt.compiler)
     implementation(libs.play.services.auth)
     implementation(libs.androidx.work.runtime)
-    implementation(libs.androidx.datastore.preferences)
     implementation(libs.androidx.navigationevent.compose)
-    implementation(libs.androidx.room.runtime)
-    implementation(libs.androidx.room.ktx)
-    ksp(libs.androidx.room.compiler)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
     coreLibraryDesugaring(libs.desugar.jdk.libs)

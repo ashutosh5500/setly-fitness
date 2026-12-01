@@ -2,11 +2,11 @@ package com.setly.fitness
 
 import android.content.Intent
 import android.os.Bundle
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.ComponentActivity
-import androidx.activity.viewModels
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.viewModels
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.AlertDialog
@@ -18,9 +18,10 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.core.view.WindowCompat
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import com.setly.fitness.domain.WorkoutRepository
@@ -29,16 +30,16 @@ import com.setly.fitness.feature.log.BackupViewModel
 import com.setly.fitness.feature.log.RestTimerState
 import com.setly.fitness.feature.log.WorkoutScreen
 import com.setly.fitness.feature.log.WorkoutTimerNotifications
-import com.setly.fitness.feature.log.openWorkoutTimerAction
 import com.setly.fitness.feature.log.WorkoutViewModel
+import com.setly.fitness.feature.log.openWorkoutTimerAction
 import com.setly.fitness.feature.settings.SettingsViewModel
 import com.setly.fitness.feature.settings.WelcomeDialog
 import com.setly.fitness.ui.theme.SetlyTheme
+import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 
 @AndroidEntryPoint
@@ -119,11 +120,12 @@ class MainActivity : ComponentActivity() {
                 settingsError?.let { message ->
                     AlertDialog(
                         onDismissRequest = { if (current != null) preferences.clearError() },
-                        title = { Text("Settings") }, text = { Text(message) },
+                        title = { Text(stringResource(R.string.settings_title)) },
+                        text = { Text(message) },
                         confirmButton = {
                             TextButton(onClick = {
                                 if (current == null) preferences.load() else preferences.clearError()
-                            }) { Text(if (current == null) "Retry" else "OK") }
+                            }) { Text(stringResource(if (current == null) R.string.action_retry else R.string.action_ok)) }
                         })
                 }
             }

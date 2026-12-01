@@ -2,17 +2,40 @@ package com.setly.fitness.feature.log
 
 import android.content.Context
 import androidx.lifecycle.SavedStateHandle
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.setly.fitness.domain.*
+import com.setly.fitness.domain.Exercise
+import com.setly.fitness.domain.ExerciseGoal
+import com.setly.fitness.domain.ExerciseType
+import com.setly.fitness.domain.MeasurementEntry
+import com.setly.fitness.domain.MeasurementExportRow
+import com.setly.fitness.domain.MeasurementGoal
+import com.setly.fitness.domain.MeasurementType
+import com.setly.fitness.domain.RepMaxFavourite
+import com.setly.fitness.domain.RoutineExercise
+import com.setly.fitness.domain.RoutineGroup
+import com.setly.fitness.domain.RoutineStartMode
+import com.setly.fitness.domain.WorkoutCopyDetails
+import com.setly.fitness.domain.WorkoutExportRow
+import com.setly.fitness.domain.WorkoutGroup
+import com.setly.fitness.domain.WorkoutRepository
+import com.setly.fitness.domain.WorkoutSet
+import com.setly.fitness.domain.WorkoutTiming
+import com.setly.fitness.domain.exercisePersonalRecords
 import com.setly.fitness.domain.settings.AppSettings
-import kotlinx.coroutines.flow.*
-import java.time.LocalDate
-
+import com.setly.fitness.domain.validateSet
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.withContext
+import java.time.LocalDate
 import javax.inject.Inject
 
 @HiltViewModel
@@ -207,7 +230,8 @@ class WorkoutViewModel @Inject internal constructor(
     }
 
     internal fun saveWorkoutTiming(timing: WorkoutTiming, done: () -> Unit) = perform("Could not save the workout time.") {
-        require(timing.end != null && timing.end > timing.start) { "End time must be after start time." }
+        val end = timing.end
+        require(end != null && end > timing.start) { "End time must be after start time." }
         repository.saveWorkoutTiming(timing)
         done()
     }

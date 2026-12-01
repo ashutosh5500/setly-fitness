@@ -23,5 +23,5 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "Setly"
-include(":app")
+include(":app", ":core:domain", ":core:data")
  
