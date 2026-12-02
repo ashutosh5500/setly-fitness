@@ -135,7 +135,7 @@ class WorkoutFlowTest {
             }
             val model = WorkoutViewModel(failingOnce, SavedStateHandle())
             compose.setContent { SetlyTheme(darkTheme = true) { WorkoutScreen(model) } }
-            compose.onNodeWithText("Start New Workout").performClick()
+            compose.onNodeWithText("Add exercise").performClick()
             compose.waitUntil(5000) { compose.onAllNodesWithText("Chest").fetchSemanticsNodes().isNotEmpty() }
             compose.onNodeWithText("Chest").performClick()
             compose.onNodeWithText("Flat Barbell Bench Press").performClick()
@@ -172,7 +172,7 @@ class WorkoutFlowTest {
 
             compose.onNodeWithContentDescription("Next Day").performClick()
             compose.onNodeWithText("Controlled tempo").assertDoesNotExist()
-            compose.onNodeWithText("Workout Log Empty").assertIsDisplayed()
+            compose.onNodeWithText("No sets yet").assertIsDisplayed()
             compose.onNodeWithContentDescription("Previous Day").performClick()
             compose.waitUntil(5000) { compose.onAllNodesWithText("62.5 kgs · 10 reps").fetchSemanticsNodes().isNotEmpty() }
             compose.onNodeWithText("62.5 kgs · 10 reps").assertIsDisplayed()

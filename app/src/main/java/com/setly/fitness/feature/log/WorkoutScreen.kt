@@ -487,7 +487,7 @@ fun WorkoutScreen(model: WorkoutViewModel, settings: AppSettings = AppSettings()
             .fillMaxSize()
             .safeDrawingPadding()
             .imePadding()) {
-            WorkoutToolbar(
+            val toolbar: @Composable () -> Unit = { WorkoutToolbar(
                 title = when (route) { "list" -> if (category.isEmpty()) "All Exercises" else category; "track" -> selected?.name ?: "Exercise"; "routines" -> "Routines"; "body" -> "Body Tracker"; "analysis" -> "Analysis"; "repMax" -> "Rep-max grid"; "goals" -> "Exercise goals"; else -> "Setly" },
                 canGoBack = route != "home", onBack = back,
                 onCalendar = if (route == "home" || route == "track") ({ calendar = true }) else null,
@@ -532,16 +532,14 @@ fun WorkoutScreen(model: WorkoutViewModel, settings: AppSettings = AppSettings()
                     } catch (_: ActivityNotFoundException) {
                         notice = "No app is available to share this workout."
                     }
-                }) else null
-            )
+                }) else null,
+                onToday = if (route == "home") ({ model.setDate(LocalDate.now()) }) else null
+            ) }
+            if (route != "home") toolbar()
             if (route != "track") RestTimerBar(model.restTimer)
-            if (route == "home" || route == "list") {
-                val heading = if (route == "home") "Your workout log" else "Find an exercise"
-                val message = if (route == "home") {
-                    "Use the date arrows or swipe to browse workouts. Tap the calendar to jump to a day, or start a workout to log an exercise."
-                } else {
-                    "Browse by category or search by name. Open the menu beside an exercise to edit or hide it."
-                }
+            if (route == "list") {
+                val heading = "Find an exercise"
+                val message = "Browse by category or search by name. Open the menu beside an exercise to edit or hide it."
                 FirstVisitGuide(
                     visible = settings.onboardingComplete && route !in settings.dismissedGuides,
                     heading = heading,
@@ -579,6 +577,9 @@ fun WorkoutScreen(model: WorkoutViewModel, settings: AppSettings = AppSettings()
                 )
                 "home" -> {
                     var drag by remember { mutableFloatStateOf(0f) }
+                    var replayGuide by rememberSaveable { mutableStateOf(false) }
+                    val totalsFlow = remember(model, date) { model.trainingTotals(date, date, null, null) }
+                    val totals by key(date) { totalsFlow.collectAsStateWithLifecycle(initialValue = emptyList()) }
                     Column(Modifier
                         .fillMaxSize()
                         .pointerInput(dateText, settings.skipEmptyWorkoutDays) {
@@ -595,62 +596,58 @@ fun WorkoutScreen(model: WorkoutViewModel, settings: AppSettings = AppSettings()
                                 onHorizontalDrag = { change, amount -> change.consume(); drag += amount }
                             )
                         }) {
-                        DateNavigation(
-                            date, { model.moveDate(-1, settings.skipEmptyWorkoutDays) },
-                            { model.moveDate(1, settings.skipEmptyWorkoutDays) }, { calendar = true }
-                        )
+                        TodayHeader(date, { replayGuide = true },
+                            { model.moveDate(-1, settings.skipEmptyWorkoutDays) },
+                            { model.moveDate(1, settings.skipEmptyWorkoutDays) }, { calendar = true })
                         workoutTiming?.let { WorkoutElapsed(it) { timingDialogDay = dateText } }
-                    comment?.takeIf { it.isNotBlank() }?.let { text ->
-                            WorkoutCommentPreview(text, onClick = { editingComment = true })
+                        val showGuide = replayGuide || (settings.onboardingComplete && "home" !in settings.dismissedGuides)
+                        val setsByExercise = remember(sets) { sets.groupBy { it.exerciseId } }
+                        val header: @Composable () -> Unit = {
+                            Column(Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 12.dp),
+                                verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                TodaySummary(sets.size, setsByExercise.size, totals.firstOrNull(), settings.unitSystem)
+                                FirstVisitGuide(
+                                    visible = showGuide,
+                                    heading = stringResource(R.string.today_first_workout),
+                                    message = stringResource(R.string.today_first_workout_help),
+                                    busy = settingsBusy,
+                                    onDismiss = {
+                                        replayGuide = false
+                                        if ("home" !in settings.dismissedGuides) dismissGuide("home")
+                                    }
+                                )
+                                comment?.takeIf { it.isNotBlank() }?.let { text ->
+                                    WorkoutCommentPreview(text, onClick = { editingComment = true })
+                                }
+                            }
                         }
                         if (sets.isEmpty()) {
-                            Column(Modifier
-                                .fillMaxSize()
-                                .padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                                Box(Modifier
-                                    .weight(1f)
-                                    .fillMaxWidth(), contentAlignment = Alignment.Center) {
-                                    Text(
-                                        stringResource(R.string.workout_workout_log_empty),
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                                Column(
-                                    Modifier
-                                        .widthIn(max = 480.dp)
-                                        .fillMaxWidth()
-                                        .padding(horizontal = 14.dp, vertical = 10.dp),
-                                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    Button(openLibrary, Modifier
-                                        .fillMaxWidth()
-                                        .heightIn(min = 48.dp)) {
-                                        ReferenceActionIcon("+", MaterialTheme.colorScheme.onPrimary)
-                                        Spacer(Modifier.width(8.dp))
-                                        Text(stringResource(R.string.workout_start_new_workout))
-                                    }
-                                    OutlinedButton({ transfer = WorkoutTransfer.COPY_TO_CURRENT }, Modifier
-                                        .fillMaxWidth()
-                                        .heightIn(min = 48.dp), enabled = !busy) {
-                                        Text(stringResource(R.string.workout_copy_previous_workout))
+                            LazyColumn(Modifier.weight(1f)) {
+                                item { header() }
+                                item {
+                                    Column(Modifier.fillMaxWidth().padding(horizontal = 22.dp),
+                                        verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        TodayShortcut(R.string.today_exercise_catalogue, R.string.today_browse_catalogue, openLibrary)
+                                        TodayShortcut(R.string.workout_routines, R.string.today_use_routine) { route = "routines" }
+                                        TodayShortcut(R.string.workout_calendar_description, R.string.today_choose_date) { calendar = true }
                                     }
                                 }
                             }
                         } else {
-                            val setsByExercise = sets.groupBy { it.exerciseId }
                             val headers = workoutGroups.mapNotNull { group ->
                                 group.exerciseIds.firstOrNull { it in setsByExercise }?.let { it to group }
                             }.toMap()
                             val groupedIds = workoutGroups.flatMap { it.exerciseIds }
                             val orderedIds = (groupedIds + setsByExercise.keys).distinct().filter { it in setsByExercise }
-                            if (setsByExercise.keys.count { it !in groupedIds } >= 2) {
-                                TextButton(onClick = { groupEditor = "" }, enabled = !busy) {
-                                    Text(
-                                        stringResource(R.string.workout_group_exercises)
-                                    )
-                                }
-                            }
                             LazyColumn(Modifier.weight(1f)) {
+                                item { header() }
+                                if (setsByExercise.keys.count { it !in groupedIds } >= 2) {
+                                    item {
+                                        TextButton(onClick = { groupEditor = "" }, enabled = !busy) {
+                                            Text(stringResource(R.string.workout_group_exercises))
+                                        }
+                                    }
+                                }
                                 orderedIds.forEach { id ->
                                     val group = setsByExercise.getValue(id)
                                     headers[id]?.let { heading ->
@@ -722,17 +719,17 @@ fun WorkoutScreen(model: WorkoutViewModel, settings: AppSettings = AppSettings()
                                             onSelect = { model.select(id); returnRoute = "home"; route = "track" })
                                     }
                                 }
+                                item(key = "today-shortcuts") {
+                                    Column(Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 10.dp),
+                                        verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        TodayShortcut(R.string.workout_analysis, R.string.today_volume_records) { route = "analysis" }
+                                        TodayShortcut(R.string.workout_calendar_description, R.string.today_choose_date) { calendar = true }
+                                    }
+                                }
                             }
-                            TextButton(
-                                onClick = openLibrary,
-                                modifier = Modifier.fillMaxWidth()
-                            ) { Text(stringResource(R.string.workout_add_exercise_action)) }
-                            TextButton(
-                                onClick = { transfer = WorkoutTransfer.COPY_TO_CURRENT },
-                                enabled = !busy,
-                                modifier = Modifier.fillMaxWidth()
-                            ) { Text(stringResource(R.string.workout_copy_previous_workout)) }
                         }
+                        TodayActions(busy, openLibrary) { transfer = WorkoutTransfer.COPY_TO_CURRENT }
+                        toolbar()
                     }
                 }
                 "list" -> Column(Modifier.fillMaxSize()) {

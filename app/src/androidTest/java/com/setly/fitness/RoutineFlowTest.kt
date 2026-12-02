@@ -32,8 +32,7 @@ class RoutineFlowTest {
             compose.runOnIdle { model.restTimer.configure(RestTimerSettings(seconds = 90, automatic = true), null, false) }
             compose.setContent { SetlyTheme { WorkoutScreen(model, AppSettings(autoSelectNextSet = true)) } }
 
-            compose.onNodeWithContentDescription("Overflow").performClick()
-            compose.onNodeWithText("Routines").performClick()
+            compose.onNodeWithText("Use a saved training day").performClick()
             compose.onNodeWithText("New routine").performClick()
             compose.onNodeWithText("Name").performTextInput("Strength")
             compose.onNodeWithText("Save").performClick()
@@ -84,7 +83,7 @@ class RoutineFlowTest {
             val model = WorkoutViewModel(repository, SavedStateHandle())
             compose.setContent { SetlyTheme { WorkoutScreen(model) } }
             compose.onNodeWithContentDescription("Overflow").performClick()
-            compose.onNodeWithText("Routines").performClick()
+            compose.onNode(hasText("Routines") and hasAnyAncestor(isPopup())).performClick()
             waitFor("Strength")
             compose.onNodeWithText("Strength").performClick()
             compose.onNodeWithText("Duplicate routine").performClick()

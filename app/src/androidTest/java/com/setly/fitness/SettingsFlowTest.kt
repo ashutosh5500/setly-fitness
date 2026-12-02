@@ -56,7 +56,7 @@ class SettingsFlowTest {
                     WorkoutScreen(model, settings, false, { settings = it })
                 }
             }
-            compose.onNodeWithText("Start New Workout").performClick()
+            compose.onNodeWithText("Add exercise").performClick()
             compose.waitUntil(5000) { compose.onAllNodesWithText("Chest").fetchSemanticsNodes().isNotEmpty() }
             compose.onNodeWithText("Chest").performClick()
             compose.onNodeWithText("Flat Barbell Bench Press").performClick()

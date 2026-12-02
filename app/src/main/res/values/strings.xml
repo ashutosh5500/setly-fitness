@@ -156,4 +156,33 @@
     <string name="welcome_guide_body">Choose the units you use at the gym. You can change them later in Settings.</string>
     <string name="welcome_validation_body">Select Metric or Imperial before continuing.</string>
     <string name="welcome_got_it">Got it</string>
+    <string name="today_add_exercise">Add exercise</string>
+    <string name="today_workout_log">Workout log</string>
+    <string name="today_session">TRAINING SESSION</string>
+    <string name="today_session_volume">SESSION VOLUME</string>
+    <string name="today_no_sets">No sets yet</string>
+    <string name="today_choose_lift">Choose a lift to begin.</string>
+    <string name="today_volume_value">%1$s %2$s</string>
+    <string name="today_kg">kg</string>
+    <string name="today_lb">lbs</string>
+    <string name="today_session_counts">%1$s / %2$s / %3$d reps</string>
+    <string name="today_exercise_catalogue">Exercises</string>
+    <string name="today_browse_catalogue">Browse the catalogue</string>
+    <string name="today_use_routine">Use a saved training day</string>
+    <string name="today_choose_date">Choose a workout date</string>
+    <string name="today_volume_records">Volume and records</string>
+    <string name="today_log_tab">Log</string>
+    <string name="today_history_tab">History</string>
+    <string name="today_progress_tab">Progress</string>
+    <string name="today_more_tab">More</string>
+    <string name="today_first_workout">Your first workout</string>
+    <string name="today_first_workout_help">Pick a date and tap Add exercise. Each saved set goes into that day’s log.</string>
+    <plurals name="today_sets">
+        <item quantity="one">%d set</item>
+        <item quantity="other">%d sets</item>
+    </plurals>
+    <plurals name="today_exercises">
+        <item quantity="one">%d exercise</item>
+        <item quantity="other">%d exercises</item>
+    </plurals>
 </resources>
