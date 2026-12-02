@@ -15,7 +15,7 @@ import com.setly.fitness.data.WorkoutDatabase
 import com.setly.fitness.domain.settings.*
 import com.setly.fitness.feature.log.WorkoutScreen
 import com.setly.fitness.feature.log.WorkoutViewModel
-import com.setly.fitness.feature.settings.WelcomeDialog
+import com.setly.fitness.feature.settings.WelcomeScreen
 import com.setly.fitness.ui.theme.SetlyTheme
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -29,13 +29,15 @@ class SettingsFlowTest {
 
     @Test fun onboardingRequiresExplicitUnits() {
         var selection: Pair<AppTheme, UnitSystem>? = null
-        compose.setContent { SetlyTheme { WelcomeDialog(false) { theme, units -> selection = theme to units } } }
-        compose.onNodeWithText("OK").performClick()
+        compose.setContent { SetlyTheme { WelcomeScreen(false) { theme, units -> selection = theme to units } } }
+        compose.onNodeWithText("Got it").performClick()
+        compose.onNodeWithText("Continue").performClick()
         compose.onNodeWithText("Choose a unit system to continue.").assertIsDisplayed()
         compose.runOnIdle { assertEquals(null, selection) }
-        compose.onNodeWithText("Imperial (lbs)").performClick()
-        compose.onNodeWithText("Dark").performClick()
-        compose.onNodeWithText("OK").assertIsEnabled().performClick()
+        compose.onNodeWithText("Choose your units").performClick()
+        compose.onNodeWithText("Pounds and miles").performClick()
+        compose.onNodeWithText("Dark").performScrollTo().performClick()
+        compose.onNodeWithText("Continue in imperial").assertIsEnabled().performClick()
         compose.runOnIdle { assertEquals(AppTheme.DARK to UnitSystem.IMPERIAL, selection) }
     }
 
@@ -68,7 +70,7 @@ class SettingsFlowTest {
             compose.runOnIdle { assertTrue(view.keepScreenOn) }
             compose.onNodeWithContentDescription("Weight (lbs)").performTextInput("100")
             compose.onNodeWithContentDescription("Reps").performTextInput("8")
-            compose.onNodeWithText("SAVE").performClick()
+            compose.onNodeWithText("Log set").performClick()
             compose.waitUntil(5000) { compose.onAllNodesWithText("100 lbs · 8 reps").fetchSemanticsNodes().isNotEmpty() }
             compose.onNodeWithContentDescription("Complete set: 100 lbs · 8 reps").assertIsDisplayed()
             val before = runBlocking { repository.sets(LocalDate.now()).first().single() }

@@ -59,18 +59,18 @@ class WorkoutGroupFlowTest {
             compose.onNodeWithText("Test Row").performClick()
             compose.waitUntil(5000) {
                 runBlocking { repository.history("row").first().isNotEmpty() } &&
-                    compose.onAllNodesWithText("SAVE").fetchSemanticsNodes().isNotEmpty()
+                    compose.onAllNodesWithText("Log set").fetchSemanticsNodes().isNotEmpty()
             }
             compose.waitUntil(5000) {
                 compose.onAllNodesWithText("25", substring = false).fetchSemanticsNodes().isNotEmpty()
             }
-            compose.onNodeWithText("SAVE").performClick()
+            compose.onNodeWithText("Log set").performClick()
             compose.waitUntil(5000) { model.selectedId.value == "press" }
             assertEquals(0L, model.restTimer.countdown.value.deadline)
             compose.waitUntil(5000) {
                 compose.onAllNodesWithText("25", substring = false).fetchSemanticsNodes().isNotEmpty()
             }
-            compose.onNodeWithText("SAVE").performClick()
+            compose.onNodeWithText("Log set").performClick()
             compose.waitUntil(5000) { model.selectedId.value == "row" }
             org.junit.Assert.assertTrue(model.restTimer.countdown.value.deadline > 0)
             compose.onNodeWithContentDescription("Navigate up").performClick()

@@ -111,33 +111,58 @@ class WorkoutFlowTest {
         }
     }
 
+    private fun captureLogger(state: String) {
+        if (InstrumentationRegistry.getArguments().getString("loggerScreenshots") != "true") return
+        compose.waitForIdle()
+        val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
+        val output = automation.executeShellCommand("screencap -p /sdcard/Download/setly-logger-$state.png")
+        android.os.ParcelFileDescriptor.AutoCloseInputStream(output).use { it.readBytes() }
+    }
+
     @Test fun selectsExerciseAndSavesThenUpdatesOneSet() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val database = Room.inMemoryDatabaseBuilder(context, WorkoutDatabase::class.java).build()
         try {
             val repository = LocalWorkoutRepository(database.workoutDao())
             runBlocking { repository.initialize() }
-            val model = WorkoutViewModel(repository, SavedStateHandle())
-            compose.setContent { SetlyTheme { WorkoutScreen(model) } }
+            val attempts = mutableListOf<String>()
+            val failingOnce = object : com.setly.fitness.domain.WorkoutRepository by repository {
+                override suspend fun saveSet(set: WorkoutSet, settings: AppSettings) {
+                    attempts += set.id
+                    if (attempts.size == 1) throw java.io.IOException("Test write failure")
+                    repository.saveSet(set, settings)
+                }
+            }
+            val model = WorkoutViewModel(failingOnce, SavedStateHandle())
+            compose.setContent { SetlyTheme(darkTheme = true) { WorkoutScreen(model) } }
             compose.onNodeWithText("Start New Workout").performClick()
             compose.waitUntil(5000) { compose.onAllNodesWithText("Chest").fetchSemanticsNodes().isNotEmpty() }
             compose.onNodeWithText("Chest").performClick()
             compose.onNodeWithText("Flat Barbell Bench Press").performClick()
-            compose.onNodeWithContentDescription("Weight (kg)").performTextInput("50")
+            captureLogger("default")
+            compose.onNodeWithContentDescription("Weight (kg)").performTextInput("62.5")
             compose.onNodeWithContentDescription("Reps").performTextInput("8")
-            compose.onNodeWithText("SAVE").performClick()
-            compose.waitUntil(5000) { compose.onAllNodesWithText("50.0 kgs · 8 reps").fetchSemanticsNodes().isNotEmpty() }
-            compose.onNodeWithText("50.0 kgs · 8 reps").performClick()
+            compose.onNodeWithText("Log set").performClick()
+            compose.waitUntil(5000) { compose.onAllNodesWithText("Retry").fetchSemanticsNodes().isNotEmpty() }
+            compose.onNodeWithContentDescription("Weight (kg)").assertTextContains("62.5")
+            compose.onNodeWithContentDescription("Reps").assertTextContains("8")
+            assertEquals(0L, model.restTimer.countdown.value.deadline)
+            captureLogger("error")
+            compose.onNodeWithText("Retry").performClick()
+            compose.waitUntil(5000) { compose.onAllNodesWithText("62.5 kgs · 8 reps").fetchSemanticsNodes().isNotEmpty() }
+            captureLogger("saved")
+            compose.onNodeWithText("62.5 kgs · 8 reps").performClick()
             compose.onNodeWithContentDescription("Reps").performTextReplacement("10")
-            compose.onNodeWithText("UPDATE").performClick()
-            compose.waitUntil(5000) { compose.onAllNodesWithText("50.0 kgs · 10 reps").fetchSemanticsNodes().isNotEmpty() }
+            compose.onNodeWithText("Save changes").performClick()
+            compose.waitUntil(5000) { compose.onAllNodesWithText("62.5 kgs · 10 reps").fetchSemanticsNodes().isNotEmpty() }
             runBlocking {
                 val sets = repository.sets(LocalDate.now()).first()
+                assertEquals(attempts.first(), attempts[1])
                 assertEquals(1, sets.size)
                 assertEquals(10, sets.single().reps)
             }
             compose.onNodeWithText("HISTORY").performClick()
-            compose.onNode(hasText("50.0 kgs · 10 reps") and hasAnyAncestor(hasTestTag("exercise-history"))).assertIsDisplayed()
+            compose.onNode(hasText("62.5 kgs · 10 reps") and hasAnyAncestor(hasTestTag("exercise-history"))).assertIsDisplayed()
             repeat(3) { compose.onNodeWithContentDescription("Navigate up").performClick() }
             compose.onNodeWithContentDescription("Overflow").performClick()
             compose.onNodeWithText("Workout comment").performClick()
@@ -149,19 +174,19 @@ class WorkoutFlowTest {
             compose.onNodeWithText("Controlled tempo").assertDoesNotExist()
             compose.onNodeWithText("Workout Log Empty").assertIsDisplayed()
             compose.onNodeWithContentDescription("Previous Day").performClick()
-            compose.waitUntil(5000) { compose.onAllNodesWithText("50.0 kgs · 10 reps").fetchSemanticsNodes().isNotEmpty() }
-            compose.onNodeWithText("50.0 kgs · 10 reps").assertIsDisplayed()
+            compose.waitUntil(5000) { compose.onAllNodesWithText("62.5 kgs · 10 reps").fetchSemanticsNodes().isNotEmpty() }
+            compose.onNodeWithText("62.5 kgs · 10 reps").assertIsDisplayed()
             compose.onNodeWithText("Controlled tempo").performClick()
             compose.onNodeWithText("Comment").performTextReplacement("")
             compose.onNodeWithText("Remove comment").performClick()
             compose.waitUntil(5000) { compose.onAllNodesWithText("Controlled tempo").fetchSemanticsNodes().isEmpty() }
-            compose.onNodeWithText("50.0 kgs · 10 reps").assertIsDisplayed()
+            compose.onNodeWithText("62.5 kgs · 10 reps").assertIsDisplayed()
             compose.onNodeWithText("Flat Barbell Bench Press").performClick()
             compose.waitUntil(5000) {
                 compose.onAllNodes(hasContentDescription("Reps") and hasText("10")).fetchSemanticsNodes().isNotEmpty()
             }
-            compose.onNodeWithContentDescription("Weight (kg)").assertTextContains("50")
-            compose.onNodeWithText("CLEAR").performClick()
+            compose.onNodeWithContentDescription("Weight (kg)").assertTextContains("62.5")
+            compose.onNodeWithText("Add set").performClick()
             compose.onNodeWithContentDescription("Reps").assertTextEquals("")
         } finally { database.close() }
     }

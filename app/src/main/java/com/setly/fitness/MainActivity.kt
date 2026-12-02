@@ -33,7 +33,7 @@ import com.setly.fitness.feature.log.WorkoutTimerNotifications
 import com.setly.fitness.feature.log.WorkoutViewModel
 import com.setly.fitness.feature.log.openWorkoutTimerAction
 import com.setly.fitness.feature.settings.SettingsViewModel
-import com.setly.fitness.feature.settings.WelcomeDialog
+import com.setly.fitness.feature.settings.WelcomeScreen
 import com.setly.fitness.ui.theme.SetlyTheme
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -72,7 +72,7 @@ class MainActivity : ComponentActivity() {
             val settings by preferences.settings.collectAsStateWithLifecycle()
             val saving by preferences.busy.collectAsStateWithLifecycle()
             val settingsError by preferences.error.collectAsStateWithLifecycle()
-            val darkTheme = settings?.theme == AppTheme.DARK
+            val darkTheme = settings?.onboardingComplete == false || settings?.theme == AppTheme.DARK
             SideEffect {
                 WindowCompat.getInsetsController(window, window.decorView).apply {
                     isAppearanceLightStatusBars = !darkTheme
@@ -87,6 +87,16 @@ class MainActivity : ComponentActivity() {
                             Modifier.fillMaxSize(),
                             contentAlignment = Alignment.Center
                         ) { CircularProgressIndicator() }
+                    }
+                } else if (!current.onboardingComplete) {
+                    WelcomeScreen(saving) { theme, units ->
+                        preferences.save(
+                            current.copy(
+                                theme = theme,
+                                unitSystem = units,
+                                onboardingComplete = true
+                            )
+                        )
                     }
                 } else {
                     WorkoutScreen(
@@ -107,15 +117,7 @@ class MainActivity : ComponentActivity() {
                         onExit = { finish() },
                         backupModel = backupModel
                     )
-                    if (!current.onboardingComplete) WelcomeDialog(saving) { theme, units ->
-                        preferences.save(
-                            current.copy(
-                                theme = theme,
-                                unitSystem = units,
-                                onboardingComplete = true
-                            )
-                        )
-                    }
+
                 }
                 settingsError?.let { message ->
                     AlertDialog(

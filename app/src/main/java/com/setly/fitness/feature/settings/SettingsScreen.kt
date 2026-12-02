@@ -1,8 +1,5 @@
 package com.setly.fitness.feature.settings
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -30,28 +27,20 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.DialogProperties
 import com.setly.fitness.R
 import com.setly.fitness.domain.settings.AppSettings
 import com.setly.fitness.domain.settings.AppTheme
@@ -64,61 +53,6 @@ import com.setly.fitness.ui.theme.ReferenceAccent
 import java.time.DayOfWeek
 import java.time.format.TextStyle
 import java.util.Locale
-
-@Composable
-fun WelcomeDialog(saving: Boolean, onComplete: (AppTheme, UnitSystem) -> Unit) {
-    var theme by rememberSaveable { mutableStateOf(AppTheme.LIGHT.name) }
-    var units by rememberSaveable { mutableStateOf<String?>(null) }
-    var invalidAttempts by rememberSaveable { mutableIntStateOf(0) }
-    val shake = remember { Animatable(0f) }
-    val shakeDistance = with(LocalDensity.current) { 8.dp.toPx() }
-    LaunchedEffect(invalidAttempts, units) {
-        shake.snapTo(0f)
-        if (invalidAttempts > 0 && units == null) {
-            for (offset in listOf(-1f, 1f, -0.6f, 0.6f, 0f)) {
-                shake.animateTo(offset * shakeDistance, tween(55))
-            }
-        }
-    }
-    AlertDialog(onDismissRequest = {}, properties = DialogProperties(
-        dismissOnBackPress = false, dismissOnClickOutside = false),
-        title = { Text(stringResource(R.string.welcome_title)) },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
-                Text(stringResource(R.string.settings_theme))
-                AppTheme.entries.forEach { option ->
-                    ChoiceRow(option.name.lowercase().replaceFirstChar { it.uppercase() }, theme == option.name, !saving) { theme = option.name }
-                }
-                HorizontalDivider(Modifier.padding(vertical = 8.dp))
-                Column(Modifier.graphicsLayer { translationX = shake.value }) {
-                    Text(stringResource(R.string.settings_unit_system))
-                    UnitSystem.entries.forEach { option ->
-                        ChoiceRow(
-                            if (option == UnitSystem.METRIC) stringResource(R.string.settings_metric_kgs) else stringResource(
-                                R.string.settings_imperial_lbs
-                            ),
-                            units == option.name, !saving) { units = option.name }
-                    }
-                }
-                AnimatedVisibility(invalidAttempts > 0 && units == null) {
-                    Text(
-                        stringResource(R.string.settings_choose_a_unit_system_to_continue),
-                        color = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-                }
-                Text(
-                    stringResource(R.string.welcome_change_selections_later),
-                    Modifier.padding(top = 16.dp)
-                )
-            }
-        },
-        confirmButton = { TextButton(enabled = !saving, onClick = {
-            val selectedUnits = units
-            if (selectedUnits == null) invalidAttempts++
-            else onComplete(AppTheme.valueOf(theme), UnitSystem.valueOf(selectedUnits))
-        }) { Text(stringResource(R.string.action_ok)) }
-        })
-}
 
 @Composable
 fun SettingsScreen(

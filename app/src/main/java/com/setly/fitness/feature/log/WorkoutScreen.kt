@@ -4,6 +4,7 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.border
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -24,6 +25,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -146,6 +148,7 @@ fun WorkoutScreen(model: WorkoutViewModel, settings: AppSettings = AppSettings()
     var routineDayId by rememberSaveable { mutableStateOf<String?>(null) }
     var showPlates by rememberSaveable { mutableStateOf(false) }
     var showSetCalculator by rememberSaveable { mutableStateOf(false) }
+    var loggerSaveAttempt by rememberSaveable { mutableStateOf(false) }
     var showRecords by rememberSaveable { mutableStateOf(false) }
     var timerDialog by rememberSaveable { mutableStateOf(false) }
     var returnRoute by rememberSaveable { mutableStateOf("home") }
@@ -531,7 +534,7 @@ fun WorkoutScreen(model: WorkoutViewModel, settings: AppSettings = AppSettings()
                     }
                 }) else null
             )
-            RestTimerBar(model.restTimer)
+            if (route != "track") RestTimerBar(model.restTimer)
             if (route == "home" || route == "list") {
                 val heading = if (route == "home") "Your workout log" else "Find an exercise"
                 val message = if (route == "home") {
@@ -776,6 +779,10 @@ fun WorkoutScreen(model: WorkoutViewModel, settings: AppSettings = AppSettings()
                     }
                     key(selected.id) {
                     ExerciseTracking(selected, date, sets.filter { it.exerciseId == selected.id }, history, busy, settings,
+                        sessionTime = { workoutTiming?.let { WorkoutElapsed(it) { timingDialogDay = dateText } } },
+                        restBar = { RestTimerBar(model.restTimer) },
+                        onWorkoutLog = { route = "home" },
+                        saveError = error.takeIf { loggerSaveAttempt },
                         showPlates = showPlates,
                         onClosePlates = { showPlates = false },
                         showSetCalculator = showSetCalculator,
@@ -784,12 +791,15 @@ fun WorkoutScreen(model: WorkoutViewModel, settings: AppSettings = AppSettings()
                         onCloseRecords = { showRecords = false },
                         onEstimatedRepLimit = { onSettingsChange(settings.copy(estimatedRepLimit = it)) },
                         onSave = { set, newlyLogged, done ->
+                            model.clearError()
+                            loggerSaveAttempt = true
                             model.save(
                                 selected, set, settings,
                                 onNewRecord = if (newlyLogged) { reps ->
                                     android.widget.Toast.makeText(context, "New $reps-rep max!", android.widget.Toast.LENGTH_SHORT).show()
                                 } else null
                             ) {
+                                loggerSaveAttempt = false
                                 done()
                                 if (newlyLogged) advanceAfterSet()
                             }
@@ -1021,7 +1031,7 @@ fun WorkoutScreen(model: WorkoutViewModel, settings: AppSettings = AppSettings()
                 }) { Text(stringResource(R.string.action_cancel)) }
             })
     }
-    (error ?: notice)?.let { message ->
+    (error.takeUnless { route == "track" && loggerSaveAttempt } ?: notice)?.let { message ->
         AlertDialog(onDismissRequest = { model.clearError(); notice = null },
             title = { Text(if (error != null) "Unable to save" else "Workout") }, text = { Text(message) },
             confirmButton = {
@@ -1036,12 +1046,14 @@ fun WorkoutScreen(model: WorkoutViewModel, settings: AppSettings = AppSettings()
 
 @Composable
 private fun ExerciseTracking(exercise: Exercise, date: LocalDate, sets: List<WorkoutSet>, history: List<WorkoutSet>,
-    busy: Boolean, settings: AppSettings, showPlates: Boolean, onClosePlates: () -> Unit,
+    busy: Boolean, settings: AppSettings, sessionTime: @Composable () -> Unit, restBar: @Composable () -> Unit, onWorkoutLog: () -> Unit,
+    saveError: String?, showPlates: Boolean, onClosePlates: () -> Unit,
     showSetCalculator: Boolean, onCloseSetCalculator: () -> Unit,
     showRecords: Boolean, onCloseRecords: () -> Unit, onEstimatedRepLimit: (Int?) -> Unit,
     onSave: (WorkoutSet, Boolean, () -> Unit) -> Unit, onComplete: (WorkoutSet) -> Unit,
     onDelete: (WorkoutSet) -> Unit, onOpenHistoryDay: (LocalDate) -> Unit,
     onCopyHistorySet: (WorkoutSet, () -> Unit) -> Unit) {
+    val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
     val pager = rememberPagerState { 3 }
     val scope = rememberCoroutineScope()
     var editId by rememberSaveable(exercise.id, date.toString(), settings.unitSystem.name) { mutableStateOf<String?>(null) }
@@ -1055,6 +1067,11 @@ private fun ExerciseTracking(exercise: Exercise, date: LocalDate, sets: List<Wor
     var allowPrefill by rememberSaveable(exercise.id, date, settings.unitSystem) { mutableStateOf(true) }
     var prefilledSetId by rememberSaveable(exercise.id, date, settings.unitSystem) { mutableStateOf<String?>(null) }
     var historyActionId by rememberSaveable(exercise.id) { mutableStateOf<String?>(null) }
+    var draftId by rememberSaveable(exercise.id, date.toString()) { mutableStateOf(java.util.UUID.randomUUID().toString()) }
+    var savedFeedback by remember(exercise.id, date) { mutableStateOf<String?>(null) }
+    LaunchedEffect(savedFeedback) {
+        if (savedFeedback != null) { kotlinx.coroutines.delay(1400); savedFeedback = null }
+    }
     val original = sets.find { it.id == editId }
     if (showPlates) PlateCalculatorDialog(settings.unitSystem, weight, exercise.id, onDismiss = onClosePlates)
     if (showSetCalculator) {
@@ -1073,6 +1090,12 @@ private fun ExerciseTracking(exercise: Exercise, date: LocalDate, sets: List<Wor
     val priorSet = remember(history, exercise, date) {
         history.lastOrNull { it.date <= date && it.completed && validateSet(exercise, it) }
     }
+    val lastSession = remember(history, date) {
+        val earlier = history.filter { it.completed && it.date < date }
+        val lastDate = earlier.maxOfOrNull { it.date }
+        earlier.filter { it.date == lastDate }
+    }
+    fun previousAt(index: Int) = lastSession.getOrNull(index)?.let { setDescription(exercise, it, settings.unitSystem) } ?: "—"
     val prefilledSet = history.find { it.id == prefilledSetId }
     val units = settings.unitSystem
     val records by produceState(emptyList<ExercisePersonalRecord>(), exercise, history, settings.trackPersonalRecords, settings.estimatedRepLimit) {
@@ -1167,19 +1190,49 @@ private fun ExerciseTracking(exercise: Exercise, date: LocalDate, sets: List<Wor
         }
         HorizontalPager(pager, modifier = Modifier.weight(1f)) { page ->
             when (page) {
-                0 -> LazyColumn(Modifier
-                    .fillMaxSize()
+                0 -> Column(Modifier.fillMaxSize()) {
+                    LazyColumn(Modifier
+                    .weight(1f)
                     .padding(horizontal = 20.dp)) {
                     item {
                         Column(Modifier.padding(top = 10.dp)) {
-                            exercise.type.fields.forEach { field ->
-                                val value = when (field) { LogField.WEIGHT -> weight; LogField.REPS -> reps; LogField.DISTANCE -> distance; LogField.TIME -> seconds }
-                                TrackingField(field, value, settings) { input ->
-                                    allowPrefill = false
-                                    when (field) { LogField.WEIGHT -> weight = input; LogField.REPS -> reps = input; LogField.DISTANCE -> distance = input; LogField.TIME -> seconds = input }
-                                    validation = false
+                            Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Text(stringResource(R.string.logger_active_session), Modifier.weight(1f), style = MaterialTheme.typography.labelLarge)
+                                sessionTime()
+                            }
+                            Surface(shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
+                                Column(Modifier.padding(12.dp)) {
+                                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                        exercise.type.fields.forEach { field ->
+                                            val value = when (field) { LogField.WEIGHT -> weight; LogField.REPS -> reps; LogField.DISTANCE -> distance; LogField.TIME -> seconds }
+                                            TrackingField(field, value, settings, Modifier.weight(1f), enabled = !busy) { input ->
+                                                allowPrefill = false
+                                                when (field) { LogField.WEIGHT -> weight = input; LogField.REPS -> reps = input; LogField.DISTANCE -> distance = input; LogField.TIME -> seconds = input }
+                                                validation = false
+                                            }
+                                        }
+                                    }
+                                    if (LogField.WEIGHT in exercise.type.fields) {
+                                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                            for (delta in listOf(-5.0, -2.5, 2.5, 5.0)) {
+                                                val amount = editableNumber(delta)
+                                                TextButton(
+                                                    onClick = {
+                                                        allowPrefill = false
+                                                        validation = false
+                                                        weight = editableNumber(((weight.replace(',', '.').toDoubleOrNull() ?: 0.0) + delta).coerceAtLeast(0.0))
+                                                    },
+                                                    enabled = !busy,
+                                                    modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                                                    contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)
+                                                ) { Text("${if (delta > 0) "+$amount" else amount} ${LogField.WEIGHT.columnTitle(units)}") }
+                                            }
+                                        }
+                                    }
                                 }
                             }
+                            restBar()
+                            priorSet?.let { Text(stringResource(R.string.logger_previous, setDescription(exercise, it, units)), style = MaterialTheme.typography.bodyMedium) }
                             if (showNote) OutlinedTextField(
                                 note,
                                 { note = it },
@@ -1191,12 +1244,46 @@ private fun ExerciseTracking(exercise: Exercise, date: LocalDate, sets: List<Wor
                                 stringResource(R.string.workout_enter_at_least_one_positive_value_other_fields),
                                 color = MaterialTheme.colorScheme.error
                             )
-                            Row(Modifier.padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        }
+                    }
+                    item {
+                        TextButton(onClick = { showNote = !showNote }) { Text(if (showNote) "Hide set note" else "Set note") }
+                    }
+                    item {
+                        Text(stringResource(R.string.logger_session_sets), style = MaterialTheme.typography.titleMedium)
+                        SessionSetLine("Set", "Previous", exercise.type.fields.map { it.columnTitle(units) })
+                    }
+                    itemsIndexed(sets, key = { _, set -> set.id }) { index, set ->
+                        Column {
+                            LoggedSessionSet(index + 1, previousAt(index), exercise, set, settings, editId == set.id,
+                                busy, set.id in highlightedIds, { editSet(set) }, { onComplete(set) })
+                            if (editId == set.id) TextButton(onClick = {
+                                onDelete(set); editId = null
+                            }) { Text(stringResource(R.string.workout_delete_set)) }
+                        }
+                    }
+                    if (editId == null) item {
+                        SessionSetLine((sets.size + 1).toString(), previousAt(sets.size), exercise.type.fields.map {
+                            when (it) {
+                                LogField.WEIGHT -> weight
+                                LogField.REPS -> reps
+                                LogField.DISTANCE -> distance
+                                LogField.TIME -> seconds
+                            }.ifBlank { "—" }
+                        }, active = true)
+                    }
+                    }
+                            Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp)) {
+                                androidx.compose.animation.AnimatedVisibility(visible = savedFeedback != null && saveError == null && !busy) {
+                                    Text(stringResource(R.string.logger_saved), style = MaterialTheme.typography.labelLarge,
+                                        color = MaterialTheme.colorScheme.primary)
+                                }
+                                saveError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                                 Button(onClick = {
                                     val fields = exercise.type.fields
                                     val inputSource = original ?: prefilledSet
                                     val candidate = WorkoutSet(
-                                        id = original?.id ?: java.util.UUID.randomUUID().toString(),
+                                        id = original?.id ?: draftId,
                                         exerciseId = exercise.id,
                                         date = date,
                                         weightKg = if (LogField.WEIGHT in fields) {
@@ -1214,7 +1301,10 @@ private fun ExerciseTracking(exercise: Exercise, date: LocalDate, sets: List<Wor
                                     if (!validateSet(exercise, candidate)) validation = true
                                     else {
                                         allowPrefill = false
+                                        keyboard?.hide()
                                         onSave(candidate, original?.completed != true) {
+                                            savedFeedback = candidate.id
+                                            draftId = java.util.UUID.randomUUID().toString()
                                             val next = if (settings.autoSelectNextSet && original?.completed == false) {
                                                 val index = sets.indexOfFirst { it.id == original.id }
                                                 sets.drop(index + 1).firstOrNull { !it.completed }
@@ -1223,14 +1313,16 @@ private fun ExerciseTracking(exercise: Exercise, date: LocalDate, sets: List<Wor
                                         }
                                     }
                                 }, enabled = !busy && (editId == null || original != null), shape = RoundedCornerShape(12.dp),
-                                    modifier = Modifier.weight(1f)) {
-                                    Text(when {
-                                        editId == null -> "SAVE"
-                                        original?.completed == false -> "LOG SET"
-                                        else -> "UPDATE"
-                                    })
+                                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                                    Text(stringResource(when {
+                                        busy -> R.string.logger_saving
+                                        saveError != null -> R.string.action_retry
+                                        original?.completed == true -> R.string.logger_update
+                                        else -> R.string.logger_log_set
+                                    }))
                                 }
-                                OutlinedButton(onClick = {
+                                Row(Modifier.fillMaxWidth()) {
+                                TextButton(enabled = !busy, onClick = {
                                     allowPrefill = false
                                     prefilledSetId = null
                                     editId = null
@@ -1244,22 +1336,10 @@ private fun ExerciseTracking(exercise: Exercise, date: LocalDate, sets: List<Wor
                                 },
                                     shape = RoundedCornerShape(12.dp),
                                     modifier = Modifier.weight(1f)
-                                ) { Text(stringResource(R.string.workout_clear)) }
+                                ) { Text(stringResource(R.string.logger_add_set)) }
+                                TextButton(onClick = onWorkoutLog, enabled = !busy, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.logger_workout_log)) }
+                                }
                             }
-                        }
-                    }
-                    item {
-                        TextButton(onClick = { showNote = !showNote }) { Text(if (showNote) "Hide set note" else "Set note") }
-                    }
-                    items(sets, key = { it.id }) { set ->
-                        Column(Modifier.background(if (editId == set.id) ReferenceAccent.copy(alpha = .15f) else Color.Transparent)) {
-                            SetRow(exercise, set, busy, settings, { onComplete(set) }, { editSet(set) },
-                                personalRecord = set.id in highlightedIds)
-                            if (editId == set.id) TextButton(onClick = {
-                                onDelete(set); editId = null
-                            }) { Text(stringResource(R.string.workout_delete_set)) }
-                        }
-                    }
                 }
                 1 -> LazyColumn(Modifier
                     .fillMaxSize()

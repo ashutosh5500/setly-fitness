@@ -10,15 +10,15 @@ import androidx.compose.ui.graphics.Color
 val ReferenceAccent = Color(0xFFCBB8FF)
 
 private val DarkColors = darkColorScheme(
-    primary = ReferenceAccent,
-    onPrimary = Color(0xFF2C194F),
-    primaryContainer = Color(0xFF44336A),
-    onPrimaryContainer = Color(0xFFEADDFF),
-    surfaceContainer = Color(0xFF231E30),
-    surfaceContainerHigh = Color(0xFF2C263B),
+    primary = Color(0xFFD4FA65),
+    onPrimary = Color(0xFF192100),
+    primaryContainer = Color(0xFF374320),
+    onPrimaryContainer = Color(0xFFE2F8AE),
+    surfaceContainer = Color(0xFF202629),
+    surfaceContainerHigh = Color(0xFF293034),
     secondary = Color(0xFF8971C5),
-    background = Color(0xFF171421),
-    surface = Color(0xFF171421),
+    background = Color(0xFF111416),
+    surface = Color(0xFF111416),
     onBackground = Color(0xFFEEEEEE),
     onSurface = Color(0xFFEEEEEE)
 )

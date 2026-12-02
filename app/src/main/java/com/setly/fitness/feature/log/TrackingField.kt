@@ -21,33 +21,32 @@ import com.setly.fitness.domain.settings.*
 import com.setly.fitness.ui.theme.ReferenceAccent
 
 @Composable
-internal fun TrackingField(field: LogField, value: String, settings: AppSettings, onChange: (String) -> Unit) {
+internal fun TrackingField(field: LogField, value: String, settings: AppSettings, modifier: Modifier = Modifier, enabled: Boolean = true, onChange: (String) -> Unit) {
     val integer = field == LogField.REPS || field == LogField.TIME
-    val step = when (field) { LogField.WEIGHT -> settings.unitSystem.displayWeight(settings.weightIncrementKg); LogField.DISTANCE -> 0.1; else -> 1.0 }
-    Column(Modifier.padding(bottom = 16.dp)) {
-        Text(settings.unitSystem.fieldLabel(field).replace("Weight (kg)", "WEIGHT (kgs)").replace("Weight (lbs)", "WEIGHT (lbs)").let { if (field == LogField.WEIGHT) it else it.uppercase() }, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-        HorizontalDivider(color = ReferenceAccent, thickness = 2.dp)
-        Row(Modifier.fillMaxWidth().height(68.dp).padding(top = 8.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-            Button(modifier = Modifier.size(48.dp, 40.dp), contentPadding = PaddingValues(0.dp),
-                shape = androidx.compose.foundation.shape.RoundedCornerShape(1.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = .08f), contentColor = MaterialTheme.colorScheme.onSurface),
-                onClick = {
-                val n = ((value.replace(',', '.').toDoubleOrNull() ?: 0.0) - step).coerceAtLeast(0.0)
-                onChange(if (integer) n.toInt().toString() else editableNumber(n))
-            }) { Text("−", fontSize = 32.sp) }
-            BasicTextField(value, onChange, modifier = Modifier.padding(horizontal = 8.dp).width(104.dp)
-                .semantics { contentDescription = settings.unitSystem.fieldLabel(field) },
-                textStyle = TextStyle(fontSize = 26.sp, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurface),
-                cursorBrush = SolidColor(ReferenceAccent), singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = if (integer) KeyboardType.Number else KeyboardType.Decimal),
-                decorationBox = { inner -> Column { Box(Modifier.fillMaxWidth().height(40.dp), contentAlignment = Alignment.Center) { inner() }; HorizontalDivider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = .35f)) } })
-            Button(modifier = Modifier.size(48.dp, 40.dp), contentPadding = PaddingValues(0.dp),
-                shape = androidx.compose.foundation.shape.RoundedCornerShape(1.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = .08f), contentColor = MaterialTheme.colorScheme.onSurface),
-                onClick = {
-                val n = (value.replace(',', '.').toDoubleOrNull() ?: 0.0) + step
-                onChange(if (integer) n.toInt().toString() else editableNumber(n))
-            }) { Text("+", fontSize = 32.sp) }
+    val label = settings.unitSystem.fieldLabel(field)
+    val step = when (field) {
+        LogField.WEIGHT -> settings.unitSystem.displayWeight(settings.weightIncrementKg)
+        LogField.DISTANCE -> 0.1
+        else -> 1.0
+    }
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(label, style = MaterialTheme.typography.labelLarge)
+        BasicTextField(value, onChange, enabled = enabled, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)
+            .semantics { contentDescription = label },
+            textStyle = TextStyle(fontSize = 32.sp, textAlign = TextAlign.Center,
+                fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary),
+            cursorBrush = SolidColor(MaterialTheme.colorScheme.primary), singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = if (integer) KeyboardType.Number else KeyboardType.Decimal),
+            decorationBox = { input -> Box(Modifier.fillMaxWidth().padding(vertical = 12.dp), contentAlignment = Alignment.Center) { input() } })
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            for (direction in listOf(-1, 1)) {
+                val action = if (direction < 0) "Decrease" else "Increase"
+                OutlinedButton(onClick = {
+                    val number = ((value.replace(',', '.').toDoubleOrNull() ?: 0.0) + step * direction).coerceAtLeast(0.0)
+                    onChange(if (integer) number.toInt().toString() else editableNumber(number))
+                }, enabled = enabled, modifier = Modifier.weight(1f).heightIn(min = 48.dp).semantics { contentDescription = "$action $label" },
+                    contentPadding = PaddingValues(0.dp)) { Text(if (direction < 0) "−" else "+") }
+            }
         }
     }
 }
