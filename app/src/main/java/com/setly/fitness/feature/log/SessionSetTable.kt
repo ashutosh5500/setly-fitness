@@ -1,5 +1,6 @@
 package com.setly.fitness.feature.log
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -41,11 +42,12 @@ internal fun LogField.loggedValue(set: WorkoutSet, units: UnitSystem): String = 
 
 @Composable
 internal fun SessionSetLine(number: String, previous: String, values: List<String>,
-    modifier: Modifier = Modifier, active: Boolean = false, muted: Boolean = false,
+    modifier: Modifier = Modifier, active: Boolean = false, muted: Boolean = false, header: Boolean = false,
     status: @Composable () -> Unit = {}) {
     val outline = if (active) Modifier.border(1.dp, MaterialTheme.colorScheme.primary, MaterialTheme.shapes.small) else Modifier
     val color = if (muted) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface
-    Row(modifier.fillMaxWidth().then(outline).heightIn(min = 48.dp).padding(horizontal = 6.dp),
+    val background = if (header) Modifier else Modifier.background(MaterialTheme.colorScheme.surfaceContainer, MaterialTheme.shapes.small)
+    Row(modifier.fillMaxWidth().then(background).then(outline).heightIn(min = 48.dp).padding(horizontal = 6.dp),
         verticalAlignment = Alignment.CenterVertically) {
         Text(number, Modifier.weight(.65f), color = color, style = MaterialTheme.typography.bodyMedium)
         Text(previous, Modifier.weight(1.6f), color = color, style = MaterialTheme.typography.bodyMedium)

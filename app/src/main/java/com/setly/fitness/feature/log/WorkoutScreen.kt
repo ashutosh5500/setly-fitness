@@ -4,7 +4,7 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.border
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -23,10 +23,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
@@ -433,39 +432,38 @@ fun WorkoutScreen(model: WorkoutViewModel, settings: AppSettings = AppSettings()
         if (backupModel != null && preparedBackup != null) {
             val snapshot = preparedBackup
             var applyPreferences by remember(snapshot) { mutableStateOf(false) }
-            AlertDialog(
-                onDismissRequest = backupModel::cancelRestore,
-                title = { Text(stringResource(R.string.workout_replace_local_setly_data)) },
-                text = {
-                    Column {
-                        Text("This backup contains ${snapshot.workouts} sets, ${snapshot.comments} workout comments, " +
-                            "${snapshot.timings} workout times, ${snapshot.groups} groups, ${snapshot.routines} routines, " +
-                            "${snapshot.measurements} measurement entries, and ${snapshot.goals} goals. " +
-                            "Restoring it replaces your current workout, routine, goal, and Body Tracker data.")
-                        if (snapshot.appSettings != null) Row(verticalAlignment = Alignment.CenterVertically) {
-                            Checkbox(applyPreferences, { applyPreferences = it }, enabled = !busy)
-                            Text(stringResource(R.string.workout_restore_app_settings))
-                        }
-                    }
-                },
-                confirmButton = {
-                    TextButton(enabled = !busy, onClick = {
+            val cancel = backupModel::cancelRestore
+            androidx.compose.ui.window.Dialog(onDismissRequest = cancel,
+                properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
+                com.setly.fitness.feature.settings.StorageScreen(
+                    title = stringResource(R.string.storage_restore_preview),
+                    actionLabel = stringResource(R.string.storage_confirm_restore),
+                    actionEnabled = !busy,
+                    onBack = cancel,
+                    onAction = {
                         backupModel.restoreBackup(applyPreferences) { preferencesApplied ->
                             model.select("")
                             settingsReturnRoute = "home"
                             notice = if (preferencesApplied) "Setly backup restored."
                                 else "Workout data restored. App settings could not be applied."
                         }
-                    }) { Text(stringResource(R.string.workout_replace_and_restore)) }
-                },
-                dismissButton = {
-                    TextButton(enabled = !busy, onClick = backupModel::cancelRestore) {
-                        Text(
-                            stringResource(R.string.action_cancel)
-                        )
                     }
+                ) {
+                    com.setly.fitness.feature.settings.StorageSummary(
+                        stringResource(R.string.storage_selected_snapshot),
+                        androidx.compose.ui.res.pluralStringResource(R.plurals.today_sets, snapshot.workouts, snapshot.workouts),
+                        "${snapshot.comments} workout comments · ${snapshot.timings} workout times · " +
+                            "${snapshot.groups} groups · ${snapshot.routines} routines · " +
+                            "${snapshot.measurements} measurement entries · ${snapshot.goals} goals"
+                    )
+                    Text(stringResource(R.string.storage_restore_warning), color = MaterialTheme.colorScheme.error)
+                    if (snapshot.appSettings != null) Row(verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(applyPreferences, { applyPreferences = it }, enabled = !busy)
+                        Text(stringResource(R.string.workout_restore_app_settings))
+                    }
+                    OutlinedButton(cancel, Modifier.fillMaxWidth()) { Text(stringResource(R.string.action_cancel)) }
                 }
-            )
+            }
         }
         (error ?: notice)?.let { message ->
             val close = { model.clearError(); notice = null }
@@ -488,7 +486,10 @@ fun WorkoutScreen(model: WorkoutViewModel, settings: AppSettings = AppSettings()
             .safeDrawingPadding()
             .imePadding()) {
             val toolbar: @Composable () -> Unit = { WorkoutToolbar(
-                title = when (route) { "list" -> if (category.isEmpty()) "All Exercises" else category; "track" -> selected?.name ?: "Exercise"; "routines" -> "Routines"; "body" -> "Body Tracker"; "analysis" -> "Analysis"; "repMax" -> "Rep-max grid"; "goals" -> "Exercise goals"; else -> "Setly" },
+                title = when (route) {
+                    "list" -> if (showArchived) "Hidden exercises" else "Setly"; "track" -> selected?.name
+                        ?: "Exercise"; "routines" -> "Setly"; "body" -> "Setly"; "analysis" -> "Setly"; "repMax" -> "Rep-max grid"; "goals" -> "Setly"; else -> "Setly"
+                },
                 canGoBack = route != "home", onBack = back,
                 onCalendar = if (route == "home" || route == "track") ({ calendar = true }) else null,
                 onAdd = when (route) {
@@ -500,7 +501,7 @@ fun WorkoutScreen(model: WorkoutViewModel, settings: AppSettings = AppSettings()
                 onAnalysis = if (route == "home") ({ route = "analysis" }) else null,
                 onBodyTracker = if (route == "home") ({ route = "body" }) else null,
                 onRoutines = if (route == "home") ({ route = "routines" }) else null,
-                onPlates = if (route == "track" && selected?.type?.fields?.contains(LogField.WEIGHT) == true) ({
+                onPlates = if (route == "home" || (route == "track" && selected?.type?.fields?.contains(LogField.WEIGHT) == true)) ({
                     showPlates = true
                 }) else null,
                 onRecords = if (route == "track" && selected?.type == ExerciseType.WEIGHT_REPS) ({
@@ -553,7 +554,8 @@ fun WorkoutScreen(model: WorkoutViewModel, settings: AppSettings = AppSettings()
                     model.setDate(day)
                     route = "home"
                 }
-                "analysis" -> WorkoutAnalysis(model, exercises, settings.unitSystem) { route = "repMax" }
+                "analysis" -> WorkoutAnalysis(model, exercises, settings.unitSystem,
+                    onOpenWorkout = { route = "home" }, onOpenRepMax = { route = "repMax" })
                 "repMax" -> RepMaxGridScreen(model, exercises, settings.unitSystem)
                 "body" -> BodyTracker(model, date, settings, busy || settingsBusy) {
                     onSettingsChange(settings.copy(hiddenMeasurementIds = it))
@@ -603,7 +605,10 @@ fun WorkoutScreen(model: WorkoutViewModel, settings: AppSettings = AppSettings()
                         val showGuide = replayGuide || (settings.onboardingComplete && "home" !in settings.dismissedGuides)
                         val setsByExercise = remember(sets) { sets.groupBy { it.exerciseId } }
                         val header: @Composable () -> Unit = {
-                            Column(Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 12.dp),
+                            Column(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 22.dp, vertical = 12.dp),
                                 verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                 TodaySummary(sets.size, setsByExercise.size, totals.firstOrNull(), settings.unitSystem)
                                 FirstVisitGuide(
@@ -625,7 +630,10 @@ fun WorkoutScreen(model: WorkoutViewModel, settings: AppSettings = AppSettings()
                             LazyColumn(Modifier.weight(1f)) {
                                 item { header() }
                                 item {
-                                    Column(Modifier.fillMaxWidth().padding(horizontal = 22.dp),
+                                    Column(
+                                        Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 22.dp),
                                         verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                         TodayShortcut(R.string.today_exercise_catalogue, R.string.today_browse_catalogue, openLibrary)
                                         TodayShortcut(R.string.workout_routines, R.string.today_use_routine) { route = "routines" }
@@ -720,7 +728,10 @@ fun WorkoutScreen(model: WorkoutViewModel, settings: AppSettings = AppSettings()
                                     }
                                 }
                                 item(key = "today-shortcuts") {
-                                    Column(Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 10.dp),
+                                    Column(
+                                        Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 22.dp, vertical = 10.dp),
                                         verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                         TodayShortcut(R.string.workout_analysis, R.string.today_volume_records) { route = "analysis" }
                                         TodayShortcut(R.string.workout_calendar_description, R.string.today_choose_date) { calendar = true }
@@ -777,7 +788,7 @@ fun WorkoutScreen(model: WorkoutViewModel, settings: AppSettings = AppSettings()
                     key(selected.id) {
                     ExerciseTracking(selected, date, sets.filter { it.exerciseId == selected.id }, history, busy, settings,
                         sessionTime = { workoutTiming?.let { WorkoutElapsed(it) { timingDialogDay = dateText } } },
-                        restBar = { RestTimerBar(model.restTimer) },
+                        restBar = { RestTimerBar(model.restTimer, showReady = true) },
                         onWorkoutLog = { route = "home" },
                         saveError = error.takeIf { loggerSaveAttempt },
                         showPlates = showPlates,
@@ -919,6 +930,7 @@ fun WorkoutScreen(model: WorkoutViewModel, settings: AppSettings = AppSettings()
         onSave = { model.saveWorkoutTiming(it) { timingDialogDay = null } },
         onDelete = { model.deleteWorkoutTiming(date) { timingDialogDay = null } }
     )
+    if (showPlates && route == "home") PlateCalculatorDialog(settings.unitSystem, "", "") { showPlates = false }
     if (timerDialog) RestTimerDialog(
         model.restTimer,
         exercise = selected.takeIf { route == "track" },
@@ -940,6 +952,7 @@ fun WorkoutScreen(model: WorkoutViewModel, settings: AppSettings = AppSettings()
     }
     if (calendar) {
         WorkoutCalendar(date, exercises, model::workoutCategories,
+            setsForDay = model::setsForDay, units = settings.unitSystem,
             weekStart = settings.firstDayOfWeek,
             showGuide = settings.onboardingComplete && "calendar" !in settings.dismissedGuides,
             guideBusy = settingsBusy,
@@ -1051,7 +1064,7 @@ private fun ExerciseTracking(exercise: Exercise, date: LocalDate, sets: List<Wor
     onDelete: (WorkoutSet) -> Unit, onOpenHistoryDay: (LocalDate) -> Unit,
     onCopyHistorySet: (WorkoutSet, () -> Unit) -> Unit) {
     val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
-    val pager = rememberPagerState { 3 }
+    val pager = rememberPagerState { 4 }
     val scope = rememberCoroutineScope()
     var editId by rememberSaveable(exercise.id, date.toString(), settings.unitSystem.name) { mutableStateOf<String?>(null) }
     var weight by rememberSaveable(exercise.id, date.toString(), settings.unitSystem.name) { mutableStateOf("") }
@@ -1160,27 +1173,24 @@ private fun ExerciseTracking(exercise: Exercise, date: LocalDate, sets: List<Wor
         }
     }
     Column(Modifier.fillMaxSize()) {
-        Row(Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 14.dp, vertical = 8.dp)
-            .height(48.dp)
-            .background(MaterialTheme.colorScheme.surfaceContainer, RoundedCornerShape(16.dp))) {
-            listOf("TRACK", "HISTORY", "GRAPH").forEachIndexed { index, label ->
+        Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            val labels = listOf(R.string.detail_log, R.string.detail_history, R.string.detail_progress, R.string.detail_records)
+            labels.forEachIndexed { index, label ->
                 val active = pager.currentPage == index
-                Column(Modifier
-                    .weight(1f)
-                    .fillMaxHeight()
-                    .padding(4.dp)
-                    .background(
-                        if (active) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
-                        RoundedCornerShape(12.dp)
-                    )
-                    .clickable { scope.launch { pager.animateScrollToPage(index) } }) {
-                    Box(Modifier
-                        .weight(1f)
-                        .fillMaxWidth(), contentAlignment = Alignment.Center) {
-                        Text(label, color = if (active) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
-                            fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                val colors = MaterialTheme.colorScheme
+                Surface(
+                    modifier = Modifier.weight(1f),
+                    shape = MaterialTheme.shapes.medium,
+                    color = if (active) colors.primary else colors.surfaceContainer,
+                    contentColor = if (active) colors.onPrimary else colors.onSurface
+                ) {
+                    Box(Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                        .selectable(active, role = androidx.compose.ui.semantics.Role.Tab) {
+                            scope.launch { pager.animateScrollToPage(index) }
+                        }.padding(4.dp), contentAlignment = Alignment.Center) {
+                        Text(stringResource(label), style = MaterialTheme.typography.labelLarge,
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                     }
                 }
             }
@@ -1189,11 +1199,17 @@ private fun ExerciseTracking(exercise: Exercise, date: LocalDate, sets: List<Wor
             when (page) {
                 0 -> Column(Modifier.fillMaxSize()) {
                     LazyColumn(Modifier
-                    .weight(1f)
-                    .padding(horizontal = 20.dp)) {
+                        .weight(1f)
+                        .padding(horizontal = 20.dp)
+                    ) {
                     item {
                         Column(Modifier.padding(top = 10.dp)) {
-                            Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Row(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .padding(bottom = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
                                 Text(stringResource(R.string.logger_active_session), Modifier.weight(1f), style = MaterialTheme.typography.labelLarge)
                                 sessionTime()
                             }
@@ -1213,14 +1229,16 @@ private fun ExerciseTracking(exercise: Exercise, date: LocalDate, sets: List<Wor
                                         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                             for (delta in listOf(-5.0, -2.5, 2.5, 5.0)) {
                                                 val amount = editableNumber(delta)
-                                                TextButton(
+                                                androidx.compose.material3.FilledTonalButton(
                                                     onClick = {
                                                         allowPrefill = false
                                                         validation = false
                                                         weight = editableNumber(((weight.replace(',', '.').toDoubleOrNull() ?: 0.0) + delta).coerceAtLeast(0.0))
                                                     },
                                                     enabled = !busy,
-                                                    modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                                                    modifier = Modifier
+                                                        .weight(1f)
+                                                        .heightIn(min = 48.dp),
                                                     contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)
                                                 ) { Text("${if (delta > 0) "+$amount" else amount} ${LogField.WEIGHT.columnTitle(units)}") }
                                             }
@@ -1248,7 +1266,12 @@ private fun ExerciseTracking(exercise: Exercise, date: LocalDate, sets: List<Wor
                     }
                     item {
                         Text(stringResource(R.string.logger_session_sets), style = MaterialTheme.typography.titleMedium)
-                        SessionSetLine("Set", "Previous", exercise.type.fields.map { it.columnTitle(units) })
+                        SessionSetLine(
+                            "Set",
+                            "Previous",
+                            exercise.type.fields.map { it.columnTitle(units) },
+                            header = true
+                        )
                     }
                     itemsIndexed(sets, key = { _, set -> set.id }) { index, set ->
                         Column {
@@ -1270,12 +1293,39 @@ private fun ExerciseTracking(exercise: Exercise, date: LocalDate, sets: List<Wor
                         }, active = true)
                     }
                     }
-                            Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp)) {
+                    Column(
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 20.dp, vertical = 4.dp)
+                    ) {
                                 androidx.compose.animation.AnimatedVisibility(visible = savedFeedback != null && saveError == null && !busy) {
                                     Text(stringResource(R.string.logger_saved), style = MaterialTheme.typography.labelLarge,
                                         color = MaterialTheme.colorScheme.primary)
                                 }
                                 saveError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                        Row(Modifier.fillMaxWidth()) {
+                            TextButton(
+                                enabled = !busy, onClick = {
+                                    allowPrefill = false
+                                    prefilledSetId = null
+                                    editId = null
+                                    weight = ""
+                                    reps = ""
+                                    distance = ""
+                                    seconds = ""
+                                    note = ""
+                                    showNote = false
+                                    validation = false
+                                },
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier.weight(1f)
+                            ) { Text(stringResource(R.string.logger_add_set)) }
+                            TextButton(
+                                onClick = onWorkoutLog,
+                                enabled = !busy,
+                                modifier = Modifier.weight(1f)
+                            ) { Text(stringResource(R.string.logger_workout_log)) }
+                        }
                                 Button(onClick = {
                                     val fields = exercise.type.fields
                                     val inputSource = original ?: prefilledSet
@@ -1310,7 +1360,10 @@ private fun ExerciseTracking(exercise: Exercise, date: LocalDate, sets: List<Wor
                                         }
                                     }
                                 }, enabled = !busy && (editId == null || original != null), shape = RoundedCornerShape(12.dp),
-                                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .heightIn(min = 56.dp)
+                                ) {
                                     Text(stringResource(when {
                                         busy -> R.string.logger_saving
                                         saveError != null -> R.string.action_retry
@@ -1318,29 +1371,14 @@ private fun ExerciseTracking(exercise: Exercise, date: LocalDate, sets: List<Wor
                                         else -> R.string.logger_log_set
                                     }))
                                 }
-                                Row(Modifier.fillMaxWidth()) {
-                                TextButton(enabled = !busy, onClick = {
-                                    allowPrefill = false
-                                    prefilledSetId = null
-                                    editId = null
-                                    weight = ""
-                                    reps = ""
-                                    distance = ""
-                                    seconds = ""
-                                    note = ""
-                                    showNote = false
-                                    validation = false
-                                },
-                                    shape = RoundedCornerShape(12.dp),
-                                    modifier = Modifier.weight(1f)
-                                ) { Text(stringResource(R.string.logger_add_set)) }
-                                TextButton(onClick = onWorkoutLog, enabled = !busy, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.logger_workout_log)) }
-                                }
                             }
                 }
                 1 -> LazyColumn(Modifier
                     .fillMaxSize()
-                    .androidxTestTag("exercise-history")) {
+                    .androidxTestTag("exercise-history"),
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    item { Text(stringResource(R.string.detail_training_history), style = MaterialTheme.typography.headlineSmall) }
                     if (history.isEmpty()) item {
                         Text(
                             stringResource(R.string.workout_you_have_not_saved_any_workouts_for_this),
@@ -1352,6 +1390,7 @@ private fun ExerciseTracking(exercise: Exercise, date: LocalDate, sets: List<Wor
                         items(daySets, key = { it.id }) { set ->
                             Column(Modifier
                                 .fillMaxWidth()
+                                .background(MaterialTheme.colorScheme.surfaceContainer, MaterialTheme.shapes.medium)
                                 .clickable(enabled = !busy) { historyActionId = set.id }
                                 .heightIn(min = 48.dp)
                                 .padding(horizontal = 20.dp, vertical = 8.dp)) {
@@ -1366,7 +1405,20 @@ private fun ExerciseTracking(exercise: Exercise, date: LocalDate, sets: List<Wor
                 2 -> Column(Modifier
                     .fillMaxSize()
                     .padding(16.dp)
-                    .verticalScroll(rememberScrollState())) { HistoryChart(exercise, history, settings.unitSystem) }
+                    .verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    RecentExerciseProgress(exercise, history, units, records)
+                    var showOptions by rememberSaveable(exercise.id) { mutableStateOf(false) }
+                    TextButton(onClick = { showOptions = !showOptions }) {
+                        Text(stringResource(if (showOptions) R.string.detail_hide_graph_options else R.string.detail_graph_options))
+                    }
+                    if (showOptions) HistoryChart(exercise, history, units)
+                }
+                3 -> Column(Modifier.fillMaxSize().padding(horizontal = 16.dp).verticalScroll(rememberScrollState())) {
+                    Text(stringResource(R.string.workout_personal_records), style = MaterialTheme.typography.headlineSmall)
+                    ExerciseRecordsDialog(history, exercise, units, date, settings.firstDayOfWeek,
+                        settings.estimatedRepLimit, onEstimatedRepLimit, onDismiss = {}, embedded = true,
+                        onOpenDay = onOpenHistoryDay)
+                }
             }
         }
     }

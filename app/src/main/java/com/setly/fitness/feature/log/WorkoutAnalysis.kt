@@ -7,6 +7,9 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import com.setly.fitness.R
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.setly.fitness.domain.*
@@ -25,7 +28,7 @@ private val analysisMetrics = listOf(GraphMetric.WORKOUTS, GraphMetric.SETS, Gra
     GraphMetric.WORKOUT_VOLUME, GraphMetric.WORKOUT_TIME)
 
 @Composable
-internal fun WorkoutAnalysis(model: WorkoutViewModel, exercises: List<Exercise>, units: UnitSystem, onOpenRepMax: () -> Unit) {
+internal fun WorkoutAnalysis(model: WorkoutViewModel, exercises: List<Exercise>, units: UnitSystem, onOpenWorkout: () -> Unit, onOpenRepMax: () -> Unit) {
     var range by rememberSaveable { mutableStateOf(AnalysisRange.MONTH) }
     var grouping by rememberSaveable { mutableStateOf(GraphGrouping.WEEK) }
     var metric by rememberSaveable { mutableStateOf(GraphMetric.SETS) }
@@ -43,69 +46,82 @@ internal fun WorkoutAnalysis(model: WorkoutViewModel, exercises: List<Exercise>,
     }
     val totals by key(source) { source.collectAsStateWithLifecycle(initialValue = null) }
     val current = totals
-    Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        OutlinedButton(onClick = onOpenRepMax, modifier = Modifier.fillMaxWidth()) { Text("Rep-max grid") }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip(view == AnalysisView.TOTALS, { view = AnalysisView.TOTALS }, label = { Text("Totals") })
-            FilterChip(view == AnalysisView.BREAKDOWN, { view = AnalysisView.BREAKDOWN }, label = { Text("Breakdown") })
-            FilterChip(view == AnalysisView.COMPARE, { view = AnalysisView.COMPARE }, label = { Text("Compare") })
-        }
-        AnalysisChoice("Period", range.label, AnalysisRange.entries.map { it to it.label }) { range = it }
-        if (view == AnalysisView.COMPARE) {
-            ExerciseComparisonChart(model, exercises, units, start, today)
-            return@Column
-        }
-        AnalysisChoice("Category", category ?: "All categories",
-            listOf(null to "All categories") + categories.map { it to it }) {
-            category = it
-            exerciseId = null
-        }
-        AnalysisChoice("Exercise", candidates.find { it.id == exerciseId }?.name ?: "All exercises",
-            listOf(null to "All exercises") + candidates.map { it.id to it.name }) { exerciseId = it }
-        if (view == AnalysisView.BREAKDOWN) {
-            AnalysisChoice("Break down by", if (byExercise) "Exercises" else "Categories",
-                listOf(false to "Categories", true to "Exercises")) { byExercise = it }
-            AnalysisChoice("Measure", breakdownMetric.title,
-                analysisMetrics.filterNot { it == GraphMetric.WORKOUT_TIME }.map { it to it.title }) {
-                breakdownMetric = it
-            }
-            val breakdown = remember(model, start, today, category, exerciseId, byExercise) {
-                model.trainingBreakdown(start, today, category, exerciseId, byExercise)
-            }
-            val rows by key(breakdown) { breakdown.collectAsStateWithLifecycle(initialValue = null) }
-            val values = rows
-            if (values == null) CircularProgressIndicator()
-            else if (values.isEmpty()) Text("No completed sets match these filters.")
-            else TrainingBreakdownRows(values, breakdownMetric, units)
-        } else if (current == null) {
-            CircularProgressIndicator()
-        } else if (current.isEmpty()) {
-            Text("No completed sets match these filters.", Modifier.padding(vertical = 16.dp))
-        } else {
-            Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainer) {
-                Column(Modifier.fillMaxWidth().padding(12.dp)) {
-                    Text("Training totals", style = MaterialTheme.typography.titleMedium)
-                    Text("${current.size} workout days · ${current.sumOf { it.sets }} sets · ${current.sumOf { it.reps }} reps")
-                    Text("Volume: ${editableNumber(units.displayWeight(current.sumOf { it.volumeKg }))} ${units.graphUnit(GraphMetric.WORKOUT_VOLUME)}")
+    Column(Modifier.fillMaxSize().padding(horizontal = 22.dp)) {
+        Column(
+            Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text(stringResource(R.string.analysis_heading), style = MaterialTheme.typography.displaySmall,
+                fontWeight = FontWeight.Bold)
+            if (view == AnalysisView.TOTALS && current != null && current.isNotEmpty()) {
+                Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainer) {
+                    Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text(stringResource(R.string.analysis_total_volume), style = MaterialTheme.typography.labelLarge)
+                        Text("${editableNumber(units.displayWeight(current.sumOf { it.volumeKg }))} ${units.graphUnit(GraphMetric.WORKOUT_VOLUME)}",
+                            color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold,
+                            style = MaterialTheme.typography.displaySmall)
+                        Text("${current.size} workout days · ${current.sumOf { it.sets }} sets · ${current.sumOf { it.reps }} reps")
+                    }
                 }
             }
-            AnalysisChoice("Chart", metric.title, analysisMetrics.map { it to it.title }) { metric = it }
-            AnalysisChoice("Group by", grouping.title, GraphGrouping.entries.map { it to it.title }) { grouping = it }
-            val graph = remember(current, metric, grouping, units) {
-                val raw = trainingGraph(current, metric, grouping)
-                ExerciseGraph(raw.series.map { series ->
-                    series.copy(points = series.points.map { it.copy(value = units.graphValue(metric, it.value)) }
-                        .filter { it.value.isFinite() })
-                }.filter { it.points.isNotEmpty() })
+            OutlinedButton(onClick = onOpenRepMax, modifier = Modifier.fillMaxWidth()) { Text("Rep-max grid") }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(view == AnalysisView.TOTALS, { view = AnalysisView.TOTALS }, label = { Text("Totals") })
+                FilterChip(view == AnalysisView.BREAKDOWN, { view = AnalysisView.BREAKDOWN }, label = { Text("Breakdown") })
+                FilterChip(view == AnalysisView.COMPARE, { view = AnalysisView.COMPARE }, label = { Text("Compare") })
             }
-            if (graph.points.isNotEmpty()) {
-                GraphPlot(graph, metric, units.graphUnit(metric), fromZero = true, showPoints = true, showTrend = false)
-            } else if (metric == GraphMetric.WORKOUT_TIME) {
-                Text("No finished workout times match these filters.")
+            AnalysisChoice("Period", range.label, AnalysisRange.entries.map { it to it.label }) { range = it }
+            if (view == AnalysisView.COMPARE) {
+                ExerciseComparisonChart(model, exercises, units, start, today)
+                return@Column
             }
+            AnalysisChoice("Category", category ?: "All categories",
+                listOf(null to "All categories") + categories.map { it to it }) {
+                category = it
+                exerciseId = null
+            }
+            AnalysisChoice("Exercise", candidates.find { it.id == exerciseId }?.name ?: "All exercises",
+                listOf(null to "All exercises") + candidates.map { it.id to it.name }) { exerciseId = it }
+            if (view == AnalysisView.BREAKDOWN) {
+                AnalysisChoice("Break down by", if (byExercise) "Exercises" else "Categories",
+                    listOf(false to "Categories", true to "Exercises")) { byExercise = it }
+                AnalysisChoice("Measure", breakdownMetric.title,
+                    analysisMetrics.filterNot { it == GraphMetric.WORKOUT_TIME }.map { it to it.title }) {
+                    breakdownMetric = it
+                }
+                val breakdown = remember(model, start, today, category, exerciseId, byExercise) {
+                    model.trainingBreakdown(start, today, category, exerciseId, byExercise)
+                }
+                val rows by key(breakdown) { breakdown.collectAsStateWithLifecycle(initialValue = null) }
+                val values = rows
+                if (values == null) CircularProgressIndicator()
+                else if (values.isEmpty()) Text("No completed sets match these filters.")
+                else TrainingBreakdownRows(values, breakdownMetric, units)
+            } else if (current == null) {
+                CircularProgressIndicator()
+            } else if (current.isEmpty()) {
+                Text("No completed sets match these filters.", Modifier.padding(vertical = 16.dp))
+            } else {
+                AnalysisChoice("Chart", metric.title, analysisMetrics.map { it to it.title }) { metric = it }
+                AnalysisChoice("Group by", grouping.title, GraphGrouping.entries.map { it to it.title }) { grouping = it }
+                val graph = remember(current, metric, grouping, units) {
+                    val raw = trainingGraph(current, metric, grouping)
+                    ExerciseGraph(raw.series.map { series ->
+                        series.copy(points = series.points.map { it.copy(value = units.graphValue(metric, it.value)) }
+                            .filter { it.value.isFinite() })
+                    }.filter { it.points.isNotEmpty() })
+                }
+                if (graph.points.isNotEmpty()) {
+                    GraphPlot(graph, metric, units.graphUnit(metric), fromZero = true, showPoints = true, showTrend = false)
+                } else if (metric == GraphMetric.WORKOUT_TIME) {
+                    Text("No finished workout times match these filters.")
+                }
+            }
+        }
+        Button(onOpenWorkout, Modifier.fillMaxWidth().padding(vertical = 8.dp).heightIn(min = 56.dp),
+            shape = MaterialTheme.shapes.large) {
+            Text(stringResource(R.string.analysis_view_workout), Modifier.weight(1f))
+            Text("→")
         }
     }
 }

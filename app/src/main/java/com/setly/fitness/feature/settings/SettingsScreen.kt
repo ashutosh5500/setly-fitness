@@ -1,5 +1,7 @@
 package com.setly.fitness.feature.settings
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -78,6 +80,37 @@ fun SettingsScreen(
     onDisableDriveSync: (() -> Unit)? = null
 ) {
     var dialog by rememberSaveable { mutableStateOf<String?>(null) }
+    var backupsOpen by rememberSaveable { mutableStateOf(false) }
+    if (backupsOpen) {
+        val backToSettings = { backupsOpen = false }
+        BackHandler(onBack = backToSettings)
+        StorageScreen(
+            title = stringResource(R.string.storage_backups),
+            actionLabel = stringResource(R.string.storage_back_settings),
+            onAction = backToSettings, onBack = backToSettings
+        ) {
+            StorageSummary(stringResource(R.string.storage_local_snapshot),
+                stringResource(R.string.storage_workout_data), stringResource(R.string.storage_snapshot_detail))
+            if (onBackup != null) SettingRow(
+                stringResource(R.string.settings_back_up_setly),
+                stringResource(R.string.settings_back_up_setly_summary),
+                !busy && !exporting, onBackup)
+            if (onRestore != null) SettingRow(
+                stringResource(R.string.settings_restore_setly_backup),
+                stringResource(R.string.settings_restore_setly_backup_summary),
+                !busy && !exporting, onRestore)
+            if (onDriveBackup != null) SettingRow(
+                stringResource(R.string.settings_back_up_to_google_drive),
+                stringResource(R.string.settings_back_up_to_google_drive_summary),
+                !busy && !exporting, onDriveBackup)
+            if (onDriveRestore != null) SettingRow(
+                stringResource(R.string.settings_restore_from_google_drive),
+                stringResource(R.string.settings_restore_from_google_drive_summary),
+                !busy && !exporting, onDriveRestore)
+            if (exporting) LinearProgressIndicator(Modifier.fillMaxWidth())
+        }
+        return
+    }
     Surface(Modifier.fillMaxSize()) {
         Column(Modifier
             .fillMaxSize()
@@ -86,25 +119,29 @@ fun SettingsScreen(
             Row(Modifier
                 .fillMaxWidth()
                 .height(48.dp)
-                .background(Color(0xFF303030)), verticalAlignment = Alignment.CenterVertically) {
+                .background(MaterialTheme.colorScheme.surface), verticalAlignment = Alignment.CenterVertically) {
                 val navigateUpLabel = stringResource(R.string.navigate_up)
                 TextButton(
                     onBack,
                     modifier = Modifier
                         .size(48.dp)
                         .semantics { contentDescription = navigateUpLabel }) {
-                    Text("‹", color = Color.White, fontSize = 32.sp)
+                    Text("‹", color = MaterialTheme.colorScheme.onSurface, fontSize = 32.sp)
                 }
-                Text(stringResource(R.string.settings_title), color = Color.White, fontSize = 20.sp)
+                Text(stringResource(R.string.app_name), color = MaterialTheme.colorScheme.primary,
+                    style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
             }
             Column(Modifier
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp)) {
-                Text(
-                    stringResource(R.string.settings_heading),
-                    color = ReferenceAccent,
-                    modifier = Modifier.padding(vertical = 12.dp)
-                )
+                Text(stringResource(R.string.settings_title), Modifier.padding(vertical = 12.dp),
+                    style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Bold)
+                StorageSummary(stringResource(R.string.storage_heading), stringResource(R.string.storage_on_device),
+                    stringResource(R.string.storage_offline))
+                if (onBackup != null || onRestore != null || onDriveBackup != null || onDriveRestore != null) {
+                    SettingRow(stringResource(R.string.storage_backup_restore),
+                        stringResource(R.string.storage_snapshot_detail), !busy && !exporting) { backupsOpen = true }
+                }
                 SettingRow(
                     stringResource(R.string.settings_theme),
                     if (settings.theme == AppTheme.LIGHT) stringResource(R.string.settings_light) else stringResource(
@@ -189,18 +226,6 @@ fun SettingsScreen(
                     stringResource(R.string.settings_export_measurement_csv),
                     stringResource(R.string.settings_export_measurement_csv_summary),
                     !busy && !exporting, onExportMeasurements)
-                if (onBackup != null) SettingRow(
-                    stringResource(R.string.settings_back_up_setly),
-                    stringResource(R.string.settings_back_up_setly_summary),
-                    !busy && !exporting, onBackup)
-                if (onRestore != null) SettingRow(
-                    stringResource(R.string.settings_restore_setly_backup),
-                    stringResource(R.string.settings_restore_setly_backup_summary),
-                    !busy && !exporting, onRestore)
-                if (onDriveBackup != null) SettingRow(
-                    stringResource(R.string.settings_back_up_to_google_drive),
-                    stringResource(R.string.settings_back_up_to_google_drive_summary),
-                    !busy && !exporting, onDriveBackup)
                 if (onToggleDriveDaily != null) SettingRow(
                     if (driveDailyEnabled) stringResource(R.string.settings_disable_daily_drive_backup) else stringResource(
                         R.string.settings_enable_daily_drive_backup
@@ -208,10 +233,6 @@ fun SettingsScreen(
                     if (driveDailyEnabled) driveDailyStatus
                     else stringResource(R.string.settings_save_a_backup_now_and_keep_up_to),
                     !busy && !exporting, onToggleDriveDaily)
-                if (onDriveRestore != null) SettingRow(
-                    stringResource(R.string.settings_restore_from_google_drive),
-                    stringResource(R.string.settings_restore_from_google_drive_summary),
-                    !busy && !exporting, onDriveRestore)
                 if (onDriveSync != null) {
                     SettingRow(
                         if (driveSyncEnabled) stringResource(R.string.settings_sync_with_drive_now) else stringResource(

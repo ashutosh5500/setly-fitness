@@ -18,7 +18,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.setly.fitness.domain.LogField
 import com.setly.fitness.domain.settings.*
-import com.setly.fitness.ui.theme.ReferenceAccent
 
 @Composable
 internal fun TrackingField(field: LogField, value: String, settings: AppSettings, modifier: Modifier = Modifier, enabled: Boolean = true, onChange: (String) -> Unit) {
@@ -33,7 +32,7 @@ internal fun TrackingField(field: LogField, value: String, settings: AppSettings
         Text(label, style = MaterialTheme.typography.labelLarge)
         BasicTextField(value, onChange, enabled = enabled, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)
             .semantics { contentDescription = label },
-            textStyle = TextStyle(fontSize = 32.sp, textAlign = TextAlign.Center,
+            textStyle = TextStyle(fontSize = 40.sp, textAlign = TextAlign.Center,
                 fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary),
             cursorBrush = SolidColor(MaterialTheme.colorScheme.primary), singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = if (integer) KeyboardType.Number else KeyboardType.Decimal),
@@ -41,11 +40,14 @@ internal fun TrackingField(field: LogField, value: String, settings: AppSettings
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             for (direction in listOf(-1, 1)) {
                 val action = if (direction < 0) "Decrease" else "Increase"
-                OutlinedButton(onClick = {
+                FilledTonalButton(onClick = {
                     val number = ((value.replace(',', '.').toDoubleOrNull() ?: 0.0) + step * direction).coerceAtLeast(0.0)
                     onChange(if (integer) number.toInt().toString() else editableNumber(number))
                 }, enabled = enabled, modifier = Modifier.weight(1f).heightIn(min = 48.dp).semantics { contentDescription = "$action $label" },
-                    contentPadding = PaddingValues(0.dp)) { Text(if (direction < 0) "−" else "+") }
+                    shape = MaterialTheme.shapes.medium,
+                    contentPadding = PaddingValues(0.dp)) {
+                    Text(if (direction < 0) "−" else "+", style = MaterialTheme.typography.titleLarge)
+                }
             }
         }
     }

@@ -42,7 +42,7 @@ private enum class RecordPeriod(val label: String) {
 internal fun ExerciseRecordsDialog(
     history: List<WorkoutSet>, exercise: Exercise, units: UnitSystem, workoutDate: LocalDate,
     firstDayOfWeek: DayOfWeek, estimatedRepLimit: Int?, onEstimatedRepLimit: (Int?) -> Unit,
-    onDismiss: () -> Unit, onOpenDay: (LocalDate) -> Unit
+    onDismiss: () -> Unit, embedded: Boolean = false, onOpenDay: (LocalDate) -> Unit
 ) {
     var estimated by rememberSaveable { mutableStateOf(false) }
     var period by rememberSaveable { mutableStateOf(RecordPeriod.All) }
@@ -82,10 +82,7 @@ internal fun ExerciseRecordsDialog(
             }
         }
     }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Personal records") },
-        text = {
+    val content: @Composable () -> Unit = {
             Column {
                 Row {
                     TextButton(onClick = { estimated = !estimated }) {
@@ -134,7 +131,11 @@ internal fun ExerciseRecordsDialog(
                     }
                 }
             }
-        },
+    }
+    if (embedded) content() else AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Personal records") },
+        text = content,
         confirmButton = { TextButton(onClick = onDismiss) { Text("Close") } }
     )
     if (editLimit) {

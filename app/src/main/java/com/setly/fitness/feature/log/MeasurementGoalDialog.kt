@@ -11,6 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.font.FontWeight
 import com.setly.fitness.domain.GoalDirection
 
 @Composable
@@ -28,7 +29,8 @@ internal fun MeasurementGoalDialog(
     val target = input.trim().replace(',', '.').toDoubleOrNull()?.takeIf { it.isFinite() && it > 0 }
     AlertDialog(
         onDismissRequest = { if (!busy) onDismiss() },
-        title = { Text(if (onRemove == null) "Set measurement goal" else "Edit measurement goal") },
+        title = { Text(if (onRemove == null) "Set measurement goal" else "Edit measurement goal",
+            style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 OutlinedTextField(input, { input = it }, label = { Text("Target ($unit)") },
@@ -49,7 +51,7 @@ internal fun MeasurementGoalDialog(
             }
         },
         confirmButton = {
-            TextButton(enabled = !busy && target != null, onClick = { target?.let { onSave(it, direction) } }) {
+            Button(enabled = !busy && target != null, onClick = { target?.let { onSave(it, direction) } }) {
                 Text("Save goal")
             }
         },

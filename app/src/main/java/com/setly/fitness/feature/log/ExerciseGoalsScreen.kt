@@ -14,6 +14,9 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.res.stringResource
+import com.setly.fitness.R
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.setly.fitness.domain.*
 import com.setly.fitness.domain.settings.*
@@ -47,7 +50,8 @@ internal fun ExerciseGoalsScreen(model: WorkoutViewModel, exercises: List<Exerci
     val visibleGoals = goals.filter { activeFilter == null || it.exerciseId == activeFilter }
 
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
-        Button(onClick = { editId = "" }, enabled = !busy && exercises.any { !it.archived }) { Text("New goal") }
+        Text(stringResource(R.string.workout_exercise_goals), Modifier.padding(vertical = 8.dp),
+            style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Bold)
         if (goals.isEmpty()) Text("No exercise goals yet.", Modifier.padding(top = 12.dp))
         if (goalExercises.size > 1) Box {
             TextButton(onClick = { filterOpen = true }, enabled = !busy) {
@@ -63,7 +67,7 @@ internal fun ExerciseGoalsScreen(model: WorkoutViewModel, exercises: List<Exerci
                 }
             }
         }
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 12.dp)) {
+        LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 12.dp)) {
             itemsIndexed(visibleGoals, key = { _, goal -> goal.id }) { index, goal ->
                 val result = progress[goal.id]
                 val current = result?.value
@@ -78,7 +82,7 @@ internal fun ExerciseGoalsScreen(model: WorkoutViewModel, exercises: List<Exerci
                             if (current != null) append("${editableNumber(units.graphValue(metric, current))} / ")
                             append("${editableNumber(units.graphValue(metric, goal.target))} ${units.graphUnit(metric)}")
                             goal.minimumReps?.let { append(" for $it reps") }
-                        })
+                        }, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleLarge)
                         goal.targetDate?.let { Text("Target date $it") }
                         if (current != null) {
                             LinearProgressIndicator(
@@ -105,6 +109,9 @@ internal fun ExerciseGoalsScreen(model: WorkoutViewModel, exercises: List<Exerci
                 }
             }
         }
+        Button(onClick = { editId = "" }, enabled = !busy && exercises.any { !it.archived },
+            modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp).heightIn(min = 56.dp),
+            shape = MaterialTheme.shapes.large) { Text("New goal") }
     }
 
     val existing = goals.find { it.id == editId }

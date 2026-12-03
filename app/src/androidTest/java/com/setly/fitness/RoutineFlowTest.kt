@@ -83,7 +83,7 @@ class RoutineFlowTest {
             val model = WorkoutViewModel(repository, SavedStateHandle())
             compose.setContent { SetlyTheme { WorkoutScreen(model) } }
             compose.onNodeWithContentDescription("Overflow").performClick()
-            compose.onNode(hasText("Routines") and hasAnyAncestor(isPopup())).performClick()
+            compose.onNode(hasText("Routines") and hasAnyAncestor(isDialog())).performClick()
             waitFor("Strength")
             compose.onNodeWithText("Strength").performClick()
             compose.onNodeWithText("Duplicate routine").performClick()

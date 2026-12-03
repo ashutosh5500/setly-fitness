@@ -1,6 +1,10 @@
 package com.setly.fitness.feature.log
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -9,6 +13,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -23,7 +28,6 @@ import com.setly.fitness.domain.Exercise
 import com.setly.fitness.domain.WorkoutSet
 import com.setly.fitness.domain.settings.AppSettings
 import com.setly.fitness.domain.validateSet
-import com.setly.fitness.ui.theme.ReferenceAccent
 import java.time.LocalDate
 
 @Composable
@@ -67,59 +71,72 @@ internal fun WorkoutToolbar(title: String, canGoBack: Boolean, onBack: () -> Uni
                 TodayTab("⚙", R.string.today_more_tab, { menu = true },
                     Modifier.fillMaxWidth().semantics { contentDescription = overflow })
             } else ToolbarAction("⋮", stringResource(R.string.workout_overflow_description)) { menu = true }
-            DropdownMenu(menu, onDismissRequest = { menu = false }) {
-                if (onAnalysis != null) DropdownMenuItem(
-                    text = { Text(stringResource(R.string.workout_analysis)) }, onClick = { menu = false; onAnalysis() }
-                )
-                if (onGoals != null) DropdownMenuItem(
-                    text = { Text(stringResource(R.string.workout_exercise_goals)) }, onClick = { menu = false; onGoals() }
-                )
-                if (onBodyTracker != null) DropdownMenuItem(
-                    text = { Text(stringResource(R.string.workout_body_tracker)) }, onClick = { menu = false; onBodyTracker() }
-                )
-                if (onRoutines != null) DropdownMenuItem(
-                    text = { Text(stringResource(R.string.workout_routines)) }, onClick = { menu = false; onRoutines() }
-                )
-                if (onRecords != null) DropdownMenuItem(
-                    text = { Text(stringResource(R.string.workout_personal_records)) }, onClick = { menu = false; onRecords() }
-                )
-                if (onSetCalculator != null) DropdownMenuItem(
-                    text = { Text(stringResource(R.string.workout_set_calculator)) }, onClick = { menu = false; onSetCalculator() }
-                )
-                if (onPlates != null) DropdownMenuItem(
-                    text = { Text(stringResource(R.string.workout_plate_calculator)) }, onClick = { menu = false; onPlates() }
-                )
-                if (onWorkoutTime != null) DropdownMenuItem(
-                    text = { Text(stringResource(R.string.workout_time_workout)) }, onClick = { menu = false; onWorkoutTime() }
-                )
-                if (onTimer != null) DropdownMenuItem(
-                    text = { Text(stringResource(R.string.workout_rest_timer)) }, onClick = { menu = false; onTimer() }
-                )
-                if (onCopyThis != null) {
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.workout_copy_this_workout)) },
-                        onClick = { menu = false; onCopyThis() }
-                    )
+            val actions = listOfNotNull(
+                onBodyTracker?.let { TrainingTool(R.string.workout_body_tracker, R.string.more_body_detail, it) },
+                onPlates?.let { TrainingTool(R.string.workout_plate_calculator, R.string.more_plates_detail, it) },
+                TrainingTool(R.string.settings_title, R.string.more_settings_detail, onSettings),
+                onRoutines?.let { TrainingTool(R.string.workout_routines, R.string.today_use_routine, it) },
+                onAnalysis?.let { TrainingTool(R.string.workout_analysis, R.string.today_volume_records, it) },
+                onGoals?.let { TrainingTool(R.string.workout_exercise_goals, null, it) },
+                onRecords?.let { TrainingTool(R.string.workout_personal_records, null, it) },
+                onSetCalculator?.let { TrainingTool(R.string.workout_set_calculator, null, it) },
+                onWorkoutTime?.let { TrainingTool(R.string.workout_time_workout, null, it) },
+                onTimer?.let { TrainingTool(R.string.workout_rest_timer, null, it) },
+                onCopyThis?.let { TrainingTool(R.string.workout_copy_this_workout, null, it) },
+                onMoveThis?.let { TrainingTool(R.string.workout_move_this_workout, null, it) },
+                onComment?.let { TrainingTool(R.string.workout_workout_comment, null, it) },
+                onShare?.let { TrainingTool(R.string.workout_share_workout, null, it) },
+            )
+            if (onToday != null) {
+                if (menu) TrainingTools(actions, onDismiss = { menu = false })
+            } else DropdownMenu(menu, onDismissRequest = { menu = false }) {
+                actions.forEach { action ->
+                    DropdownMenuItem(text = { Text(stringResource(action.title)) },
+                        onClick = { menu = false; action.open() })
                 }
-                if (onMoveThis != null) {
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.workout_move_this_workout)) },
-                        onClick = { menu = false; onMoveThis() }
-                    )
+            }
+        }
+    }
+}
+
+private data class TrainingTool(val title: Int, val detail: Int?, val open: () -> Unit)
+
+@Composable
+private fun TrainingTools(actions: List<TrainingTool>, onDismiss: () -> Unit) {
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Surface(Modifier.fillMaxSize()) {
+            Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 22.dp)) {
+                Row(Modifier.fillMaxWidth().heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
+                    ToolbarAction("‹", stringResource(R.string.navigate_up), onDismiss)
+                    Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineSmall,
+                        color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                 }
-                if (onComment != null) {
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.workout_workout_comment)) },
-                        onClick = { menu = false; onComment() }
-                    )
+                HorizontalDivider()
+                LazyColumn(Modifier.weight(1f).testTag("training-tools"), verticalArrangement = Arrangement.spacedBy(8.dp),
+                    contentPadding = PaddingValues(vertical = 14.dp)) {
+                    item {
+                        Text(stringResource(R.string.more_training_tools), style = MaterialTheme.typography.displaySmall,
+                            fontWeight = FontWeight.Bold)
+                    }
+                    items(actions, key = { it.title }) { tool ->
+                        val open = { onDismiss(); tool.open() }
+                        val detail = tool.detail
+                        if (detail != null) TodayShortcut(tool.title, detail, open)
+                        else Surface(onClick = open, modifier = Modifier.fillMaxWidth(),
+                            shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainer) {
+                            Row(Modifier.heightIn(min = 48.dp).padding(horizontal = 16.dp),
+                                verticalAlignment = Alignment.CenterVertically) {
+                                Text(stringResource(tool.title), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                                Text("›")
+                            }
+                        }
+                    }
                 }
-                if (onShare != null) {
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.workout_share_workout)) },
-                        onClick = { menu = false; onShare() }
-                    )
+                Button(onDismiss, Modifier.fillMaxWidth().padding(vertical = 8.dp).heightIn(min = 56.dp),
+                    shape = MaterialTheme.shapes.large) {
+                    Text(stringResource(R.string.more_back_workout), Modifier.weight(1f))
+                    Text("→")
                 }
-                DropdownMenuItem(text = { Text(stringResource(R.string.settings_title)) }, onClick = { menu = false; onSettings() })
             }
         }
     }
@@ -150,13 +167,13 @@ internal fun DateNavigation(date: LocalDate, previous: () -> Unit, next: () -> U
         .background(MaterialTheme.colorScheme.surfaceContainerHigh, RoundedCornerShape(14.dp)),
         verticalAlignment = Alignment.CenterVertically) {
         TextButton(previous, modifier = Modifier.width(56.dp).semantics { contentDescription = "Previous Day" }) {
-            Text("‹", color = ReferenceAccent, fontSize = 32.sp)
+            Text("‹", color = MaterialTheme.colorScheme.primary, fontSize = 32.sp)
         }
         Text(if (date == LocalDate.now()) "TODAY" else date.toString(), color = MaterialTheme.colorScheme.onSurface,
             fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
             modifier = Modifier.weight(1f).clickable(onClick = choose).padding(12.dp))
         TextButton(next, modifier = Modifier.width(56.dp).semantics { contentDescription = "Next Day" }) {
-            Text("›", color = ReferenceAccent, fontSize = 32.sp)
+            Text("›", color = MaterialTheme.colorScheme.primary, fontSize = 32.sp)
         }
     }
 }

@@ -23,6 +23,8 @@ import com.setly.fitness.domain.*
 import com.setly.fitness.domain.settings.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import androidx.compose.ui.res.stringResource
+import com.setly.fitness.R
 import java.time.LocalDate
 import java.util.Locale
 import kotlin.math.hypot
@@ -120,6 +122,47 @@ internal fun HistoryChart(exercise: Exercise, history: List<WorkoutSet>, units: 
 }
 
 @Composable
+internal fun RecentExerciseProgress(
+    exercise: Exercise, history: List<WorkoutSet>, units: UnitSystem,
+    personalRecords: List<ExercisePersonalRecord>
+) {
+    val metric = GraphMetric.entries.first { it.supports(exercise.type) }
+    val recent by produceState<ExerciseGraph?>(null, exercise, history, units, metric) {
+        value = withContext(Dispatchers.Default) {
+            val full = exerciseGraph(exercise, history, metric)
+            val dates = full.points.map { it.date }.distinct().sorted().takeLast(6).toSet()
+            ExerciseGraph(full.series.map { series ->
+                series.copy(points = series.points.filter { it.date in dates }.map {
+                    it.copy(value = units.graphValue(metric, it.value))
+                })
+            })
+        }
+    }
+    val graph = recent
+    val unit = units.graphUnit(metric)
+    val recordMarks = remember(personalRecords, graph, metric, units) {
+        if (metric != GraphMetric.MAX_WEIGHT) emptySet() else {
+            val bestSets = personalRecords.filter { it.actualBest }
+                .mapNotNull { record -> record.set.weightKg?.let { record.set.date to units.displayWeight(it) } }
+                .toSet()
+            graph?.points.orEmpty().filter { it.date to it.value in bestSets }.map { it.date }.toSet()
+        }
+    }
+    when {
+        graph == null -> LinearProgressIndicator(Modifier.fillMaxWidth())
+        graph.points.isEmpty() -> Text(stringResource(R.string.detail_no_chart_data))
+        else -> SharedTrainingChart(metric.title) {
+            Text("${formatValue(graph.points.maxOf { it.value })} $unit",
+                color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.headlineLarge)
+            Text("${metric.title} ($unit)")
+            GraphPlot(graph, metric, unit, false, true, false, recordMarks, overview = true)
+            if (recordMarks.isNotEmpty()) Text(stringResource(R.string.detail_record_marker),
+                color = MaterialTheme.colorScheme.primary)
+        }
+    }
+}
+
+@Composable
 private fun GraphChoice(label: String, value: String, choices: List<String>, onSelect: (String) -> Unit) {
     var expanded by remember { mutableStateOf(false) }
     Box(Modifier.fillMaxWidth()) {
@@ -134,7 +177,7 @@ private fun GraphChoice(label: String, value: String, choices: List<String>, onS
 }
 
 @Composable
-internal fun GraphPlot(graph: ExerciseGraph, metric: GraphMetric, unit: String, fromZero: Boolean, showPoints: Boolean, showTrend: Boolean) {
+internal fun GraphPlot(graph: ExerciseGraph, metric: GraphMetric, unit: String, fromZero: Boolean, showPoints: Boolean, showTrend: Boolean, recordDates: Set<LocalDate> = emptySet(), overview: Boolean = false) {
     val palette = listOf(MaterialTheme.colorScheme.primary, Color(0xFFEF6C00), Color(0xFF43A047),
         Color(0xFFAB47BC), Color(0xFFEF5350), Color(0xFF26A69A), Color(0xFF8D6E63), Color(0xFF78909C))
     val trends = remember(graph, showTrend) { if (showTrend) graph.series.map { trendLine(it.points) } else emptyList() }
@@ -159,7 +202,8 @@ internal fun GraphPlot(graph: ExerciseGraph, metric: GraphMetric, unit: String, 
     val paint = remember(textColor, density) {
         Paint(Paint.ANTI_ALIAS_FLAG).apply { color = textColor; textSize = with(density) { 10.sp.toPx() } }
     }
-    val grid = MaterialTheme.colorScheme.onSurface.copy(alpha = .18f)
+    val foreground = MaterialTheme.colorScheme.onSurface
+    val grid = foreground.copy(alpha = .18f)
     Canvas(Modifier.fillMaxWidth().height(260.dp).semantics {
         contentDescription = metric.title + ", " + graph.series.joinToString { series ->
             series.label + ": " + series.points.take(20).joinToString { "${it.date} ${formatValue(it.value)}" }
@@ -187,10 +231,13 @@ internal fun GraphPlot(graph: ExerciseGraph, metric: GraphMetric, unit: String, 
             drawContext.canvas.nativeCanvas.drawText(formatValue(top - (top - bottom) * index / 4), 0f, y + 4.dp.toPx(), paint)
         }
         graph.series.forEachIndexed { index, series ->
-            val color = palette[index % palette.size]
+            val color = if (overview) foreground else palette[index % palette.size]
             val offsets = series.points.map(::position)
             offsets.zipWithNext().forEach { (a, b) -> drawLine(color, a, b, 2.dp.toPx()) }
             if (showPoints || offsets.size == 1) offsets.forEach { drawCircle(color, 3.dp.toPx(), it) }
+            series.points.forEachIndexed { pointIndex, point ->
+                if (point.date in recordDates) drawCircle(palette.first(), 6.dp.toPx(), offsets[pointIndex])
+            }
             if (showTrend) trends[index].map(::position).zipWithNext().forEach { (a, b) ->
                 drawLine(color.copy(alpha = .65f), a, b, 1.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 8f)))
             }

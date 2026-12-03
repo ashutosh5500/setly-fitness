@@ -18,11 +18,17 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.delay
 
 @Composable
-internal fun RestTimerBar(timer: RestTimerState) {
+internal fun RestTimerBar(timer: RestTimerState, showReady: Boolean = false) {
     val state by timer.countdown.collectAsStateWithLifecycle()
     val deadline = state.deadline
     val paused = state.pausedMillis
-    if (deadline == 0L && paused == 0L && !state.completed) return
+    if (deadline == 0L && paused == 0L && !state.completed) {
+        if (showReady) Surface(color = MaterialTheme.colorScheme.surfaceContainer, shape = MaterialTheme.shapes.medium) {
+            Text("Rest timer · Ready", Modifier.fillMaxWidth().padding(12.dp),
+                style = MaterialTheme.typography.titleSmall)
+        }
+        return
+    }
 
     val remaining by produceState(initialValue = timeRemaining(deadline, paused), deadline, paused) {
         do {
@@ -33,7 +39,7 @@ internal fun RestTimerBar(timer: RestTimerState) {
     }
     val seconds = (remaining + 999L) / 1000L
     val clock = "${seconds / 60}:${(seconds % 60).toString().padStart(2, '0')}"
-    Surface(color = MaterialTheme.colorScheme.secondaryContainer) {
+    Surface(color = MaterialTheme.colorScheme.surfaceContainer, shape = MaterialTheme.shapes.medium) {
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 12.dp),
             verticalAlignment = Alignment.CenterVertically

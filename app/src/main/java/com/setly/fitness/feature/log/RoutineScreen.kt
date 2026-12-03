@@ -12,6 +12,9 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import com.setly.fitness.R
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -50,17 +53,26 @@ internal fun RoutineScreen(
     var groupEditor by rememberSaveable(dayId) { mutableStateOf<String?>(null) }
     val close = { dialog = null }
 
-    Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
+    Column(Modifier.fillMaxSize().padding(horizontal = 22.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (routineId == null) {
-            Button(onClick = { dialog = "newRoutine" }, enabled = !busy) { Text("New routine") }
-            if (routines.isEmpty()) Text("No routines yet. Create one to plan your workouts.", Modifier.padding(vertical = 16.dp))
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            RoutineHeading(stringResource(R.string.workout_routines))
+            LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                item {
+                    RoutineOverview(
+                        label = stringResource(R.string.routine_training_plans),
+                        headline = routines.size.toString(),
+                        detail = if (routines.isEmpty()) stringResource(R.string.routine_empty)
+                            else stringResource(R.string.routine_choose_saved)
+                    )
+                }
                 itemsIndexed(routines, key = { _, item -> item.id }) { _, item ->
                     RoutineLink(item.name, "${item.days.size} workout days", onClick = { onRoutine(item.id) })
                 }
             }
+            RoutinePrimaryAction(stringResource(R.string.routine_new), !busy) { dialog = "newRoutine" }
         } else if (routine != null && dayId == null) {
-            Text(routine.name, style = MaterialTheme.typography.headlineSmall)
+            RoutineHeading(routine.name)
             if (routine.notes.isNotBlank()) Text(routine.notes, Modifier.padding(vertical = 4.dp),
                 maxLines = 4, overflow = TextOverflow.Ellipsis)
             Row {
@@ -71,9 +83,10 @@ internal fun RoutineScreen(
                 TextButton(onClick = { dialog = "notes" }, enabled = !busy) { Text("Edit notes") }
                 TextButton(onClick = { dialog = "duplicate" }, enabled = !busy) { Text("Duplicate routine") }
             }
-            Button(onClick = { dialog = "newDay" }, enabled = !busy) { Text("Add workout day") }
-            if (routine.days.isEmpty()) Text("Add a day to start planning exercises.", Modifier.padding(vertical = 16.dp))
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (routine.days.isEmpty()) item {
+                    Text(stringResource(R.string.routine_add_day_help), Modifier.padding(vertical = 12.dp))
+                }
                 itemsIndexed(routine.days, key = { _, item -> item.id }) { index, item ->
                     RoutineOrderRow(
                         name = item.name,
@@ -86,18 +99,14 @@ internal fun RoutineScreen(
                     }
                 }
             }
+            RoutinePrimaryAction(stringResource(R.string.routine_add_day), !busy) { dialog = "newDay" }
         } else if (day != null) {
-            Text(day.name, style = MaterialTheme.typography.headlineSmall)
+            RoutineHeading(day.name)
             Row {
                 TextButton(onClick = { dialog = "renameDay" }, enabled = !busy) { Text("Rename") }
                 TextButton(onClick = { dialog = "deleteDay" }, enabled = !busy) { Text("Delete day") }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = { dialog = "chooseExercise" }, enabled = !busy) { Text("Add exercise") }
-                Button(onClick = { dialog = "start" }, enabled = !busy && day.exercises.isNotEmpty()) {
-                    Text("Start routine")
-                }
-            }
+            OutlinedButton(onClick = { dialog = "chooseExercise" }, enabled = !busy) { Text("Add exercise") }
             TextButton(onClick = { dialog = "addFromWorkout" }, enabled = !busy) {
                 Text("Add exercises from workout")
             }
@@ -107,7 +116,16 @@ internal fun RoutineScreen(
             if (day.exercises.map { it.exerciseId }.distinct().count { it !in groupsByExercise } >= 2) {
                 TextButton(onClick = { groupEditor = "" }, enabled = !busy) { Text("Group routine exercises") }
             }
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                val first = day.exercises.firstOrNull()
+                val firstExercise = first?.let { byId[it.exerciseId] }
+                if (firstExercise != null) item {
+                    RoutineOverview(
+                        label = stringResource(R.string.routine_first_exercise),
+                        headline = firstExercise.name,
+                        detail = firstExercise.type.title
+                    )
+                }
                 for (group in day.groups) {
                     item(key = "routine-group-${group.id}") {
                         TextButton(onClick = { groupEditor = group.id }, enabled = !busy) {
@@ -137,6 +155,9 @@ internal fun RoutineScreen(
                         )
                     }
                 }
+            }
+            RoutinePrimaryAction(stringResource(R.string.routine_start), !busy && day.exercises.isNotEmpty()) {
+                dialog = "start"
             }
         }
     }
@@ -285,6 +306,34 @@ internal fun RoutineScreen(
 }
 
 @Composable
+private fun RoutineHeading(title: String) {
+    Text(title, style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Bold,
+        modifier = Modifier.padding(vertical = 8.dp))
+}
+
+@Composable
+private fun RoutineOverview(label: String, headline: String, detail: String) {
+    Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surfaceContainer) {
+        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(label, style = MaterialTheme.typography.labelLarge)
+            Text(headline, style = MaterialTheme.typography.headlineLarge,
+                fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+            Text(detail, style = MaterialTheme.typography.bodyLarge)
+        }
+    }
+}
+
+@Composable
+private fun RoutinePrimaryAction(label: String, enabled: Boolean, onClick: () -> Unit) {
+    Button(onClick, Modifier.fillMaxWidth().heightIn(min = 56.dp), enabled = enabled,
+        shape = MaterialTheme.shapes.large) {
+        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+        Text("→")
+    }
+}
+
+@Composable
 private fun RoutineLink(name: String, detail: String, enabled: Boolean = true, onClick: () -> Unit) {
     Surface(
         onClick = onClick,
@@ -293,9 +342,13 @@ private fun RoutineLink(name: String, detail: String, enabled: Boolean = true, o
         shape = MaterialTheme.shapes.medium,
         color = MaterialTheme.colorScheme.surfaceContainer
     ) {
-        Column(Modifier.padding(12.dp)) {
-            Text(name, style = MaterialTheme.typography.titleMedium)
-            Text(detail, style = MaterialTheme.typography.bodySmall)
+        Row(Modifier.heightIn(min = 56.dp).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(name, style = MaterialTheme.typography.titleMedium)
+                Text(detail, style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Text("›", color = MaterialTheme.colorScheme.primary)
         }
     }
 }

@@ -10,7 +10,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.setly.fitness.R
 import com.setly.fitness.domain.Exercise
 
 @Composable
@@ -39,11 +43,20 @@ internal fun ExerciseLibrary(
         }
     }
 
+    val catalogue = browseCategories && category.isEmpty()
+    val categoryDetail = browseCategories && category.isNotEmpty()
+    val singleExercise = if (categoryDetail) matches.singleOrNull()?.takeUnless { it.archived } else null
+    val horizontalPadding = if (catalogue || categoryDetail) 22.dp else 16.dp
     Column(Modifier.fillMaxSize()) {
+        if (catalogue || categoryDetail) {
+            Text(if (categoryDetail) category else stringResource(R.string.today_exercise_catalogue),
+                modifier = Modifier.padding(horizontal = horizontalPadding, vertical = 8.dp),
+                style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Bold)
+        }
         OutlinedTextField(
             value = search,
             onValueChange = onSearchChange,
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = horizontalPadding, vertical = 12.dp),
             singleLine = true,
             label = { Text("Search exercises") },
             shape = RoundedCornerShape(16.dp),
@@ -63,14 +76,15 @@ internal fun ExerciseLibrary(
         } else {
             LazyColumn(
                 modifier = Modifier.weight(1f).fillMaxWidth(),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp),
+                contentPadding = PaddingValues(start = horizontalPadding, end = horizontalPadding, bottom = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 if (browsingCategories) {
+                    item(key = "catalogue-intro") { CatalogueOverview() }
                     items(categories.entries.toList(), key = { it.key }) { (name, count) ->
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Box(Modifier.weight(1f)) {
-                                LibraryRow(name, if (count == 1) "1 exercise" else "$count exercises") {
+                                LibraryRow(name, pluralStringResource(R.plurals.today_exercises, count, count)) {
                                     onCategorySelected(name)
                                 }
                             }
@@ -83,6 +97,13 @@ internal fun ExerciseLibrary(
                         }
                     }
                 } else {
+                    if (categoryDetail && query.isEmpty()) item(key = "category-overview") {
+                        CatalogueOverview(
+                            label = stringResource(R.string.category_selection),
+                            title = singleExercise?.name ?: pluralStringResource(R.plurals.today_exercises, matches.size, matches.size),
+                            detail = singleExercise?.type?.title ?: stringResource(R.string.category_select_exercise)
+                        )
+                    }
                     items(matches, key = { it.id }) { exercise ->
                         val detail = if (category.isEmpty()) "${exercise.category} · ${exercise.type.title}" else exercise.type.title
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -96,6 +117,35 @@ internal fun ExerciseLibrary(
                     }
                 }
             }
+        }
+        if (singleExercise != null) {
+            Button(onClick = { onExerciseSelected(singleExercise) },
+                modifier = Modifier.fillMaxWidth().padding(horizontal = horizontalPadding, vertical = 8.dp).heightIn(min = 56.dp),
+                shape = MaterialTheme.shapes.large) {
+                Text(stringResource(R.string.category_log_exercise), Modifier.weight(1f))
+                Text("→")
+            }
+        }
+    }
+}
+
+@Composable
+private fun CatalogueOverview(
+    label: String = stringResource(R.string.catalogue_label),
+    title: String = stringResource(R.string.catalogue_training),
+    detail: String = stringResource(R.string.catalogue_browse)
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surfaceContainer
+    ) {
+        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(label, style = MaterialTheme.typography.labelLarge)
+            Text(title,
+                style = MaterialTheme.typography.displaySmall,
+                fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+            Text(detail, style = MaterialTheme.typography.bodyLarge)
         }
     }
 }

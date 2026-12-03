@@ -93,7 +93,7 @@ class WorkoutFlowTest {
                 compose.onAllNodesWithText("Flat Barbell Bench Press").fetchSemanticsNodes().isNotEmpty()
             }
             compose.onNodeWithText("Flat Barbell Bench Press").performClick()
-            compose.onNodeWithText("HISTORY").performClick()
+            compose.onNodeWithText("History").performClick()
             compose.onNode(hasText("45.0 kgs · 6 reps") and hasAnyAncestor(hasTestTag("exercise-history"))).performClick()
             compose.onNodeWithText("Historical note").assertIsDisplayed()
             compose.onNodeWithText("Copy set to this workout").performClick()
@@ -161,10 +161,11 @@ class WorkoutFlowTest {
                 assertEquals(1, sets.size)
                 assertEquals(10, sets.single().reps)
             }
-            compose.onNodeWithText("HISTORY").performClick()
+            compose.onNodeWithText("History").performClick()
             compose.onNode(hasText("62.5 kgs · 10 reps") and hasAnyAncestor(hasTestTag("exercise-history"))).assertIsDisplayed()
             repeat(3) { compose.onNodeWithContentDescription("Navigate up").performClick() }
             compose.onNodeWithContentDescription("Overflow").performClick()
+            compose.onNodeWithTag("training-tools").performScrollToNode(hasText("Workout comment"))
             compose.onNodeWithText("Workout comment").performClick()
             compose.onNodeWithText("Comment").performTextInput("Controlled tempo")
             compose.onNodeWithText("Save comment").performClick()

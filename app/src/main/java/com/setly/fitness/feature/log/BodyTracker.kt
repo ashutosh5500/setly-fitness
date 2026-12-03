@@ -4,6 +4,10 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.res.stringResource
+import com.setly.fitness.R
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -60,7 +64,9 @@ internal fun BodyTracker(
     val unit = if (type?.isBodyWeight == true) units.weightUnit else type?.unit.orEmpty()
     fun display(value: Double) = if (type?.isBodyWeight == true) units.displayWeight(value) else value
 
-    Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
+    Column(Modifier.fillMaxSize().padding(horizontal = 22.dp)) {
+        Text(stringResource(R.string.workout_body_tracker), Modifier.padding(top = 8.dp),
+            style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Bold)
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.weight(1f)) {
                 OutlinedButton(onClick = { typeMenu = true }, enabled = trackedTypes.isNotEmpty()) {
@@ -118,7 +124,7 @@ internal fun BodyTracker(
             MeasurementChart(points, unit, goal?.let { display(it.target) }?.takeIf { it.isFinite() })
         } else {
             LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(entries, key = { it.id }) { entry ->
+                itemsIndexed(entries, key = { _, entry -> entry.id }) { index, entry ->
                     Surface(
                         onClick = { editEntryId = entry.id },
                         enabled = !busy,
@@ -126,13 +132,23 @@ internal fun BodyTracker(
                         color = MaterialTheme.colorScheme.surfaceContainer,
                         shape = MaterialTheme.shapes.medium
                     ) {
-                        Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                        val value = "${editableNumber(display(entry.value))} $unit"
+                        val entryDate = entry.date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM))
+                        if (index == 0) {
+                            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Text(stringResource(R.string.body_latest_reading), style = MaterialTheme.typography.labelLarge)
+                                Text(value, style = MaterialTheme.typography.headlineLarge,
+                                    fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                                Text(listOf(entryDate, entry.time).filter { it.isNotBlank() }.joinToString(" · "))
+                                if (entry.comment.isNotBlank()) Text(entry.comment, style = MaterialTheme.typography.bodyMedium)
+                            }
+                        } else Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                             Column(Modifier.weight(1f)) {
-                                Text(entry.date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)))
+                                Text(entryDate)
                                 if (entry.time.isNotEmpty()) Text(entry.time, style = MaterialTheme.typography.bodySmall)
                                 if (entry.comment.isNotBlank()) Text(entry.comment, style = MaterialTheme.typography.bodySmall)
                             }
-                            Text("${editableNumber(display(entry.value))} $unit")
+                            Text(value)
                         }
                     }
                 }

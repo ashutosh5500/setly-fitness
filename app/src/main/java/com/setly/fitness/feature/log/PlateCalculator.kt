@@ -10,6 +10,9 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import com.setly.fitness.R
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.edit
 import androidx.compose.ui.geometry.CornerRadius
@@ -35,10 +38,13 @@ internal fun PlateCalculatorDialog(units: UnitSystem, enteredWeight: String, exe
         Surface(Modifier.fillMaxSize()) {
             Column(Modifier.fillMaxSize().safeDrawingPadding().imePadding()) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Plate calculator", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
-                    TextButton(onClick = onDismiss) { Text("Close") }
+                    TextButton(onClick = onDismiss) { Text(stringResource(R.string.navigate_up)) }
+                    Text(stringResource(R.string.app_name), Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall,
+                        color = MaterialTheme.colorScheme.primary)
                 }
-                PlateCalculator(units, enteredWeight, exerciseId)
+                Box(Modifier.weight(1f)) { PlateCalculator(units, enteredWeight, exerciseId) }
+                Button(onDismiss, Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 8.dp).heightIn(min = 56.dp),
+                    shape = MaterialTheme.shapes.large) { Text(stringResource(R.string.more_back_workout)) }
             }
         }
     }
@@ -89,6 +95,8 @@ private fun PlateCalculator(units: UnitSystem, enteredWeight: String, exerciseId
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
+        Text(stringResource(R.string.workout_plate_calculator), style = MaterialTheme.typography.displaySmall,
+            fontWeight = FontWeight.Bold)
         OutlinedTextField(barInput, { barInput = it }, label = { Text("Bar weight ($unit)") },
             modifier = Modifier.fillMaxWidth(), singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
@@ -96,7 +104,7 @@ private fun PlateCalculator(units: UnitSystem, enteredWeight: String, exerciseId
             savedBar = formatPlateWeight(bar)
             barInput = savedBar
             storage.edit { putString(barKey, savedBar) }
-        }) { Text("Save bar for this exercise") }
+        }) { Text(if (exerciseId.isEmpty()) stringResource(R.string.plate_save_bar) else "Save bar for this exercise") }
         OutlinedTextField(targetInput, { targetInput = it }, label = { Text("Target weight ($unit)") },
             modifier = Modifier.fillMaxWidth(), singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
@@ -110,9 +118,13 @@ private fun PlateCalculator(units: UnitSystem, enteredWeight: String, exerciseId
             if (load == null) {
                 LinearProgressIndicator(Modifier.fillMaxWidth())
             } else {
-                Surface(color = MaterialTheme.colorScheme.primaryContainer, shape = MaterialTheme.shapes.medium) {
+                Surface(color = MaterialTheme.colorScheme.surfaceContainer, shape = MaterialTheme.shapes.large) {
                     Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text("${formatPlateWeight(load.total)} $unit total", style = MaterialTheme.typography.headlineSmall)
+                        Text(stringResource(R.string.plate_load_title), style = MaterialTheme.typography.labelLarge)
+                        Text("${formatPlateWeight(load.total)} $unit", style = MaterialTheme.typography.displaySmall,
+                            color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                        Text(stringResource(R.string.plate_bar_summary, formatPlateWeight(requireNotNull(bar)), unit,
+                            formatPlateWeight((load.total - bar) / 2)))
                         if (load.total != target) Text("Closest available load below the target")
                         TextButton(onClick = { showBarbell = !showBarbell }) {
                             Text(if (showBarbell) "Hide bar preview" else "Show bar preview")
