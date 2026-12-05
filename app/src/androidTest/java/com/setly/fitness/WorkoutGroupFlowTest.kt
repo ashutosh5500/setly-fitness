@@ -53,7 +53,7 @@ class WorkoutGroupFlowTest {
             val group = runBlocking { repository.workoutGroups(day).first().single() }
             assertEquals(listOf("row", "press"), group.exerciseIds)
             assertEquals(0xFF3978BB.toInt(), group.colourArgb)
-            compose.onNodeWithContentDescription("Complete set: 25.0 kgs · 10 reps").performClick()
+            compose.onNodeWithContentDescription("Complete set: 25 kg × 10").performClick()
             compose.waitUntil(5000) { runBlocking { repository.sets(day).first().all { it.completed } } }
             assertEquals(0L, model.restTimer.countdown.value.deadline)
             compose.onNodeWithText("Test Row").performClick()

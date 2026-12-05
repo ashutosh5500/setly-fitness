@@ -21,6 +21,7 @@ internal fun StorageScreen(
     onAction: () -> Unit,
     onBack: () -> Unit,
     actionEnabled: Boolean = true,
+    contentModifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit
 ) {
     Surface(Modifier.fillMaxSize()) {
@@ -34,7 +35,7 @@ internal fun StorageScreen(
                     style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
             }
             HorizontalDivider()
-            Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(vertical = 14.dp),
+            Column(contentModifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(vertical = 14.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(title, style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Bold)
                 content()

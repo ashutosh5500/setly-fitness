@@ -17,7 +17,7 @@ import com.setly.fitness.domain.settings.editableNumber
 import java.time.LocalDate
 
 @Composable
-internal fun TodayHeader(date: LocalDate, onGuide: () -> Unit, onPrevious: () -> Unit,
+internal fun TodayHeader(date: LocalDate, directional: Boolean, onGuide: () -> Unit, onPrevious: () -> Unit,
     onNext: () -> Unit, onCalendar: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 22.dp).heightIn(min = 56.dp),
@@ -29,7 +29,7 @@ internal fun TodayHeader(date: LocalDate, onGuide: () -> Unit, onPrevious: () ->
         TextButton(onClick = onGuide) { Text(stringResource(R.string.welcome_guide)) }
     }
     HorizontalDivider(Modifier.padding(horizontal = 22.dp))
-    DateNavigation(date, onPrevious, onNext, onCalendar)
+    DateNavigation(date, directional, onPrevious, onNext, onCalendar)
 }
 
 @Composable

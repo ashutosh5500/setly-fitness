@@ -52,6 +52,7 @@ import com.setly.fitness.domain.settings.editableNumber
 import com.setly.fitness.domain.settings.storedWeight
 import com.setly.fitness.domain.settings.weightUnit
 import com.setly.fitness.ui.theme.ReferenceAccent
+import com.setly.fitness.feature.log.contentEntrance
 import java.time.DayOfWeek
 import java.time.format.TextStyle
 import java.util.Locale
@@ -81,11 +82,13 @@ fun SettingsScreen(
 ) {
     var dialog by rememberSaveable { mutableStateOf<String?>(null) }
     var backupsOpen by rememberSaveable { mutableStateOf(false) }
+    val sectionMotion = Modifier.contentEntrance(backupsOpen, 180) { _, opening -> if (opening) 1 else -1 }
     if (backupsOpen) {
         val backToSettings = { backupsOpen = false }
         BackHandler(onBack = backToSettings)
         StorageScreen(
             title = stringResource(R.string.storage_backups),
+            contentModifier = sectionMotion,
             actionLabel = stringResource(R.string.storage_back_settings),
             onAction = backToSettings, onBack = backToSettings
         ) {
@@ -131,7 +134,7 @@ fun SettingsScreen(
                 Text(stringResource(R.string.app_name), color = MaterialTheme.colorScheme.primary,
                     style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
             }
-            Column(Modifier
+            Column(sectionMotion
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp)) {
                 Text(stringResource(R.string.settings_title), Modifier.padding(vertical = 12.dp),

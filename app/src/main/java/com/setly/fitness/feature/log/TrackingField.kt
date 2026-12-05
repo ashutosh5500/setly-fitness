@@ -28,15 +28,15 @@ internal fun TrackingField(field: LogField, value: String, settings: AppSettings
         LogField.DISTANCE -> 0.1
         else -> 1.0
     }
-    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(modifier, horizontalAlignment = Alignment.Start) {
         Text(label, style = MaterialTheme.typography.labelLarge)
         BasicTextField(value, onChange, enabled = enabled, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)
             .semantics { contentDescription = label },
-            textStyle = TextStyle(fontSize = 40.sp, textAlign = TextAlign.Center,
+            textStyle = TextStyle(fontSize = 40.sp, textAlign = TextAlign.Start,
                 fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary),
             cursorBrush = SolidColor(MaterialTheme.colorScheme.primary), singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = if (integer) KeyboardType.Number else KeyboardType.Decimal),
-            decorationBox = { input -> Box(Modifier.fillMaxWidth().padding(vertical = 12.dp), contentAlignment = Alignment.Center) { input() } })
+            decorationBox = { input -> Box(Modifier.fillMaxWidth().padding(vertical = 12.dp), contentAlignment = Alignment.CenterStart) { input() } })
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             for (direction in listOf(-1, 1)) {
                 val action = if (direction < 0) "Decrease" else "Increase"

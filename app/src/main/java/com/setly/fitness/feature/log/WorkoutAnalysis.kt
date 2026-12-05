@@ -1,6 +1,8 @@
 package com.setly.fitness.feature.log
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
@@ -80,7 +82,7 @@ internal fun WorkoutAnalysis(model: WorkoutViewModel, exercises: List<Exercise>,
                 category = it
                 exerciseId = null
             }
-            AnalysisChoice("Exercise", candidates.find { it.id == exerciseId }?.name ?: "All exercises",
+            AnalysisExerciseChoice("Exercise", candidates.find { it.id == exerciseId }?.name ?: "All exercises",
                 listOf(null to "All exercises") + candidates.map { it.id to it.name }) { exerciseId = it }
             if (view == AnalysisView.BREAKDOWN) {
                 AnalysisChoice("Break down by", if (byExercise) "Exercises" else "Categories",
@@ -134,7 +136,7 @@ private fun ExerciseComparisonChart(model: WorkoutViewModel, exercises: List<Exe
     var grouping by rememberSaveable { mutableStateOf(GraphGrouping.WORKOUT) }
     val chosen = ids.mapNotNull { id -> exercises.firstOrNull { it.id == id } }
     val available = exercises.filterNot { it.archived || it.id in ids }.sortedBy { it.name }
-    if (chosen.size < 5 && available.isNotEmpty()) AnalysisChoice(
+    if (chosen.size < 5 && available.isNotEmpty()) AnalysisExerciseChoice(
         "Add exercise", "Choose", available.map { it.id to it.name }
     ) { ids = ArrayList(ids + it) }
     for (exercise in chosen) Row(Modifier.fillMaxWidth()) {
@@ -190,6 +192,30 @@ private fun TrainingBreakdownRows(rows: List<TrainingBreakdown>, metric: GraphMe
                 modifier = Modifier.fillMaxWidth().padding(top = 4.dp)
             )
         }
+    }
+}
+
+@Composable
+private fun <T> AnalysisExerciseChoice(label: String, value: String, options: List<Pair<T, String>>, onSelect: (T) -> Unit) {
+    var open by rememberSaveable { mutableStateOf(false) }
+    OutlinedButton(onClick = { open = true }, modifier = Modifier.fillMaxWidth()) { Text("$label: $value") }
+    if (open) {
+        var query by rememberSaveable { mutableStateOf("") }
+        val matches = remember(options, query) {
+            options.filter { it.second.contains(query.trim(), ignoreCase = true) }
+                .sortedWith(compareBy<Pair<T, String>> { it.first != null }.thenBy(String.CASE_INSENSITIVE_ORDER) { it.second })
+        }
+        AlertDialog(onDismissRequest = { open = false }, title = { Text(label) }, text = {
+            Column {
+                OutlinedTextField(query, { query = it }, singleLine = true, label = { Text("Search exercises") })
+                LazyColumn(Modifier.fillMaxWidth().heightIn(max = 320.dp)) {
+                    items(matches) { (id, title) ->
+                        DropdownMenuItem(text = { Text(title) }, onClick = { open = false; onSelect(id) })
+                    }
+                    if (matches.isEmpty()) item { Text("No matching exercises", Modifier.padding(12.dp)) }
+                }
+            }
+        }, confirmButton = { TextButton(onClick = { open = false }) { Text("Close") } })
     }
 }
 

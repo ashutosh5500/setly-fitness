@@ -148,7 +148,8 @@ internal fun WorkoutCalendar(
                         onClick = { filtersOpen = !filtersOpen },
                         label = { Text(if (filtersOpen) "Hide filters" else "Filters") }
                     )
-                    AnimatedVisibility(filtersOpen) {
+                    AnimatedVisibility(filtersOpen, enter = androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(FEEDBACK_MS)),
+                        exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(FEEDBACK_MS))) {
                         Column {
                             CalendarFilter("Category", category ?: "All categories", categories.map { it to it }, "All categories") {
                                 category = it
@@ -179,13 +180,13 @@ internal fun WorkoutCalendar(
                         }
                     } else {
                         Row(verticalAlignment = Alignment.CenterVertically) {
+                            TextButton(onClick = { jump = true }, modifier = Modifier.weight(1f)) {
+                                Text(month.format(DateTimeFormatter.ofPattern("LLLL yyyy", locale)), Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.onSurface)
+                            }
                             MonthArrow("‹", "Previous month") {
                                 val previous = month.minusMonths(1)
                                 monthText = previous.toString()
                                 if (setsForDay != null) selectDay(previous.atDay(1))
-                            }
-                            TextButton(onClick = { jump = true }, modifier = Modifier.weight(1f)) {
-                                Text(month.format(DateTimeFormatter.ofPattern("LLLL yyyy", locale)))
                             }
                             MonthArrow("›", "Next month") {
                                 val next = month.plusMonths(1)
@@ -201,6 +202,7 @@ internal fun WorkoutCalendar(
                                 }
                             }
                         }
+                        Column(Modifier.contentEntrance(month, 180) { old, new -> new.compareTo(old) }) {
                         repeat(weekCount) { week ->
                             Row {
                                 repeat(7) { column ->
@@ -214,7 +216,7 @@ internal fun WorkoutCalendar(
                                             val label = dayDate.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL))
                                             Surface(
                                                 shape = MaterialTheme.shapes.medium,
-                                                color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
+                                                color = androidx.compose.animation.animateColorAsState(if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface, androidx.compose.animation.core.tween(FEEDBACK_MS), label = "Selected date").value,
                                                 border = if (selected) androidx.compose.foundation.BorderStroke(
                                                     1.dp, MaterialTheme.colorScheme.primary
                                                 ) else null,
@@ -240,7 +242,9 @@ internal fun WorkoutCalendar(
                                 }
                             }
                         }
+                        }
                         if (setsForDay != null) {
+                            Column(Modifier.contentEntrance(selectedDate)) {
                             val entriesFlow = remember(selectedDate, setsForDay) { setsForDay(selectedDate) }
                             val entries by key(selectedDate) { entriesFlow.collectAsStateWithLifecycle(initialValue = emptyList()) }
                             val byId = remember(exercises) { exercises.associateBy { it.id } }
@@ -264,6 +268,7 @@ internal fun WorkoutCalendar(
                             Button(onClick = { onSelect(selectedDate) },
                                 modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp).heightIn(min = 48.dp)) {
                                 Text(stringResource(R.string.calendar_open_day))
+                            }
                             }
                         }
                     }

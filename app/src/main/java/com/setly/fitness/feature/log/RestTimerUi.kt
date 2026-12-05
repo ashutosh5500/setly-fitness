@@ -1,6 +1,8 @@
 package com.setly.fitness.feature.log
 
 import android.os.SystemClock
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -22,10 +24,21 @@ internal fun RestTimerBar(timer: RestTimerState, showReady: Boolean = false) {
     val state by timer.countdown.collectAsStateWithLifecycle()
     val deadline = state.deadline
     val paused = state.pausedMillis
-    if (deadline == 0L && paused == 0L && !state.completed) {
+    val ready = deadline == 0L && paused == 0L && !state.completed
+    val statusMotion = Modifier.contentEntrance(when {
+        ready -> "ready"
+        state.completed -> "complete"
+        paused > 0L -> "paused"
+        else -> "running"
+    })
+    if (ready) {
         if (showReady) Surface(color = MaterialTheme.colorScheme.surfaceContainer, shape = MaterialTheme.shapes.medium) {
-            Text("Rest timer · Ready", Modifier.fillMaxWidth().padding(12.dp),
-                style = MaterialTheme.typography.titleSmall)
+            Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("Rest timer · Ready", statusMotion.weight(1f), style = MaterialTheme.typography.titleSmall)
+                Box(Modifier.fillMaxWidth(.3f).height(6.dp).background(MaterialTheme.colorScheme.surfaceVariant, CircleShape)) {
+                    Spacer(Modifier.size(6.dp).background(MaterialTheme.colorScheme.primary, CircleShape))
+                }
+            }
         }
         return
     }
@@ -37,30 +50,33 @@ internal fun RestTimerBar(timer: RestTimerState, showReady: Boolean = false) {
             delay(200)
         } while (true)
     }
-    val seconds = (remaining + 999L) / 1000L
-    val clock = "${seconds / 60}:${(seconds % 60).toString().padStart(2, '0')}"
+    val finished by remember(deadline, paused) { derivedStateOf { remaining == 0L } }
     Surface(color = MaterialTheme.colorScheme.surfaceContainer, shape = MaterialTheme.shapes.medium) {
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
-                when {
-                    remaining == 0L -> "Rest complete"
-                    paused > 0L -> "Rest paused · $clock"
-                    else -> "Rest · $clock"
-                },
-                modifier = Modifier.weight(1f),
-                style = MaterialTheme.typography.titleSmall
-            )
-            if (remaining > 0L) {
+            CountdownLabel({ remaining }, paused > 0L, statusMotion.weight(1f))
+            if (!finished) {
                 TextButton(onClick = if (paused > 0L) timer::resume else timer::pause) {
                     Text(if (paused > 0L) "Resume" else "Pause")
                 }
             }
-            TextButton(onClick = timer::stop) { Text(if (remaining > 0L) "Stop" else "Dismiss") }
+            TextButton(onClick = timer::stop) { Text(if (!finished) "Stop" else "Dismiss") }
         }
     }
+}
+
+@Composable
+private fun CountdownLabel(remainingMillis: () -> Long, paused: Boolean, modifier: Modifier) {
+    val seconds = (remainingMillis() + 999L) / 1000L
+    val clock = "${seconds / 60}:${(seconds % 60).toString().padStart(2, '0')}"
+    val label = when {
+        seconds == 0L -> "Rest complete"
+        paused -> "Rest paused · $clock"
+        else -> "Rest · $clock"
+    }
+    Text(label, modifier, style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"))
 }
 
 private fun timeRemaining(deadline: Long, paused: Long): Long =

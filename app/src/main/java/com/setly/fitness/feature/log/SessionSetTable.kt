@@ -44,7 +44,11 @@ internal fun LogField.loggedValue(set: WorkoutSet, units: UnitSystem): String = 
 internal fun SessionSetLine(number: String, previous: String, values: List<String>,
     modifier: Modifier = Modifier, active: Boolean = false, muted: Boolean = false, header: Boolean = false,
     status: @Composable () -> Unit = {}) {
-    val outline = if (active) Modifier.border(1.dp, MaterialTheme.colorScheme.primary, MaterialTheme.shapes.small) else Modifier
+    val outlineColor = androidx.compose.animation.animateColorAsState(
+        if (active) MaterialTheme.colorScheme.primary else androidx.compose.ui.graphics.Color.Transparent,
+        androidx.compose.animation.core.tween(FEEDBACK_MS), label = "Editable set"
+    )
+    val outline = Modifier.border(1.dp, outlineColor.value, MaterialTheme.shapes.small)
     val color = if (muted) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface
     val background = if (header) Modifier else Modifier.background(MaterialTheme.colorScheme.surfaceContainer, MaterialTheme.shapes.small)
     Row(modifier.fillMaxWidth().then(background).then(outline).heightIn(min = 48.dp).padding(horizontal = 6.dp),
@@ -52,7 +56,9 @@ internal fun SessionSetLine(number: String, previous: String, values: List<Strin
         Text(number, Modifier.weight(.65f), color = color, style = MaterialTheme.typography.bodyMedium)
         Text(previous, Modifier.weight(1.6f), color = color, style = MaterialTheme.typography.bodyMedium)
         values.forEach { Text(it, Modifier.weight(1f), color = color, textAlign = TextAlign.Center) }
-        Box(Modifier.width(48.dp), contentAlignment = Alignment.Center) { status() }
+        Box(Modifier.width(48.dp), contentAlignment = Alignment.Center) {
+            if (header) Text(stringResource(R.string.logger_status_heading), style = MaterialTheme.typography.labelMedium) else status()
+        }
     }
 }
 
@@ -67,7 +73,7 @@ internal fun LoggedSessionSet(index: Int, previous: String, exercise: Exercise, 
         if (settings.showCompletedSets) Checkbox(set.completed, { onComplete() },
             enabled = !busy && validateSet(exercise, set),
             modifier = Modifier.semantics { contentDescription = "Complete set: $description" })
-        else if (set.completed) Text("✓")
+        else androidx.compose.animation.AnimatedVisibility(set.completed, enter = androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(FEEDBACK_MS)), exit = androidx.compose.animation.fadeOut()) { Text("✓") }
     }
     if (record) Text(stringResource(R.string.workout_personal_record), color = MaterialTheme.colorScheme.primary)
     if (!set.completed) Text(if (set.routinePlanned) "Planned" else "Pending", style = MaterialTheme.typography.bodyMedium)

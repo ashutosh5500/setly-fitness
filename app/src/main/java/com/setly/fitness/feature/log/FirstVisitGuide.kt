@@ -15,16 +15,24 @@ internal fun FirstVisitGuide(
     busy: Boolean,
     onDismiss: () -> Unit
 ) {
-    AnimatedVisibility(visible) {
+    AnimatedVisibility(visible, enter = androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(FEEDBACK_MS)),
+        exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(FEEDBACK_MS))) {
         Surface(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
             color = MaterialTheme.colorScheme.secondaryContainer,
             shape = MaterialTheme.shapes.medium
         ) {
-            Column(Modifier.padding(start = 12.dp, top = 10.dp, end = 12.dp)) {
-                Text(heading, style = MaterialTheme.typography.titleSmall)
-                Text(message, style = MaterialTheme.typography.bodySmall)
-                TextButton(onClick = onDismiss, enabled = !busy) { Text("Got it") }
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(heading, style = MaterialTheme.typography.titleLarge)
+                Text(message, style = MaterialTheme.typography.bodyMedium)
+                Button(
+                    onClick = onDismiss,
+                    enabled = !busy,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                    shape = MaterialTheme.shapes.medium
+                ) {
+                    Text("Got it", Modifier.fillMaxWidth())
+                }
             }
         }
     }

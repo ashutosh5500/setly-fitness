@@ -162,7 +162,7 @@ private fun ToolbarAction(symbol: String, description: String, action: () -> Uni
 }
 
 @Composable
-internal fun DateNavigation(date: LocalDate, previous: () -> Unit, next: () -> Unit, choose: () -> Unit) {
+internal fun DateNavigation(date: LocalDate, directional: Boolean, previous: () -> Unit, next: () -> Unit, choose: () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp)
         .background(MaterialTheme.colorScheme.surfaceContainerHigh, RoundedCornerShape(14.dp)),
         verticalAlignment = Alignment.CenterVertically) {
@@ -171,7 +171,7 @@ internal fun DateNavigation(date: LocalDate, previous: () -> Unit, next: () -> U
         }
         Text(if (date == LocalDate.now()) "TODAY" else date.toString(), color = MaterialTheme.colorScheme.onSurface,
             fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
-            modifier = Modifier.weight(1f).clickable(onClick = choose).padding(12.dp))
+            modifier = Modifier.weight(1f).contentEntrance(date, 200) { old, new -> if (directional) new.compareTo(old) else 0 }.clickable(onClick = choose).padding(12.dp))
         TextButton(next, modifier = Modifier.width(56.dp).semantics { contentDescription = "Next Day" }) {
             Text("›", color = MaterialTheme.colorScheme.primary, fontSize = 32.sp)
         }

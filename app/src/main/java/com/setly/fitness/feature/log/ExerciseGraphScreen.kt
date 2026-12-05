@@ -139,7 +139,7 @@ internal fun RecentExerciseProgress(
         }
     }
     val graph = recent
-    val unit = units.graphUnit(metric)
+    val unit = if (metric == GraphMetric.MAX_WEIGHT) LogField.WEIGHT.columnTitle(units) else units.graphUnit(metric)
     val recordMarks = remember(personalRecords, graph, metric, units) {
         if (metric != GraphMetric.MAX_WEIGHT) emptySet() else {
             val bestSets = personalRecords.filter { it.actualBest }
@@ -151,7 +151,7 @@ internal fun RecentExerciseProgress(
     when {
         graph == null -> LinearProgressIndicator(Modifier.fillMaxWidth())
         graph.points.isEmpty() -> Text(stringResource(R.string.detail_no_chart_data))
-        else -> SharedTrainingChart(metric.title) {
+        else -> SharedTrainingChart(if (metric == GraphMetric.MAX_WEIGHT) stringResource(R.string.detail_heaviest_set) else metric.title) {
             Text("${formatValue(graph.points.maxOf { it.value })} $unit",
                 color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.headlineLarge)
             Text("${metric.title} ($unit)")

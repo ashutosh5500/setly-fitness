@@ -57,6 +57,7 @@ class SettingsFlowTest {
                 }
             }
             compose.onNodeWithText("Add exercise").performClick()
+            compose.onNodeWithText("Got it").performClick()
             compose.waitUntil(5000) { compose.onAllNodesWithText("Chest").fetchSemanticsNodes().isNotEmpty() }
             compose.onNodeWithText("Chest").performClick()
             compose.onNodeWithText("Flat Barbell Bench Press").performClick()
@@ -71,8 +72,8 @@ class SettingsFlowTest {
             compose.onNodeWithContentDescription("Weight (lbs)").performTextInput("100")
             compose.onNodeWithContentDescription("Reps").performTextInput("8")
             compose.onNodeWithText("Log set").performClick()
-            compose.waitUntil(5000) { compose.onAllNodesWithText("100 lbs · 8 reps").fetchSemanticsNodes().isNotEmpty() }
-            compose.onNodeWithContentDescription("Complete set: 100 lbs · 8 reps").assertIsDisplayed()
+            compose.waitUntil(5000) { compose.onAllNodesWithText("100 lbs × 8").fetchSemanticsNodes().isNotEmpty() }
+            compose.onNodeWithContentDescription("Complete set: 100 lbs × 8").assertIsDisplayed()
             val before = runBlocking { repository.sets(LocalDate.now()).first().single() }
             assertEquals(45.359237, before.weightKg!!, 0.000000001)
             openSettings()
@@ -81,7 +82,7 @@ class SettingsFlowTest {
             compose.onNodeWithText("Metric (kgs)").performClick()
             compose.onNodeWithText("Mark Sets Complete").performClick()
             compose.onNodeWithContentDescription("Navigate up").performClick()
-            compose.onNodeWithText("45.359237 kgs · 8 reps").assertIsDisplayed()
+            compose.onNodeWithText("45.359237 kg × 8").assertIsDisplayed()
             compose.onAllNodes(isToggleable()).assertCountEquals(0)
             val after = runBlocking { repository.sets(LocalDate.now()).first().single() }
             assertEquals(before, after)

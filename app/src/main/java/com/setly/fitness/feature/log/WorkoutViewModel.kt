@@ -171,8 +171,6 @@ class WorkoutViewModel @Inject internal constructor(
         byExercise: Boolean) = repository.trainingBreakdown(start, end, category, exerciseId, byExercise)
 
     fun workoutCategories(category: String?, exerciseId: String?) = repository.workoutCategories(category, exerciseId)
-    val sets = date.flatMapLatest { repository.sets(LocalDate.parse(it)) }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     val history = selectedId.flatMapLatest { repository.history(it) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     val busy = operations.busy

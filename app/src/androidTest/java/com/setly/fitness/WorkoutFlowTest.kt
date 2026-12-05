@@ -23,6 +23,87 @@ import java.time.LocalDate
 class WorkoutFlowTest {
     @get:Rule val compose = createComposeRule()
 
+    @Test fun exerciseEditorOffersExistingAndCustomCategories() {
+        val chest = com.setly.fitness.domain.Exercise("bench", "Bench", "Chest", com.setly.fitness.domain.ExerciseType.WEIGHT_REPS)
+        var savedCategory: String? = null
+        compose.setContent {
+            SetlyTheme {
+                com.setly.fitness.feature.log.ExerciseDialog(
+                    exercises = listOf(chest), onDismiss = {}, onSave = { savedCategory = it.category }
+                )
+            }
+        }
+        compose.onNodeWithText("Name").performTextInput("New lift")
+        compose.onNodeWithText("Category: Select category", substring = true).performClick()
+        compose.onNodeWithText("Chest").performClick()
+        compose.onNodeWithText("Create").performClick()
+        compose.runOnIdle { assertEquals("Chest", savedCategory) }
+        compose.onNodeWithText("Category: Chest", substring = true).performClick()
+        compose.onNodeWithText("Custom category…").performClick()
+        compose.onNodeWithText("Create").assertIsNotEnabled()
+        compose.onNodeWithText("Custom category name").performTextInput("Mobility")
+        compose.onNodeWithText("Create").performClick()
+        compose.runOnIdle { assertEquals("Mobility", savedCategory) }
+    }
+
+    @Test fun analysisFiltersAndSortsExercisesByName() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val db = Room.inMemoryDatabaseBuilder(context, WorkoutDatabase::class.java).build()
+        try {
+            val model = WorkoutViewModel(LocalWorkoutRepository(db.workoutDao()), SavedStateHandle())
+            val names = listOf("Z press", "alpha press", "Squat")
+            val exercises = names.map { com.setly.fitness.domain.Exercise(it, it, "Test", com.setly.fitness.domain.ExerciseType.WEIGHT_REPS) }
+            compose.setContent {
+                SetlyTheme { com.setly.fitness.feature.log.WorkoutAnalysis(model, exercises, com.setly.fitness.domain.settings.UnitSystem.METRIC, {}, {}) }
+            }
+            compose.onNodeWithText("Exercise: All exercises").performClick()
+            compose.onNodeWithText("Search exercises").performTextInput("PRESS")
+            compose.onNodeWithText("Squat").assertDoesNotExist()
+            val alpha = compose.onNodeWithText("alpha press").fetchSemanticsNode().boundsInRoot
+            val z = compose.onNodeWithText("Z press").fetchSemanticsNode().boundsInRoot
+            org.junit.Assert.assertTrue(alpha.top < z.top)
+            compose.onNodeWithText("alpha press").performClick()
+            compose.onNodeWithText("Exercise: alpha press").assertExists()
+        } finally { db.close() }
+    }
+
+    @Test fun changingDayWaitsForTheSelectedDaysSets() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val db = Room.inMemoryDatabaseBuilder(context, WorkoutDatabase::class.java).build()
+        try {
+            val repository = LocalWorkoutRepository(db.workoutDao())
+            val yesterday = LocalDate.now().minusDays(1)
+            val release = kotlinx.coroutines.CompletableDeferred<Unit>()
+            val started = kotlinx.coroutines.CompletableDeferred<Unit>()
+            val delayed = object : com.setly.fitness.domain.WorkoutRepository by repository {
+                override fun sets(date: LocalDate) = kotlinx.coroutines.flow.flow {
+                    if (date == yesterday) {
+                        started.complete(Unit)
+                        release.await()
+                    }
+                    emit(repository.sets(date).first())
+                }
+            }
+            runBlocking {
+                repository.initialize()
+                repository.saveSet(WorkoutSet("yesterday", "catalogue-flat-barbell-bench-press", yesterday, weightKg = 62.5, reps = 8))
+            }
+            val model = WorkoutViewModel(delayed, SavedStateHandle())
+            compose.setContent { SetlyTheme { WorkoutScreen(model) } }
+            compose.waitUntil(5000) { compose.onAllNodesWithText("No sets yet").fetchSemanticsNodes().isNotEmpty() }
+            compose.onNodeWithContentDescription("Previous Day").performClick()
+            compose.waitUntil(5000) { started.isCompleted }
+            compose.onNodeWithText("No sets yet").assertDoesNotExist()
+            compose.onNodeWithText("TODAY").assertExists()
+            compose.onNodeWithContentDescription("Next Day").performClick()
+            release.complete(Unit)
+            compose.waitUntil(5000) { compose.onAllNodesWithText("No sets yet").fetchSemanticsNodes().isNotEmpty() }
+            compose.onNodeWithText("62.5 kg × 8").assertDoesNotExist()
+            compose.onNodeWithContentDescription("Previous Day").performClick()
+            compose.waitUntil(5000) { compose.onAllNodesWithText("62.5 kg × 8").fetchSemanticsNodes().isNotEmpty() }
+        } finally { db.close() }
+    }
+
     @Test fun switchesPersonalRecordTypeAndWorkoutPeriod() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val database = Room.inMemoryDatabaseBuilder(context, WorkoutDatabase::class.java).build()
@@ -94,7 +175,7 @@ class WorkoutFlowTest {
             }
             compose.onNodeWithText("Flat Barbell Bench Press").performClick()
             compose.onNodeWithText("History").performClick()
-            compose.onNode(hasText("45.0 kgs · 6 reps") and hasAnyAncestor(hasTestTag("exercise-history"))).performClick()
+            compose.onNode(hasText("45 kg × 6") and hasAnyAncestor(hasTestTag("exercise-history"))).performClick()
             compose.onNodeWithText("Historical note").assertIsDisplayed()
             compose.onNodeWithText("Copy set to this workout").performClick()
             compose.waitUntil(5000) { runBlocking { repository.sets(date).first().size == 2 } }
@@ -149,12 +230,12 @@ class WorkoutFlowTest {
             assertEquals(0L, model.restTimer.countdown.value.deadline)
             captureLogger("error")
             compose.onNodeWithText("Retry").performClick()
-            compose.waitUntil(5000) { compose.onAllNodesWithText("62.5 kgs · 8 reps").fetchSemanticsNodes().isNotEmpty() }
+            compose.waitUntil(5000) { compose.onAllNodesWithText("62.5 kg × 8").fetchSemanticsNodes().isNotEmpty() }
             captureLogger("saved")
-            compose.onNodeWithText("62.5 kgs · 8 reps").performClick()
+            compose.onNodeWithText("62.5 kg × 8").performClick()
             compose.onNodeWithContentDescription("Reps").performTextReplacement("10")
             compose.onNodeWithText("Save changes").performClick()
-            compose.waitUntil(5000) { compose.onAllNodesWithText("62.5 kgs · 10 reps").fetchSemanticsNodes().isNotEmpty() }
+            compose.waitUntil(5000) { compose.onAllNodesWithText("62.5 kg × 10").fetchSemanticsNodes().isNotEmpty() }
             runBlocking {
                 val sets = repository.sets(LocalDate.now()).first()
                 assertEquals(attempts.first(), attempts[1])
@@ -162,7 +243,7 @@ class WorkoutFlowTest {
                 assertEquals(10, sets.single().reps)
             }
             compose.onNodeWithText("History").performClick()
-            compose.onNode(hasText("62.5 kgs · 10 reps") and hasAnyAncestor(hasTestTag("exercise-history"))).assertIsDisplayed()
+            compose.onNode(hasText("62.5 kg × 10") and hasAnyAncestor(hasTestTag("exercise-history"))).assertIsDisplayed()
             repeat(3) { compose.onNodeWithContentDescription("Navigate up").performClick() }
             compose.onNodeWithContentDescription("Overflow").performClick()
             compose.onNodeWithTag("training-tools").performScrollToNode(hasText("Workout comment"))
@@ -175,13 +256,13 @@ class WorkoutFlowTest {
             compose.onNodeWithText("Controlled tempo").assertDoesNotExist()
             compose.onNodeWithText("No sets yet").assertIsDisplayed()
             compose.onNodeWithContentDescription("Previous Day").performClick()
-            compose.waitUntil(5000) { compose.onAllNodesWithText("62.5 kgs · 10 reps").fetchSemanticsNodes().isNotEmpty() }
-            compose.onNodeWithText("62.5 kgs · 10 reps").assertIsDisplayed()
+            compose.waitUntil(5000) { compose.onAllNodesWithText("62.5 kg × 10").fetchSemanticsNodes().isNotEmpty() }
+            compose.waitUntil(5000) { compose.onNodeWithText("62.5 kg × 10").isDisplayed() }
             compose.onNodeWithText("Controlled tempo").performClick()
             compose.onNodeWithText("Comment").performTextReplacement("")
             compose.onNodeWithText("Remove comment").performClick()
             compose.waitUntil(5000) { compose.onAllNodesWithText("Controlled tempo").fetchSemanticsNodes().isEmpty() }
-            compose.onNodeWithText("62.5 kgs · 10 reps").assertIsDisplayed()
+            compose.waitUntil(5000) { compose.onNodeWithText("62.5 kg × 10").isDisplayed() }
             compose.onNodeWithText("Flat Barbell Bench Press").performClick()
             compose.waitUntil(5000) {
                 compose.onAllNodes(hasContentDescription("Reps") and hasText("10")).fetchSemanticsNodes().isNotEmpty()

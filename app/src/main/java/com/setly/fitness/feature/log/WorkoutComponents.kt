@@ -14,18 +14,36 @@ import java.util.UUID
 
 @Composable
 internal fun ExerciseDialog(
+    exercises: List<Exercise>,
+    initialCategory: String = "",
     onDismiss: () -> Unit,
     onSave: (Exercise) -> Unit,
     existing: Exercise? = null,
     busy: Boolean = false
 ) {
     var name by rememberSaveable(existing?.id) { mutableStateOf(existing?.name.orEmpty()) }
-    var category by rememberSaveable(existing?.id) { mutableStateOf(existing?.category.orEmpty()) }
+    var category by rememberSaveable(existing?.id) { mutableStateOf(existing?.category ?: initialCategory) }
+    val categories = remember(exercises) { exercises.map { it.category }.filter { it.isNotBlank() }.distinct().sortedWith(String.CASE_INSENSITIVE_ORDER) }
+    var custom by rememberSaveable(existing?.id) { mutableStateOf(false) }
+    var expanded by remember { mutableStateOf(false) }
+    var customName by rememberSaveable { mutableStateOf("") }
+    val selectedCategory = if (custom) customName else category
     var type by rememberSaveable { mutableStateOf(ExerciseType.WEIGHT_REPS.name) }
     AlertDialog(onDismissRequest = onDismiss, title = { Text(if (existing == null) "New exercise" else "Edit exercise") }, text = {
         Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedTextField(name, { name = it }, label = { Text("Name") }, singleLine = true)
-            OutlinedTextField(category, { category = it }, label = { Text("Category") }, singleLine = true)
+            Box {
+                OutlinedButton(onClick = { expanded = true }, enabled = !busy) {
+                    Text("Category: ${if (custom) "Custom category" else category.ifBlank { "Select category" }} ▾")
+                }
+                DropdownMenu(expanded, onDismissRequest = { expanded = false }) {
+                    categories.forEach { option ->
+                        DropdownMenuItem(text = { Text(option) }, onClick = { category = option; custom = false; expanded = false })
+                    }
+                    DropdownMenuItem(text = { Text("Custom category…") }, onClick = { custom = true; expanded = false })
+                }
+            }
+            if (custom) OutlinedTextField(customName, { customName = it }, label = { Text("Custom category name") }, singleLine = true)
             Text("Tracking type")
             if (existing != null) Text(existing.type.title)
             else ExerciseType.entries.forEach { option ->
@@ -33,13 +51,16 @@ internal fun ExerciseDialog(
             }
         }
     }, confirmButton = {
-        TextButton(onClick = { onSave(Exercise(existing?.id ?: UUID.randomUUID().toString(), name.trim(), category.trim(), existing?.type ?: ExerciseType.valueOf(type))) },
-            enabled = !busy && name.isNotBlank() && category.isNotBlank()) { Text(if (existing == null) "Create" else "Save changes") }
+        TextButton(onClick = { onSave(Exercise(existing?.id ?: UUID.randomUUID().toString(), name.trim(), selectedCategory.trim(), existing?.type ?: ExerciseType.valueOf(type))) },
+            enabled = !busy && name.isNotBlank() && selectedCategory.isNotBlank()) { Text(if (existing == null) "Create" else "Save changes") }
     }, dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } })
 }
 
 internal fun setDescription(exercise: Exercise?, set: WorkoutSet, units: UnitSystem = UnitSystem.METRIC): String =
-    exercise?.type?.fields?.joinToString(" · ") { field ->
+    if (exercise?.type == ExerciseType.WEIGHT_REPS) {
+        val weight = set.weightKg?.let { if (units == UnitSystem.METRIC) it.toString().removeSuffix(".0") else editableNumber(units.displayWeight(it)) } ?: "—"
+        "$weight ${LogField.WEIGHT.columnTitle(units)} × ${set.reps ?: "—"}"
+    } else exercise?.type?.fields?.joinToString(" · ") { field ->
         when (field) {
             LogField.WEIGHT -> "${set.weightKg?.let { if (units == UnitSystem.METRIC) it.toString() else editableNumber(units.displayWeight(it)) } ?: "—"} ${units.weightUnit}"
             LogField.REPS -> "${set.reps ?: "—"} reps"

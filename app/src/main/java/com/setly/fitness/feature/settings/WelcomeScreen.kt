@@ -15,7 +15,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogWindowProvider
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -97,18 +100,30 @@ internal fun WelcomeScreen(saving: Boolean, onComplete: (AppTheme, UnitSystem) -
         }
         if (showGuide || showValidation) {
             val dismiss = { showGuide = false; showValidation = false }
-            ModalBottomSheet(onDismissRequest = dismiss, dragHandle = null,
-                containerColor = colors.surfaceContainerHigh) {
-                Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 22.dp, vertical = 24.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                    Text(stringResource(if (showValidation) R.string.welcome_action_required else R.string.welcome_quick_guide),
-                        color = if (showValidation) colors.error else colors.primary,
-                        style = MaterialTheme.typography.labelLarge)
-                    Text(stringResource(if (showValidation) R.string.settings_choose_a_unit_system_to_continue else R.string.welcome_choose_units),
-                        style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-                    Text(stringResource(if (showValidation) R.string.welcome_validation_body else R.string.welcome_guide_body),
-                        style = MaterialTheme.typography.bodyLarge)
-                    WelcomeAction(if (showValidation) R.string.welcome_choose_units else R.string.welcome_got_it, onClick = dismiss)
+            Dialog(onDismissRequest = dismiss) {
+                val view = LocalView.current
+                SideEffect {
+                    (view.parent as? DialogWindowProvider)?.window?.setGravity(android.view.Gravity.BOTTOM)
+                }
+                Surface(
+                    modifier = Modifier.padding(bottom = 20.dp),
+                    color = colors.surfaceContainerHigh,
+                    shape = MaterialTheme.shapes.large
+                ) {
+                    Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 22.dp, vertical = 24.dp),
+                        verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                        Text(stringResource(if (showValidation) R.string.welcome_action_required else R.string.welcome_quick_guide),
+                            color = if (showValidation) colors.error else colors.primary,
+                            style = MaterialTheme.typography.labelLarge)
+                        Text(stringResource(if (showValidation) R.string.settings_choose_a_unit_system_to_continue else R.string.welcome_choose_units),
+                            style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                        Text(stringResource(if (showValidation) R.string.welcome_validation_body else R.string.welcome_guide_body),
+                            style = MaterialTheme.typography.bodyLarge)
+                        Button(onClick = dismiss, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                            shape = MaterialTheme.shapes.medium) {
+                            Text(stringResource(if (showValidation) R.string.welcome_choose_units else R.string.welcome_got_it), Modifier.fillMaxWidth())
+                        }
+                    }
                 }
             }
         }

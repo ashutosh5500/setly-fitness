@@ -236,4 +236,6 @@
     <string name="storage_selected_snapshot">SELECTED SNAPSHOT</string>
     <string name="storage_confirm_restore">Confirm restore</string>
     <string name="storage_restore_warning">Restoring replaces your current workout, routine, goal, and Body Tracker data.</string>
+    <string name="detail_heaviest_set">Heaviest set</string>
+    <string name="logger_status_heading">Status</string>
 </resources>

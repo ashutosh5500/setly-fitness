@@ -77,7 +77,7 @@ class WorkoutTimingFlowTest {
             model.setDate(source)
             compose.setContent { SetlyTheme { WorkoutScreen(model) } }
             compose.waitUntil(5000) {
-                compose.onAllNodesWithText("25.0 kgs · 8 reps").fetchSemanticsNodes().isNotEmpty()
+                compose.onAllNodesWithText("25 kg × 8").fetchSemanticsNodes().isNotEmpty()
             }
             compose.onNodeWithContentDescription("Overflow").performClick()
             compose.onNodeWithText("Move this workout").performClick()
