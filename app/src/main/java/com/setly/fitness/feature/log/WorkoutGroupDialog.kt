@@ -23,10 +23,11 @@ import java.util.UUID
 @Composable
 internal fun WorkoutGroupDialog(
     day: LocalDate, current: WorkoutGroup?, available: List<Exercise>, busy: Boolean,
+    initialExerciseIds: List<String> = emptyList(),
     onDismiss: () -> Unit, onSave: (WorkoutGroup) -> Unit, onDelete: () -> Unit
 ) {
     var name by rememberSaveable { mutableStateOf(current?.name.orEmpty()) }
-    var selected by rememberSaveable { mutableStateOf<List<String>>(ArrayList(current?.exerciseIds.orEmpty())) }
+    var selected by rememberSaveable { mutableStateOf<List<String>>(ArrayList(current?.exerciseIds ?: initialExerciseIds)) }
     var autoAdvance by rememberSaveable { mutableStateOf(current?.autoAdvance ?: true) }
     var startRestTimer by rememberSaveable { mutableStateOf(current?.startRestTimer ?: false) }
     var colour by rememberSaveable { mutableStateOf(current?.colourArgb) }

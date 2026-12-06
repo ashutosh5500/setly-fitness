@@ -9,12 +9,21 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -28,6 +37,7 @@ import com.setly.fitness.domain.Exercise
 import com.setly.fitness.domain.WorkoutSet
 import com.setly.fitness.domain.settings.AppSettings
 import com.setly.fitness.domain.validateSet
+import com.setly.fitness.ui.theme.ScreenEdgePadding
 import java.time.LocalDate
 
 @Composable
@@ -38,13 +48,13 @@ internal fun WorkoutToolbar(title: String, canGoBack: Boolean, onBack: () -> Uni
     onToday: (() -> Unit)? = null) {
     var menu by remember { mutableStateOf(false) }
     val foreground = MaterialTheme.colorScheme.onSurface
-    if (onToday != null) HorizontalDivider(Modifier.padding(horizontal = 22.dp))
+    if (onToday != null) HorizontalDivider()
     Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).background(MaterialTheme.colorScheme.surfaceContainer),
         verticalAlignment = Alignment.CenterVertically) {
         if (onToday != null) {
-            TodayTab("▤", R.string.today_log_tab, onToday, Modifier.weight(1f), selected = true)
-            TodayTab("◷", R.string.today_history_tab, requireNotNull(onCalendar), Modifier.weight(1f))
-            TodayTab("▥", R.string.today_progress_tab, requireNotNull(onAnalysis), Modifier.weight(1f))
+            TodayTab(rememberVectorPainter(Icons.AutoMirrored.Filled.List), R.string.today_log_tab, onToday, Modifier.weight(1f), selected = true)
+            TodayTab(rememberVectorPainter(Icons.Filled.DateRange), R.string.today_history_tab, requireNotNull(onCalendar), Modifier.weight(1f))
+            TodayTab(painterResource(R.drawable.ic_tab_progress), R.string.today_progress_tab, requireNotNull(onAnalysis), Modifier.weight(1f))
         } else {
             if (canGoBack) ToolbarAction("‹", stringResource(R.string.navigate_up), onBack)
             else Spacer(Modifier.width(16.dp))
@@ -68,7 +78,7 @@ internal fun WorkoutToolbar(title: String, canGoBack: Boolean, onBack: () -> Uni
         Box(if (onToday != null) Modifier.weight(1f) else Modifier) {
             if (onToday != null) {
                 val overflow = stringResource(R.string.workout_overflow_description)
-                TodayTab("⚙", R.string.today_more_tab, { menu = true },
+                TodayTab(rememberVectorPainter(Icons.Filled.MoreVert), R.string.today_more_tab, { menu = true },
                     Modifier.fillMaxWidth().semantics { contentDescription = overflow })
             } else ToolbarAction("⋮", stringResource(R.string.workout_overflow_description)) { menu = true }
             val actions = listOfNotNull(
@@ -143,14 +153,14 @@ private fun TrainingTools(actions: List<TrainingTool>, onDismiss: () -> Unit) {
 }
 
 @Composable
-private fun TodayTab(symbol: String, title: Int, onClick: () -> Unit, modifier: Modifier, selected: Boolean = false) {
+private fun TodayTab(icon: Painter, title: Int, onClick: () -> Unit, modifier: Modifier, selected: Boolean = false) {
+    val tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
     TextButton(onClick, modifier.heightIn(min = 56.dp), contentPadding = PaddingValues(4.dp)) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(symbol, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier.clearAndSetSemantics {})
+            Icon(icon, contentDescription = null, tint = tint)
             Text(stringResource(title), style = MaterialTheme.typography.labelLarge,
-                color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center)
+                color = tint, textAlign = TextAlign.Center,
+                fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal)
         }
     }
 }
@@ -163,37 +173,42 @@ private fun ToolbarAction(symbol: String, description: String, action: () -> Uni
 
 @Composable
 internal fun DateNavigation(date: LocalDate, directional: Boolean, previous: () -> Unit, next: () -> Unit, choose: () -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp)
-        .background(MaterialTheme.colorScheme.surfaceContainerHigh, RoundedCornerShape(14.dp)),
+    val colors = MaterialTheme.colorScheme
+    Row(Modifier.fillMaxWidth().padding(horizontal = ScreenEdgePadding - 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically) {
-        TextButton(previous, modifier = Modifier.width(56.dp).semantics { contentDescription = "Previous Day" }) {
-            Text("‹", color = MaterialTheme.colorScheme.primary, fontSize = 32.sp)
+        IconButton(previous) {
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, stringResource(R.string.today_previous_day),
+                tint = colors.primary)
         }
-        Text(if (date == LocalDate.now()) "TODAY" else date.toString(), color = MaterialTheme.colorScheme.onSurface,
-            fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
-            modifier = Modifier.weight(1f).contentEntrance(date, 200) { old, new -> if (directional) new.compareTo(old) else 0 }.clickable(onClick = choose).padding(12.dp))
-        TextButton(next, modifier = Modifier.width(56.dp).semantics { contentDescription = "Next Day" }) {
-            Text("›", color = MaterialTheme.colorScheme.primary, fontSize = 32.sp)
+        Row(Modifier.weight(1f).heightIn(min = 48.dp)
+            .contentEntrance(date, 200) { old, new -> if (directional) new.compareTo(old) else 0 }
+            .clickable(onClick = choose),
+            horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Filled.DateRange, contentDescription = stringResource(R.string.today_pick_date),
+                modifier = Modifier.size(20.dp), tint = colors.onSurfaceVariant)
+            Spacer(Modifier.width(8.dp))
+            Text(dayLabel(date), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold,
+                maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        IconButton(next) {
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, stringResource(R.string.today_next_day),
+                tint = colors.primary)
         }
     }
 }
 
+/** "Today", "Yesterday", "Tomorrow", otherwise a short weekday and date such as "Sat, 5 Dec". */
 @Composable
-internal fun SetRow(exercise: Exercise?, set: WorkoutSet, busy: Boolean, settings: AppSettings, onComplete: () -> Unit, onSelect: () -> Unit, personalRecord: Boolean = false) {
-    Row(Modifier.fillMaxWidth().clickable(onClick = onSelect).padding(horizontal = 20.dp),
-        verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
-            Text(setDescription(exercise, set, settings.unitSystem), fontSize = 18.sp)
-            if (personalRecord) Text(stringResource(R.string.workout_personal_record), style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.primary)
-            if (!set.completed) {
-                Text(if (set.routinePlanned) "Planned" else "Pending", style = MaterialTheme.typography.labelSmall)
-            }
+private fun dayLabel(date: LocalDate): String {
+    val today = LocalDate.now()
+    return when (date) {
+        today -> stringResource(R.string.today_date_today)
+        today.minusDays(1) -> stringResource(R.string.today_date_yesterday)
+        today.plusDays(1) -> stringResource(R.string.today_date_tomorrow)
+        else -> {
+            val skeleton = if (date.year == today.year) "EEEdMMM" else "EEEdMMMyyyy"
+            val pattern = android.text.format.DateFormat.getBestDateTimePattern(java.util.Locale.getDefault(), skeleton)
+            date.format(java.time.format.DateTimeFormatter.ofPattern(pattern))
         }
-        if (settings.showCompletedSets) Checkbox(checked = set.completed,
-            enabled = !busy && exercise != null && validateSet(exercise, set), onCheckedChange = { onComplete() },
-            modifier = Modifier.semantics { contentDescription = "Complete set: ${setDescription(exercise, set, settings.unitSystem)}" })
     }
-    if (set.note.isNotBlank()) Text(set.note, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 20.dp))
-    HorizontalDivider()
 }

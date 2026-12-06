@@ -41,12 +41,13 @@ class WorkoutGroupFlowTest {
             val model = WorkoutViewModel(repository, SavedStateHandle())
             compose.runOnIdle { model.restTimer.configure(RestTimerSettings(seconds = 90, automatic = true), null, false) }
             compose.setContent { SetlyTheme { WorkoutScreen(model, AppSettings(showCompletedSets = true)) } }
-            compose.waitUntil(5000) { compose.onAllNodesWithText("Group exercises").fetchSemanticsNodes().isNotEmpty() }
-            compose.onNodeWithText("Group exercises").performClick()
+            compose.waitUntil(5000) { compose.onAllNodesWithContentDescription("Actions for Test Row").fetchSemanticsNodes().isNotEmpty() }
+            compose.onNodeWithContentDescription("Actions for Test Row").performClick()
+            compose.onNodeWithText("Add to group").performClick()
+            compose.onNodeWithText("New group").performClick()
             compose.onNodeWithText("Group name").performTextInput("Superset A")
             compose.onNodeWithText("Group colour: Default").performClick()
             compose.onNodeWithText("Blue").performClick()
-            compose.onNode(hasText("Test Row") and hasAnyAncestor(isDialog())).performClick()
             compose.onNode(hasText("Test Press") and hasAnyAncestor(isDialog())).performClick()
             compose.onNodeWithText("Save group").performClick()
             compose.waitUntil(5000) { compose.onAllNodesWithText("Superset A").fetchSemanticsNodes().isNotEmpty() }

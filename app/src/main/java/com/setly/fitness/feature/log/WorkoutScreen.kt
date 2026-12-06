@@ -61,6 +61,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -72,6 +73,7 @@ import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import com.setly.fitness.R
+import com.setly.fitness.ui.theme.ScreenEdgePadding
 import com.setly.fitness.data.FitNotesImport
 import com.setly.fitness.data.writeMeasurementCsv
 import com.setly.fitness.data.writeWorkoutCsv
@@ -132,6 +134,7 @@ fun WorkoutScreen(model: WorkoutViewModel, settings: AppSettings = AppSettings()
     var editingComment by rememberSaveable(dateText) { mutableStateOf(false) }
     var timingDialogDay by rememberSaveable { mutableStateOf<String?>(null) }
     var groupEditor by rememberSaveable(dateText) { mutableStateOf<String?>(null) }
+    var groupSeedId by rememberSaveable(dateText) { mutableStateOf<String?>(null) }
     val history = observedHistory.filter { it.exerciseId == selectedId }
     val selected = exercises.find { it.id == selectedId }
     fun onSetLogged(exerciseId: String): String? {
@@ -591,7 +594,6 @@ fun WorkoutScreen(model: WorkoutViewModel, settings: AppSettings = AppSettings()
                 "home" -> {
                     val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
                     var drag by remember { mutableFloatStateOf(0f) }
-                    var replayGuide by rememberSaveable { mutableStateOf(false) }
                     val totalsFlow = remember(model, date) { model.trainingTotals(date, date, null, null) }
                     val totals by key(date) { totalsFlow.collectAsStateWithLifecycle(initialValue = emptyList()) }
                     Column(Modifier
@@ -614,31 +616,20 @@ fun WorkoutScreen(model: WorkoutViewModel, settings: AppSettings = AppSettings()
                         var lastReadyDate by remember { mutableStateOf(date) }
                         if (loadedSets != null) androidx.compose.runtime.SideEffect { lastReadyDate = date }
                         val visibleDate = if (loadedSets == null) lastReadyDate else date
-                        TodayHeader(visibleDate, directionalDayChange, { replayGuide = true },
+                        TodayHeader(visibleDate, directionalDayChange,
                             { directionalDayChange = true; model.moveDate(-1, settings.skipEmptyWorkoutDays) },
                             { directionalDayChange = true; model.moveDate(1, settings.skipEmptyWorkoutDays) }, { calendar = true })
                         Column(Modifier.weight(1f).fillMaxWidth().holdDayWhileLoading(loadedSets != null)
                             .contentEntrance(visibleDate, 200) { old, new -> if (directionalDayChange) new.compareTo(old) else 0 }) {
                         if (loadedSets != null) workoutTiming?.let { WorkoutElapsed(it) { timingDialogDay = dateText } }
-                        val showGuide = replayGuide || (settings.onboardingComplete && "home" !in settings.dismissedGuides)
                         val setsByExercise = remember(sets) { sets.groupBy { it.exerciseId } }
                         val header: @Composable () -> Unit = {
                             Column(
                                 Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = 22.dp, vertical = 12.dp),
+                                    .padding(horizontal = ScreenEdgePadding, vertical = 8.dp),
                                 verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                TodaySummary(sets.size, setsByExercise.size, totals.firstOrNull(), settings.unitSystem)
-                                FirstVisitGuide(
-                                    visible = showGuide,
-                                    heading = stringResource(R.string.today_first_workout),
-                                    message = stringResource(R.string.today_first_workout_help),
-                                    busy = settingsBusy,
-                                    onDismiss = {
-                                        replayGuide = false
-                                        if ("home" !in settings.dismissedGuides) dismissGuide("home")
-                                    }
-                                )
+                                if (sets.isNotEmpty()) TodaySummary(sets.size, setsByExercise.size, totals.firstOrNull(), settings.unitSystem)
                                 comment?.takeIf { it.isNotBlank() }?.let { text ->
                                     WorkoutCommentPreview(text, onClick = { editingComment = true })
                                 }
@@ -649,113 +640,56 @@ fun WorkoutScreen(model: WorkoutViewModel, settings: AppSettings = AppSettings()
                         } else if (sets.isEmpty()) {
                             LazyColumn(Modifier.weight(1f)) {
                                 item { header() }
-                                item {
-                                    Column(
-                                        Modifier
-                                            .fillMaxWidth()
-                                            .padding(horizontal = 22.dp),
-                                        verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        TodayShortcut(R.string.today_exercise_catalogue, R.string.today_browse_catalogue, openLibrary)
-                                        TodayShortcut(R.string.workout_routines, R.string.today_use_routine) { route = "routines" }
-                                        TodayShortcut(R.string.workout_calendar_description, R.string.today_choose_date) { calendar = true }
-                                    }
-                                }
+                                item { TodayEmpty(onRoutines = { route = "routines" }) }
                             }
                         } else {
-                            val headers = workoutGroups.mapNotNull { group ->
-                                group.exerciseIds.firstOrNull { it in setsByExercise }?.let { it to group }
-                            }.toMap()
                             val groupedIds = workoutGroups.flatMap { it.exerciseIds }
-                            val orderedIds = (groupedIds + setsByExercise.keys).distinct().filter { it in setsByExercise }
+                            val shown = mutableSetOf<String>()
+                            val groupBlocks = workoutGroups.mapNotNull { group ->
+                                val ids = group.exerciseIds.filter { it in setsByExercise && shown.add(it) }
+                                if (ids.isEmpty()) null else group to ids
+                            }
+                            val ungroupedIds = setsByExercise.keys.filter { it !in shown }
+                            val exerciseCard: @Composable (String, androidx.compose.ui.unit.Dp) -> Unit = { id, padding ->
+                                val exercise = exercises.find { it.id == id }
+                                ExerciseLogCard(
+                                    exercise = exercise, sets = setsByExercise.getValue(id), busy = busy, settings = settings,
+                                    onOpen = { model.select(id); returnRoute = "home"; route = "track" },
+                                    group = run {
+                                        val own = workoutGroups.find { id in it.exerciseIds }
+                                        ExerciseGroupActions(
+                                            inGroup = own != null,
+                                            otherGroups = workoutGroups.filter { it.id != own?.id }
+                                                .map { GroupChoice(it.id, it.name, it.colourArgb) },
+                                            canStartGroup = setsByExercise.keys.any { it != id && it !in groupedIds },
+                                            onJoin = { target -> model.moveExerciseToGroup(id, own, workoutGroups.find { it.id == target }) },
+                                            onNewGroup = { groupSeedId = id; groupEditor = "" },
+                                            onLeave = { model.moveExerciseToGroup(id, own, null) }
+                                        )
+                                    },
+                                    onReplace = { actionExerciseId = id; exerciseAction = "replace" },
+                                    onRemove = { actionExerciseId = id; exerciseAction = "remove" },
+                                    onToggleComplete = { set ->
+                                        exercise?.let {
+                                            model.save(it, set.copy(completed = !set.completed), settings) {
+                                                if (!set.completed) onSetLogged(it.id)
+                                            }
+                                        }
+                                    },
+                                    horizontalPadding = padding
+                                )
+                            }
                             LazyColumn(Modifier.weight(1f)) {
                                 item { header() }
-                                if (setsByExercise.keys.count { it !in groupedIds } >= 2) {
-                                    item {
-                                        TextButton(onClick = { groupEditor = "" }, enabled = !busy) {
-                                            Text(stringResource(R.string.workout_group_exercises))
+                                groupBlocks.forEach { (group, ids) ->
+                                    item(key = "workout-group-${group.id}") {
+                                        WorkoutGroupBlock(group, ids.size, enabled = !busy, onEdit = { groupEditor = group.id }) {
+                                            ids.forEach { exerciseCard(it, GroupedCardPadding) }
                                         }
                                     }
                                 }
-                                orderedIds.forEach { id ->
-                                    val group = setsByExercise.getValue(id)
-                                    headers[id]?.let { heading ->
-                                        item(key = "workout-group-${heading.id}") {
-                                            TextButton(onClick = { groupEditor = heading.id }, enabled = !busy) {
-                                                GroupColourMarker(heading.colourArgb)
-                                                Text(heading.name)
-                                            }
-                                        }
-                                    }
-                                    val exercise = exercises.find { it.id == id }
-                                    item(key = "header-$id") {
-                                        Row(
-                                            Modifier
-                                                .fillMaxWidth()
-                                                .padding(start = 12.dp, end = 4.dp),
-                                            verticalAlignment = Alignment.CenterVertically
-                                        ) {
-                                            Column(Modifier
-                                                .weight(1f)
-                                                .clickable {
-                                                    model.select(id)
-                                                    returnRoute = "home"
-                                                    route = "track"
-                                                }
-                                                .padding(vertical = 10.dp)) {
-                                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                                    if (settings.showHomeCategoryColors && exercise != null) {
-                                                        Box(Modifier
-                                                            .size(8.dp)
-                                                            .background(
-                                                                workoutCategoryColor(exercise.category),
-                                                                RoundedCornerShape(4.dp)
-                                                            ))
-                                                        Spacer(Modifier.width(8.dp))
-                                                    }
-                                                    Text(exercise?.name ?: "Exercise", fontSize = 18.sp)
-                                                }
-                                                val details = buildList {
-                                                    if (settings.showHomeCategories && exercise != null) add(exercise.category)
-                                                    if (settings.showHomeSetCounts) {
-                                                        add("${group.size} ${if (group.size == 1) "set" else "sets"}")
-                                                    }
-                                                }
-                                                if (details.isNotEmpty()) {
-                                                    Text(details.joinToString(" · "), fontSize = 12.sp,
-                                                        color = MaterialTheme.colorScheme.primary)
-                                                }
-                                            }
-                                            if (exercise != null) {
-                                                ExerciseActions(
-                                                    exercise = exercise,
-                                                    enabled = !busy,
-                                                    onReplace = { actionExerciseId = id; exerciseAction = "replace" },
-                                                    onRemove = { actionExerciseId = id; exerciseAction = "remove" }
-                                                )
-                                            }
-                                        }
-                                    }
-                                    items(group, key = { it.id }) { set ->
-                                        SetRow(exercise, set, busy, settings,
-                                            onComplete = {
-                                                exercise?.let {
-                                                    model.save(it, set.copy(completed = !set.completed), settings) {
-                                                        if (!set.completed) onSetLogged(it.id)
-                                                    }
-                                                }
-                                            },
-                                            onSelect = { model.select(id); returnRoute = "home"; route = "track" })
-                                    }
-                                }
-                                item(key = "today-shortcuts") {
-                                    Column(
-                                        Modifier
-                                            .fillMaxWidth()
-                                            .padding(horizontal = 22.dp, vertical = 10.dp),
-                                        verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        TodayShortcut(R.string.workout_analysis, R.string.today_volume_records) { route = "analysis" }
-                                        TodayShortcut(R.string.workout_calendar_description, R.string.today_choose_date) { calendar = true }
-                                    }
+                                ungroupedIds.forEach { id ->
+                                    item(key = "exercise-$id") { exerciseCard(id, ScreenEdgePadding) }
                                 }
                             }
                         }
@@ -929,12 +863,12 @@ fun WorkoutScreen(model: WorkoutViewModel, settings: AppSettings = AppSettings()
         val unavailable = workoutGroups.filter { it.id != id }.flatMap { it.exerciseIds }.toSet()
         val logged = sets.map { it.exerciseId }.toSet()
         if (id.isEmpty() || current != null) WorkoutGroupDialog(
-            day = date, current = current,
+            day = date, current = current, initialExerciseIds = listOfNotNull(groupSeedId),
             available = exercises.filter { exercise ->
                 (exercise.id in logged || exercise.id in current?.exerciseIds.orEmpty()) && exercise.id !in unavailable
             },
-            busy = busy, onDismiss = { groupEditor = null },
-            onSave = { model.saveWorkoutGroup(it) { groupEditor = null } },
+            busy = busy, onDismiss = { groupEditor = null; groupSeedId = null },
+            onSave = { model.saveWorkoutGroup(it) { groupEditor = null; groupSeedId = null } },
             onDelete = { model.deleteWorkoutGroup(id) { groupEditor = null } }
         )
     }

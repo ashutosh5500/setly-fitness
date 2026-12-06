@@ -210,6 +210,17 @@ class WorkoutViewModel @Inject internal constructor(
             done()
         }
 
+    /** Moves an exercise out of [from] (dissolving it if fewer than two remain) and/or into [to]. */
+    internal fun moveExerciseToGroup(exerciseId: String, from: WorkoutGroup?, to: WorkoutGroup?) =
+        perform("Could not change the group. An exercise can belong to one group per day.") {
+            if (from != null) {
+                val rest = from.exerciseIds - exerciseId
+                if (rest.size >= 2) repository.saveWorkoutGroup(from.copy(exerciseIds = rest))
+                else repository.deleteWorkoutGroup(from.id)
+            }
+            if (to != null) repository.saveWorkoutGroup(to.copy(exerciseIds = to.exerciseIds + exerciseId))
+        }
+
     internal fun deleteWorkoutGroup(id: String, done: () -> Unit) = perform("Could not remove the group.") {
         repository.deleteWorkoutGroup(id)
         done()
