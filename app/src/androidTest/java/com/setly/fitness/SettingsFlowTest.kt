@@ -30,12 +30,11 @@ class SettingsFlowTest {
     @Test fun onboardingRequiresExplicitUnits() {
         var selection: Pair<AppTheme, UnitSystem>? = null
         compose.setContent { SetlyTheme { WelcomeScreen(false) { theme, units -> selection = theme to units } } }
-        compose.onNodeWithText("Got it").performClick()
         compose.onNodeWithText("Continue").performClick()
         compose.onNodeWithText("Choose a unit system to continue.").assertIsDisplayed()
         compose.runOnIdle { assertEquals(null, selection) }
-        compose.onNodeWithText("Choose your units").performClick()
         compose.onNodeWithText("Pounds and miles").performClick()
+        compose.onNodeWithText("Choose a unit system to continue.").assertDoesNotExist()
         compose.onNodeWithText("Dark").performScrollTo().performClick()
         compose.onNodeWithText("Continue in imperial").assertIsEnabled().performClick()
         compose.runOnIdle { assertEquals(AppTheme.DARK to UnitSystem.IMPERIAL, selection) }

@@ -94,7 +94,7 @@ class WorkoutFlowTest {
             compose.onNodeWithContentDescription("Previous Day").performClick()
             compose.waitUntil(5000) { started.isCompleted }
             compose.onNodeWithText("No sets yet").assertDoesNotExist()
-            compose.onNodeWithText("TODAY").assertExists()
+            compose.onNodeWithText("Today").assertExists()
             compose.onNodeWithContentDescription("Next Day").performClick()
             release.complete(Unit)
             compose.waitUntil(5000) { compose.onAllNodesWithText("No sets yet").fetchSemanticsNodes().isNotEmpty() }
