@@ -29,7 +29,8 @@ internal fun WorkoutGroupDialog(
     var name by rememberSaveable { mutableStateOf(current?.name.orEmpty()) }
     var selected by rememberSaveable { mutableStateOf<List<String>>(ArrayList(current?.exerciseIds ?: initialExerciseIds)) }
     var autoAdvance by rememberSaveable { mutableStateOf(current?.autoAdvance ?: true) }
-    var startRestTimer by rememberSaveable { mutableStateOf(current?.startRestTimer ?: false) }
+    // Kept (not shown) so saving a group doesn't change its stored rest setting; the rest timer is hidden from the UI.
+    val startRestTimer = current?.startRestTimer ?: false
     var colour by rememberSaveable { mutableStateOf(current?.colourArgb) }
     val allowed = available.map { it.id }.toSet()
     val selectedIds = selected.filter { it in allowed }
@@ -56,10 +57,6 @@ internal fun WorkoutGroupDialog(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(autoAdvance, { autoAdvance = it }, enabled = !busy)
                     Text("Advance after logging a set")
-                }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Checkbox(startRestTimer, { startRestTimer = it }, enabled = !busy)
-                    Text("Allow automatic rest between exercises")
                 }
                 if (current != null) TextButton(onClick = onDelete, enabled = !busy) { Text("Ungroup exercises") }
             }

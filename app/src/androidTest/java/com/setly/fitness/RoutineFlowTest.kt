@@ -22,7 +22,7 @@ import java.time.LocalDate
 class RoutineFlowTest {
     @get:Rule val compose = createComposeRule()
 
-    @Test fun createsRoutineThenLogsOnePlannedSetAndStartsRest() {
+    @Test fun createsRoutineThenLogsOnePlannedSetWithoutRestTimer() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val database = Room.inMemoryDatabaseBuilder(context, WorkoutDatabase::class.java).build()
         try {
@@ -36,29 +36,26 @@ class RoutineFlowTest {
             compose.onNodeWithText("New routine").performClick()
             compose.onNodeWithText("Name").performTextInput("Strength")
             compose.onNodeWithText("Save").performClick()
-            waitFor("Add workout day")
-            compose.onNodeWithText("Add workout day").performClick()
+            waitFor("Add day")
+            compose.onNodeWithText("Add day").performClick()
             compose.onNodeWithText("Name").performTextInput("Day A")
             compose.onNodeWithText("Save").performClick()
-            waitFor("Start routine")
+            waitFor("Start Day A")
             compose.onNodeWithText("Add exercise").performClick()
             compose.onNodeWithText("Search exercises").performTextInput("Flat Barbell")
             compose.onNodeWithText("Flat Barbell Bench Press").performClick()
             compose.onNodeWithText("Weight (kg)").performTextInput("50")
             compose.onNodeWithText("Reps").performTextInput("8")
             compose.onNodeWithText("Save targets").performClick()
-            waitFor("3 planned sets")
-            compose.onNodeWithText("Start routine").performClick()
-            compose.onNodeWithText("Start").performClick()
+            waitFor("3 sets · 50 kg × 8")
+            compose.onNodeWithText("Start Day A").performClick()
             waitFor("50 kg × 8")
             compose.onAllNodesWithText("50 kg × 8").onFirst().performClick()
-            compose.onNodeWithText("Log set").performClick()
-            waitFor("Pause")
-            compose.onNodeWithText("Log set").assertIsDisplayed()
-            compose.onNodeWithText("Pause").performClick()
-            compose.onNodeWithText("Resume").assertIsDisplayed()
-            compose.onNodeWithText("Stop").performClick()
-            compose.onNodeWithText("Resume").assertDoesNotExist()
+            compose.onNodeWithText("Save set").performClick()
+            compose.waitUntil(5000) { runBlocking { repository.sets(LocalDate.now()).first().count { it.completed } == 1 } }
+            compose.onNodeWithText("Save set").assertIsDisplayed()
+            compose.onNodeWithText("Pause").assertDoesNotExist()
+            assertEquals(0L, model.restTimer.countdown.value.deadline)
 
             runBlocking {
                 val sets = repository.sets(LocalDate.now()).first()
@@ -86,11 +83,13 @@ class RoutineFlowTest {
             compose.onNode(hasText("Routines") and hasAnyAncestor(isDialog())).performClick()
             waitFor("Strength")
             compose.onNodeWithText("Strength").performClick()
+            compose.onNodeWithContentDescription("Routine options").performClick()
             compose.onNodeWithText("Duplicate routine").performClick()
             compose.onNodeWithText("Save").performClick()
             waitFor("Strength copy")
             compose.onNodeWithText("Original notes").assertIsDisplayed()
             compose.onNodeWithText("Day A").assertIsDisplayed()
+            compose.onNodeWithContentDescription("Routine options").performClick()
             compose.onNodeWithText("Edit notes").performClick()
             compose.onNodeWithText("Notes").performTextReplacement("Updated copy notes")
             compose.onNodeWithText("Save").performClick()
