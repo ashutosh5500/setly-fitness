@@ -38,6 +38,35 @@ All UI work follows the project skill: `.claude/skills/setly-ui/SKILL.md` (refer
   - grouped: **Move to group** → other groups, or **Remove from group** (a group left with fewer than two exercises is dissolved).
 - New `moveExerciseToGroup` in `WorkoutViewModel`; `WorkoutGroupFlowTest` updated to use the menu.
 
+### 5. Routines (`RoutineScreen.kt`)
+- Each level (routines → days → exercises) is: title, list, one primary button pinned at the bottom (with icon).
+- Rare actions moved into one ⋮ menu beside the title: routine = Edit notes / Rename / Duplicate / Delete; day = Rename / Group exercises / Delete day.
+- Removed the "TRAINING PLANS" count card and the "FIRST EXERCISE" card; clear empty states (title + one hint) at every level.
+- Real icons: chevrons on rows, up/down arrows for reordering (shown only when there are 2+ items), edit icon on groups.
+- Day screen: "Add exercise" (outlined) and "From a past workout" side by side.
+- Targets dialog: fields first, then a labelled "When the day starts" dropdown; Remove in error colour, separated by a divider. Delete/Remove confirmations in error colour.
+- Start dialog: only shows the date when it isn't today.
+- All text moved to `strings.xml` (plurals for days / exercises / planned sets); `RoutineFlowTest` opens the ⋮ menu.
+- Verified: build passes, `RoutineFlowTest` (2 tests) passes on the phone. Not yet reviewed: light mode, 200% font.
+
+### 6. Routines, round 2 (user: "not getting the purpose")
+- Routines list explains itself: "Save the workouts you repeat. Tap Start and today's log fills with your exercises and targets." Routine rows list their day names.
+- Routine page: one card per day listing its exercises, with a **Start <day>** button on the card (no need to open the day). Card tap = edit the day.
+- Start runs straight away with the default mode; the mode dialog only shows when the log isn't on today, or via day ⋮ "Other ways to start". Day reordering moved to the day's ⋮ menu.
+- Wording: "workout day" → "day"; exercise rows show the target ("3 sets · 60 kg × 8") instead of "3 planned sets".
+
+### 7. Set-logging screen (`ExerciseTracking` in `WorkoutScreen.kt`, `SessionSetTable.kt`)
+- Top bar shows the exercise name; giant title, "ACTIVE SESSION" label and History/Progress/Records tabs removed from the log page (History & Progress are in ⋮; the tab row still shows on those pages with a Log tab to return).
+- Order: category + workout time, "Last time: …" (same set number from the last earlier workout), weight/reps with −/+ steppers (user's increment), **Save set**, then Add note / Clear (Cancel edit while editing), rest bar, Today's sets.
+- Removed: fixed ±2.5/±5 buttons (duplicated the steppers), "Add set" (it only cleared fields → now "Clear"), "Workout log" button (Back does it), the Set/Previous/Status table header and ghost row.
+- Set rows: number, set as large text, "Planned/Pending · last time …", note, checkbox; Delete (red) appears only on the set being edited.
+- "Log set" → "Save set"; tests updated. Instrumented tests NOT re-run (they wipe phone data).
+
+### 8. Rest timer hidden (user: "we don't need a rest timer")
+- Hidden from the UI only: no countdown bar (Today / logging screens), no ⋮ "Rest timer" entry, no "Allow automatic rest" option in the group dialog, and it never auto-starts after a set.
+- Kept on purpose: `RestTimerState` / `RestTimerService` / `RestTimerUi` code, saved settings and the group's stored `startRestTimer` value, so backups and data are unchanged and it can be brought back.
+- Tests now assert the timer does not start (`RoutineFlowTest`, `WorkoutGroupFlowTest`).
+
 ### Verification status
 - `./gradlew :app:assembleDebug` and `:app:compileDebugAndroidTestKotlin` pass.
 - Checked by hand on the phone in dark mode only (welcome, empty/populated Today, cards, group block).
@@ -47,16 +76,17 @@ All UI work follows the project skill: `.claude/skills/setly-ui/SKILL.md` (refer
 ## To do
 
 ### Next screens
-- [ ] **Routine screen** (`RoutineScreen.kt`, ~570 lines): review against the skill; simplify the flow for creating routines, days and exercises; clear empty state; real icons; strings to `strings.xml`.
+- [x] **Routine screen** — done (see 5 above).
 - [ ] **Add exercise screen** (exercise library: `ExerciseLibrary.kt`, plus the create-exercise dialog): drop the extra "Training" / "Exercise library" cards above the list, make search and categories the focus, shorten the first-visit guide, make picking an exercise the obvious primary action.
 
 ### Later (noted while working, not requested yet)
+- [x] Set-tracking screen — done (see 7).
 - [ ] Regroup the **More menu** (currently 14 flat items) into Plan / Tools / This workout / App.
-- [ ] **Set-tracking screen** (`ExerciseTracking` in `WorkoutScreen.kt`): it is the densest and most important screen; weight/reps fields are blank with no hint.
 - [ ] Replace remaining text-glyph icons (`‹`, `+`, `⋮`, `›`) in the non-home toolbar and elsewhere.
 - [ ] Split `WorkoutScreen.kt` (~1,400 lines) into one file per screen; move string routes to a sealed `Screen` type.
 
 ### Housekeeping
 - [ ] Run the instrumented tests on the phone (`connectedDebugAndroidTest`) and fix anything the UI changes broke.
+  **Warning:** `connectedDebugAndroidTest` uninstalls the app (wiping its data) and fails if a newer versionCode is installed. Back up first, or use an emulator.
 - [ ] Review light mode and 200% font scale on every redone screen.
 - [ ] Commit the work in small, per-screen commits.

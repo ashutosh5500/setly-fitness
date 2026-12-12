@@ -174,6 +174,7 @@ class WorkoutFlowTest {
                 compose.onAllNodesWithText("Flat Barbell Bench Press").fetchSemanticsNodes().isNotEmpty()
             }
             compose.onNodeWithText("Flat Barbell Bench Press").performClick()
+            compose.onNodeWithContentDescription("Overflow").performClick()
             compose.onNodeWithText("History").performClick()
             compose.onNode(hasText("45 kg × 6") and hasAnyAncestor(hasTestTag("exercise-history"))).performClick()
             compose.onNodeWithText("Historical note").assertIsDisplayed()
@@ -223,7 +224,7 @@ class WorkoutFlowTest {
             captureLogger("default")
             compose.onNodeWithContentDescription("Weight (kg)").performTextInput("62.5")
             compose.onNodeWithContentDescription("Reps").performTextInput("8")
-            compose.onNodeWithText("Log set").performClick()
+            compose.onNodeWithText("Save set").performClick()
             compose.waitUntil(5000) { compose.onAllNodesWithText("Retry").fetchSemanticsNodes().isNotEmpty() }
             compose.onNodeWithContentDescription("Weight (kg)").assertTextContains("62.5")
             compose.onNodeWithContentDescription("Reps").assertTextContains("8")
@@ -242,6 +243,7 @@ class WorkoutFlowTest {
                 assertEquals(1, sets.size)
                 assertEquals(10, sets.single().reps)
             }
+            compose.onNodeWithContentDescription("Overflow").performClick()
             compose.onNodeWithText("History").performClick()
             compose.onNode(hasText("62.5 kg × 10") and hasAnyAncestor(hasTestTag("exercise-history"))).assertIsDisplayed()
             repeat(3) { compose.onNodeWithContentDescription("Navigate up").performClick() }
@@ -268,7 +270,7 @@ class WorkoutFlowTest {
                 compose.onAllNodes(hasContentDescription("Reps") and hasText("10")).fetchSemanticsNodes().isNotEmpty()
             }
             compose.onNodeWithContentDescription("Weight (kg)").assertTextContains("62.5")
-            compose.onNodeWithText("Add set").performClick()
+            compose.onNodeWithText("Clear").performClick()
             compose.onNodeWithContentDescription("Reps").assertTextEquals("")
         } finally { database.close() }
     }

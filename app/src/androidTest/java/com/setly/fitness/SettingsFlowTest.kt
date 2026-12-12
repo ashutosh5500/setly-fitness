@@ -70,7 +70,7 @@ class SettingsFlowTest {
             compose.runOnIdle { assertTrue(view.keepScreenOn) }
             compose.onNodeWithContentDescription("Weight (lbs)").performTextInput("100")
             compose.onNodeWithContentDescription("Reps").performTextInput("8")
-            compose.onNodeWithText("Log set").performClick()
+            compose.onNodeWithText("Save set").performClick()
             compose.waitUntil(5000) { compose.onAllNodesWithText("100 lbs × 8").fetchSemanticsNodes().isNotEmpty() }
             compose.onNodeWithContentDescription("Complete set: 100 lbs × 8").assertIsDisplayed()
             val before = runBlocking { repository.sets(LocalDate.now()).first().single() }

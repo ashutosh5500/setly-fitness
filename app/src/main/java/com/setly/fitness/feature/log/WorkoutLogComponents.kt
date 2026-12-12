@@ -45,7 +45,7 @@ internal fun WorkoutToolbar(title: String, canGoBack: Boolean, onBack: () -> Uni
     onCalendar: (() -> Unit)?, onAdd: (() -> Unit)?, onSettings: () -> Unit, onShare: (() -> Unit)?,
     onGoals: (() -> Unit)?, onAnalysis: (() -> Unit)?, onBodyTracker: (() -> Unit)?, onRoutines: (() -> Unit)?, onTimer: (() -> Unit)?, onPlates: (() -> Unit)?, onSetCalculator: (() -> Unit)?, onRecords: (() -> Unit)?,
     onCopyThis: (() -> Unit)?, onMoveThis: (() -> Unit)?, onComment: (() -> Unit)?, onWorkoutTime: (() -> Unit)?,
-    onToday: (() -> Unit)? = null) {
+    onToday: (() -> Unit)? = null, onExerciseHistory: (() -> Unit)? = null, onExerciseProgress: (() -> Unit)? = null) {
     var menu by remember { mutableStateOf(false) }
     val foreground = MaterialTheme.colorScheme.onSurface
     if (onToday != null) HorizontalDivider()
@@ -82,6 +82,8 @@ internal fun WorkoutToolbar(title: String, canGoBack: Boolean, onBack: () -> Uni
                     Modifier.fillMaxWidth().semantics { contentDescription = overflow })
             } else ToolbarAction("⋮", stringResource(R.string.workout_overflow_description)) { menu = true }
             val actions = listOfNotNull(
+                onExerciseHistory?.let { TrainingTool(R.string.detail_history, null, it) },
+                onExerciseProgress?.let { TrainingTool(R.string.detail_progress, null, it) },
                 onBodyTracker?.let { TrainingTool(R.string.workout_body_tracker, R.string.more_body_detail, it) },
                 onPlates?.let { TrainingTool(R.string.workout_plate_calculator, R.string.more_plates_detail, it) },
                 TrainingTool(R.string.settings_title, R.string.more_settings_detail, onSettings),
