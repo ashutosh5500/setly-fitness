@@ -1,29 +1,31 @@
 package com.setly.fitness.feature.log
 
 import android.content.Context
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.setly.fitness.data.DriveBackupVersion
+import com.setly.fitness.data.DriveSyncChoice
+import com.setly.fitness.data.DriveSyncProgress
+import com.setly.fitness.data.DriveSyncResult
+import com.setly.fitness.data.DriveSyncStage
+import com.setly.fitness.data.DriveWorkoutBackup
+import com.setly.fitness.data.FitNotesImport
 import com.setly.fitness.data.PreparedWorkoutBackup
 import com.setly.fitness.data.WorkoutBackup
-import com.setly.fitness.data.DriveWorkoutBackup
-import com.setly.fitness.data.DriveSyncChoice
-import com.setly.fitness.data.DriveSyncResult
+import com.setly.fitness.data.readFitNotesFile
 import com.setly.fitness.data.runDriveSync
 import com.setly.fitness.data.scheduleDriveSync
-import com.setly.fitness.data.DriveBackupVersion
-import com.setly.fitness.data.FitNotesImport
-import com.setly.fitness.data.readFitNotesFile
+import com.setly.fitness.domain.FitNotesImportResult
+import com.setly.fitness.domain.WorkoutRepository
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.InputStream
 import java.io.OutputStream
-import androidx.lifecycle.ViewModel
-import androidx.lifecycle.viewModelScope
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import com.setly.fitness.domain.FitNotesImportResult
-import com.setly.fitness.domain.WorkoutRepository
-import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 
 @HiltViewModel
@@ -33,6 +35,8 @@ class BackupViewModel @Inject internal constructor(
     private val operations: WorkoutOperations
 ) : ViewModel() {
     internal val busy = operations.busy
+    private val _syncProgress = MutableStateFlow<DriveSyncProgress?>(null)
+    internal val syncProgress = _syncProgress.asStateFlow()
 
     private val _preparedBackup = MutableStateFlow<PreparedWorkoutBackup?>(null)
     internal val preparedBackup = _preparedBackup.asStateFlow()
@@ -93,9 +97,20 @@ class BackupViewModel @Inject internal constructor(
         done: (DriveSyncResult) -> Unit
     ) {
         perform(failureMessage = "Could not sync with Google Drive. Check your account and connection.") {
-            val result = runDriveSync(context, token, backup, choice, conflict)
-            if (result is DriveSyncResult.Synced) scheduleDriveSync(context)
-            done(result)
+            _syncProgress.value = DriveSyncProgress(DriveSyncStage.Checking, 0)
+            try {
+                val result = runDriveSync(context, token, backup, choice, conflict) {
+                    _syncProgress.value = it
+                }
+                if (result is DriveSyncResult.Synced) {
+                    scheduleDriveSync(context)
+                    _syncProgress.value = DriveSyncProgress(DriveSyncStage.Complete, 100)
+                }
+                done(result)
+                if (result is DriveSyncResult.Synced) kotlinx.coroutines.delay(650)
+            } finally {
+                _syncProgress.value = null
+            }
         }
     }
 

@@ -1,24 +1,60 @@
 package com.setly.fitness.feature.log
 
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import com.setly.fitness.R
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.setly.fitness.domain.*
-import com.setly.fitness.domain.settings.*
-import java.time.LocalDate
+import com.setly.fitness.R
+import com.setly.fitness.domain.Exercise
+import com.setly.fitness.domain.ExerciseGraph
+import com.setly.fitness.domain.GraphGrouping
+import com.setly.fitness.domain.GraphMetric
+import com.setly.fitness.domain.GraphSeries
+import com.setly.fitness.domain.TrainingBreakdown
+import com.setly.fitness.domain.exerciseGraph
+import com.setly.fitness.domain.settings.UnitSystem
+import com.setly.fitness.domain.settings.displayWeight
+import com.setly.fitness.domain.settings.editableNumber
+import com.setly.fitness.domain.settings.graphUnit
+import com.setly.fitness.domain.settings.graphValue
+import com.setly.fitness.domain.trainingGraph
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.time.LocalDate
 
 private enum class AnalysisRange(val label: String, val days: Long?) {
     MONTH("Last 30 days", 30), QUARTER("Last 90 days", 90), YEAR("Last 365 days", 365), ALL("All time", null)
@@ -48,16 +84,28 @@ internal fun WorkoutAnalysis(model: WorkoutViewModel, exercises: List<Exercise>,
     }
     val totals by key(source) { source.collectAsStateWithLifecycle(initialValue = null) }
     val current = totals
-    Column(Modifier.fillMaxSize().padding(horizontal = 22.dp)) {
+    Column(
+        Modifier
+            .fillMaxSize()
+            .padding(horizontal = 22.dp)
+    ) {
         Column(
-            Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(vertical = 12.dp),
+            Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Text(stringResource(R.string.analysis_heading), style = MaterialTheme.typography.displaySmall,
                 fontWeight = FontWeight.Bold)
             if (view == AnalysisView.TOTALS && current != null && current.isNotEmpty()) {
                 Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainer) {
-                    Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Column(
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
                         Text(stringResource(R.string.analysis_total_volume), style = MaterialTheme.typography.labelLarge)
                         Text("${editableNumber(units.displayWeight(current.sumOf { it.volumeKg }))} ${units.graphUnit(GraphMetric.WORKOUT_VOLUME)}",
                             color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold,
@@ -120,7 +168,11 @@ internal fun WorkoutAnalysis(model: WorkoutViewModel, exercises: List<Exercise>,
                 }
             }
         }
-        Button(onOpenWorkout, Modifier.fillMaxWidth().padding(vertical = 8.dp).heightIn(min = 56.dp),
+        Button(
+            onOpenWorkout, Modifier
+                .fillMaxWidth()
+                .padding(vertical = 8.dp)
+                .heightIn(min = 56.dp),
             shape = MaterialTheme.shapes.large) {
             Text(stringResource(R.string.analysis_view_workout), Modifier.weight(1f))
             Text("→")
@@ -140,7 +192,11 @@ private fun ExerciseComparisonChart(model: WorkoutViewModel, exercises: List<Exe
         "Add exercise", "Choose", available.map { it.id to it.name }
     ) { ids = ArrayList(ids + it) }
     for (exercise in chosen) Row(Modifier.fillMaxWidth()) {
-        Text(exercise.name, Modifier.weight(1f).padding(vertical = 12.dp))
+        Text(
+            exercise.name, Modifier
+                .weight(1f)
+                .padding(vertical = 12.dp)
+        )
         TextButton(onClick = { ids = ArrayList(ids - exercise.id) }) { Text("Remove") }
     }
     if (chosen.size < 2) {
@@ -182,14 +238,20 @@ private fun TrainingBreakdownRows(rows: List<TrainingBreakdown>, metric: GraphMe
     val max = ordered.first().value(metric)
     for (row in ordered) {
         val value = row.value(metric)
-        Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .padding(vertical = 6.dp)
+        ) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text(row.label, Modifier.weight(1f))
                 Text("${editableNumber(units.graphValue(metric, value))} ${units.graphUnit(metric)}")
             }
             LinearProgressIndicator(
                 progress = { if (max > 0) (value / max).toFloat().coerceIn(0f, 1f) else 0f },
-                modifier = Modifier.fillMaxWidth().padding(top = 4.dp)
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 4.dp)
             )
         }
     }
@@ -208,7 +270,11 @@ private fun <T> AnalysisExerciseChoice(label: String, value: String, options: Li
         AlertDialog(onDismissRequest = { open = false }, title = { Text(label) }, text = {
             Column {
                 OutlinedTextField(query, { query = it }, singleLine = true, label = { Text("Search exercises") })
-                LazyColumn(Modifier.fillMaxWidth().heightIn(max = 320.dp)) {
+                LazyColumn(
+                    Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 320.dp)
+                ) {
                     items(matches) { (id, title) ->
                         DropdownMenuItem(text = { Text(title) }, onClick = { open = false; onSelect(id) })
                     }

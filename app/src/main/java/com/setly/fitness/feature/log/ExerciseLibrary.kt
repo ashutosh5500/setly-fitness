@@ -1,17 +1,37 @@
 package com.setly.fitness.feature.log
 
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.setly.fitness.R
@@ -56,7 +76,9 @@ internal fun ExerciseLibrary(
         OutlinedTextField(
             value = search,
             onValueChange = onSearchChange,
-            modifier = Modifier.fillMaxWidth().padding(horizontal = horizontalPadding, vertical = 12.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = horizontalPadding, vertical = 12.dp),
             singleLine = true,
             label = { Text("Search exercises") },
             shape = RoundedCornerShape(16.dp),
@@ -67,7 +89,12 @@ internal fun ExerciseLibrary(
             }
         )
         if (matches.isEmpty()) {
-            Box(Modifier.weight(1f).fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
+            Box(
+                Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .padding(24.dp), contentAlignment = Alignment.Center
+            ) {
                 Text(
                     if (query.isEmpty()) "No exercises yet" else "No exercises match your search",
                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -75,7 +102,9 @@ internal fun ExerciseLibrary(
             }
         } else {
             LazyColumn(
-                modifier = Modifier.weight(1f).fillMaxWidth(),
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth(),
                 contentPadding = PaddingValues(start = horizontalPadding, end = horizontalPadding, bottom = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
@@ -120,7 +149,10 @@ internal fun ExerciseLibrary(
         }
         if (singleExercise != null) {
             Button(onClick = { onExerciseSelected(singleExercise) },
-                modifier = Modifier.fillMaxWidth().padding(horizontal = horizontalPadding, vertical = 8.dp).heightIn(min = 56.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = horizontalPadding, vertical = 8.dp)
+                    .heightIn(min = 56.dp),
                 shape = MaterialTheme.shapes.large) {
                 Text(stringResource(R.string.category_log_exercise), Modifier.weight(1f))
                 Text("→")
@@ -136,7 +168,9 @@ private fun CatalogueOverview(
     detail: String = stringResource(R.string.catalogue_browse)
 ) {
     Surface(
-        modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(bottom = 8.dp),
         shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surfaceContainer
     ) {
@@ -155,7 +189,9 @@ private fun LibraryRow(title: String, detail: String, enabled: Boolean = true, o
     Surface(
         onClick = onClick,
         enabled = enabled,
-        modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 64.dp),
         shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.surfaceContainer
     ) {
@@ -163,7 +199,11 @@ private fun LibraryRow(title: String, detail: String, enabled: Boolean = true, o
             Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column(Modifier.weight(1f).padding(end = 12.dp)) {
+            Column(
+                Modifier
+                    .weight(1f)
+                    .padding(end = 12.dp)
+            ) {
                 Text(title, style = MaterialTheme.typography.titleMedium)
                 Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }

@@ -14,8 +14,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -61,12 +61,23 @@ internal fun WelcomeScreen(saving: Boolean, onComplete: (AppTheme, UnitSystem) -
         val colors = MaterialTheme.colorScheme
         Surface(Modifier.fillMaxSize()) {
             Column(
-                Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 24.dp),
+                Modifier
+                    .fillMaxSize()
+                    .safeDrawingPadding()
+                    .padding(horizontal = 24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Column(Modifier.widthIn(max = 480.dp).fillMaxWidth().weight(1f)) {
+                Column(
+                    Modifier
+                        .widthIn(max = 480.dp)
+                        .fillMaxWidth()
+                        .weight(1f)
+                ) {
                     Column(
-                        Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(top = 32.dp, bottom = 24.dp),
+                        Modifier
+                            .weight(1f)
+                            .verticalScroll(rememberScrollState())
+                            .padding(top = 32.dp, bottom = 24.dp),
                         verticalArrangement = Arrangement.spacedBy(24.dp)
                     ) {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -142,7 +153,9 @@ private fun UnitChoice(units: UnitSystem, selected: Boolean, enabled: Boolean, o
         border = if (selected) BorderStroke(2.dp, colors.primary) else null
     ) {
         Row(
-            Modifier.fillMaxWidth().heightIn(min = 72.dp)
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = 72.dp)
                 .selectable(selected, enabled, Role.RadioButton, onClick = onSelect)
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -162,7 +175,12 @@ private fun UnitChoice(units: UnitSystem, selected: Boolean, enabled: Boolean, o
 
 @Composable
 private fun WelcomeAction(@StringRes label: Int, enabled: Boolean = true, onClick: () -> Unit) {
-    Button(onClick, Modifier.fillMaxWidth().heightIn(min = 56.dp), enabled = enabled,
+    Button(
+        onClick,
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp),
+        enabled = enabled,
         shape = MaterialTheme.shapes.large, contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp)) {
         Text(stringResource(label), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold)

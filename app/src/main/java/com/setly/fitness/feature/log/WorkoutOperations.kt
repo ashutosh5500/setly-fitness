@@ -1,11 +1,11 @@
 package com.setly.fitness.feature.log
 
+import dagger.hilt.android.scopes.ActivityRetainedScoped
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import dagger.hilt.android.scopes.ActivityRetainedScoped
 import javax.inject.Inject
 
 /** Serializes interactive writes, including restores that replace workout data. */

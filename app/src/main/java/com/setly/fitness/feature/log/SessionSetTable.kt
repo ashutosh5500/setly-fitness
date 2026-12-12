@@ -3,8 +3,20 @@ package com.setly.fitness.feature.log
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
-import androidx.compose.material3.*
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -12,8 +24,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.ui.unit.dp
 import com.setly.fitness.R
 import com.setly.fitness.domain.Exercise
@@ -54,11 +64,16 @@ internal fun LoggedSetRow(number: Int, lastTime: String?, exercise: Exercise, se
         if (editing) colors.primary else androidx.compose.ui.graphics.Color.Transparent,
         androidx.compose.animation.core.tween(FEEDBACK_MS), label = "Editing set"
     )
-    Column(Modifier.fillMaxWidth()
-        .background(colors.surfaceContainer, MaterialTheme.shapes.medium)
-        .border(2.dp, outline.value, MaterialTheme.shapes.medium)
-        .clickable(enabled = !busy, onClick = onSelect)) {
-        Row(Modifier.heightIn(min = 56.dp).padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .background(colors.surfaceContainer, MaterialTheme.shapes.medium)
+            .border(2.dp, outline.value, MaterialTheme.shapes.medium)
+            .clickable(enabled = !busy, onClick = onSelect)) {
+        Row(
+            Modifier
+                .heightIn(min = 56.dp)
+                .padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically) {
             Text(number.toString(), Modifier.width(32.dp), style = MaterialTheme.typography.titleMedium,
                 color = colors.onSurfaceVariant)

@@ -2,33 +2,62 @@ package com.setly.fitness.feature.log
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.DisplayMode
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberDatePickerState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import com.setly.fitness.R
-import com.setly.fitness.domain.WorkoutSet
-import com.setly.fitness.domain.settings.UnitSystem
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.setly.fitness.R
 import com.setly.fitness.domain.Exercise
+import com.setly.fitness.domain.WorkoutSet
+import com.setly.fitness.domain.settings.UnitSystem
 import kotlinx.coroutines.flow.Flow
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -122,7 +151,12 @@ internal fun WorkoutCalendar(
     }
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(Modifier.fillMaxSize()) {
-            Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 12.dp)) {
+            Column(
+                Modifier
+                    .fillMaxSize()
+                    .safeDrawingPadding()
+                    .padding(horizontal = 12.dp)
+            ) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text(if (setsForDay == null) title else stringResource(R.string.app_name), Modifier.weight(1f),
                         color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.headlineSmall)
@@ -132,7 +166,11 @@ internal fun WorkoutCalendar(
                     }
                     TextButton(onClick = onDismiss) { Text("Close") }
                 }
-                Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+                Column(
+                    Modifier
+                        .weight(1f)
+                        .verticalScroll(rememberScrollState())
+                ) {
                     if (setsForDay != null) Text(stringResource(R.string.calendar_title),
                         Modifier.padding(vertical = 12.dp), style = MaterialTheme.typography.displaySmall,
                         fontWeight = FontWeight.Bold)
@@ -170,7 +208,11 @@ internal fun WorkoutCalendar(
                             Text("No workouts match the selected filters.", modifier = Modifier.padding(vertical = 12.dp))
                         } else {
                             val formatter = DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL)
-                            LazyColumn(Modifier.fillMaxWidth().heightIn(max = 244.dp)) {
+                            LazyColumn(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(max = 244.dp)
+                            ) {
                                 items(selectableDates, key = { it.toEpochDay() }) { day ->
                                     TextButton(onClick = { onSelect(day) }, modifier = Modifier.fillMaxWidth()) {
                                         Text(day.format(formatter) + " · " + logged[day].orEmpty().joinToString())
@@ -197,7 +239,11 @@ internal fun WorkoutCalendar(
                         Row {
                             for (index in 0..6) {
                                 val weekday = weekStart.plus(index.toLong())
-                                Box(Modifier.weight(1f).height(28.dp), contentAlignment = Alignment.Center) {
+                                Box(
+                                    Modifier
+                                        .weight(1f)
+                                        .height(28.dp), contentAlignment = Alignment.Center
+                                ) {
                                     Text(weekday.getDisplayName(TextStyle.NARROW, locale))
                                 }
                             }
@@ -207,7 +253,12 @@ internal fun WorkoutCalendar(
                             Row {
                                 repeat(7) { column ->
                                     val day = week * 7 + column - start + 1
-                                    Box(Modifier.weight(1f).heightIn(min = 48.dp), contentAlignment = Alignment.Center) {
+                                    Box(
+                                        Modifier
+                                            .weight(1f)
+                                            .heightIn(min = 48.dp),
+                                        contentAlignment = Alignment.Center
+                                    ) {
                                         if (day in 1..month.lengthOfMonth()) {
                                             val dayDate = month.atDay(day)
                                             val dayCategories = logged[dayDate].orEmpty()
@@ -220,9 +271,19 @@ internal fun WorkoutCalendar(
                                                 border = if (selected) androidx.compose.foundation.BorderStroke(
                                                     1.dp, MaterialTheme.colorScheme.primary
                                                 ) else null,
-                                                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 2.dp)
-                                                    .selectable(selected, enabled = canOpen(dayDate), role = Role.Button, onClick = { selectDay(dayDate) })
-                                                    .semantics { contentDescription = if (hasWorkout) "$label, workout logged: ${dayCategories.joinToString()}" else label }
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .heightIn(min = 48.dp)
+                                                    .padding(horizontal = 2.dp)
+                                                    .selectable(
+                                                        selected,
+                                                        enabled = canOpen(dayDate),
+                                                        role = Role.Button,
+                                                        onClick = { selectDay(dayDate) })
+                                                    .semantics {
+                                                        contentDescription =
+                                                            if (hasWorkout) "$label, workout logged: ${dayCategories.joinToString()}" else label
+                                                    }
                                             ) {
                                                 Box(contentAlignment = Alignment.Center) {
                                                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -230,9 +291,14 @@ internal fun WorkoutCalendar(
                                                             else if (canOpen(dayDate)) MaterialTheme.colorScheme.onSurface
                                                             else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f))
                                                         Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                                                            if (hasWorkout) Box(Modifier.size(5.dp).background(
-                                                                if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.primary,
-                                                                CircleShape))
+                                                            if (hasWorkout) Box(
+                                                                Modifier
+                                                                    .size(5.dp)
+                                                                    .background(
+                                                                        if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.primary,
+                                                                        CircleShape
+                                                                    )
+                                                            )
                                                         }
                                                     }
                                                 }
@@ -257,7 +323,10 @@ internal fun WorkoutCalendar(
                             if (matching.isEmpty()) Text(stringResource(R.string.calendar_no_sessions))
                             matching.forEach { set ->
                                 val exercise = byId[set.exerciseId]
-                                Surface(Modifier.fillMaxWidth().padding(bottom = 6.dp),
+                                Surface(
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .padding(bottom = 6.dp),
                                     color = MaterialTheme.colorScheme.surfaceContainer, shape = MaterialTheme.shapes.medium) {
                                     Column(Modifier.padding(12.dp)) {
                                         exercise?.let { Text(it.name, style = MaterialTheme.typography.titleMedium) }
@@ -266,7 +335,11 @@ internal fun WorkoutCalendar(
                                 }
                             }
                             Button(onClick = { onSelect(selectedDate) },
-                                modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp).heightIn(min = 48.dp)) {
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 12.dp)
+                                    .heightIn(min = 48.dp)
+                            ) {
                                 Text(stringResource(R.string.calendar_open_day))
                             }
                             }

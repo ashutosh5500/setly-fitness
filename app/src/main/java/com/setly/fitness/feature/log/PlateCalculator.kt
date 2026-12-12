@@ -1,27 +1,49 @@
 package com.setly.fitness.feature.log
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.Button
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import com.setly.fitness.R
-import androidx.compose.ui.platform.LocalContext
-import androidx.core.content.edit
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.core.content.edit
+import com.setly.fitness.R
 import com.setly.fitness.domain.MAX_BAR_LOAD
 import com.setly.fitness.domain.MAX_PLATE_PAIRS
 import com.setly.fitness.domain.PlateLoad
@@ -36,14 +58,27 @@ import java.math.BigDecimal
 internal fun PlateCalculatorDialog(units: UnitSystem, enteredWeight: String, exerciseId: String, onDismiss: () -> Unit) {
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(Modifier.fillMaxSize()) {
-            Column(Modifier.fillMaxSize().safeDrawingPadding().imePadding()) {
-                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(
+                Modifier
+                    .fillMaxSize()
+                    .safeDrawingPadding()
+                    .imePadding()
+            ) {
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically
+                ) {
                     TextButton(onClick = onDismiss) { Text(stringResource(R.string.navigate_up)) }
                     Text(stringResource(R.string.app_name), Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall,
                         color = MaterialTheme.colorScheme.primary)
                 }
                 Box(Modifier.weight(1f)) { PlateCalculator(units, enteredWeight, exerciseId) }
-                Button(onDismiss, Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 8.dp).heightIn(min = 56.dp),
+                Button(
+                    onDismiss, Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 22.dp, vertical = 8.dp)
+                        .heightIn(min = 56.dp),
                     shape = MaterialTheme.shapes.large) { Text(stringResource(R.string.more_back_workout)) }
             }
         }
@@ -92,7 +127,10 @@ private fun PlateCalculator(units: UnitSystem, enteredWeight: String, exerciseId
     }
 
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+        Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Text(stringResource(R.string.workout_plate_calculator), style = MaterialTheme.typography.displaySmall,
@@ -119,7 +157,11 @@ private fun PlateCalculator(units: UnitSystem, enteredWeight: String, exerciseId
                 LinearProgressIndicator(Modifier.fillMaxWidth())
             } else {
                 Surface(color = MaterialTheme.colorScheme.surfaceContainer, shape = MaterialTheme.shapes.large) {
-                    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Column(
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
                         Text(stringResource(R.string.plate_load_title), style = MaterialTheme.typography.labelLarge)
                         Text("${formatPlateWeight(load.total)} $unit", style = MaterialTheme.typography.displaySmall,
                             color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
@@ -203,7 +245,11 @@ private fun BarbellPreview(perSide: List<PlateStock>) {
     )
     val count = perSide.sumOf { it.pairs }
     val largest = perSide.maxOfOrNull { it.weight } ?: 1
-    Canvas(Modifier.fillMaxWidth().height(88.dp)) {
+    Canvas(
+        Modifier
+            .fillMaxWidth()
+            .height(88.dp)
+    ) {
         val centerY = size.height / 2f
         val inset = size.width * 0.06f
         drawLine(shaft, Offset(inset, centerY), Offset(size.width - inset, centerY), strokeWidth = 4.dp.toPx())

@@ -3,10 +3,28 @@ package com.setly.fitness.feature.log
 import android.graphics.Paint
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.layout.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -15,16 +33,28 @@ import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.setly.fitness.domain.*
-import com.setly.fitness.domain.settings.*
+import com.setly.fitness.R
+import com.setly.fitness.domain.Exercise
+import com.setly.fitness.domain.ExerciseGraph
+import com.setly.fitness.domain.ExercisePersonalRecord
+import com.setly.fitness.domain.GraphGrouping
+import com.setly.fitness.domain.GraphMetric
+import com.setly.fitness.domain.GraphPoint
+import com.setly.fitness.domain.LogField
+import com.setly.fitness.domain.WorkoutSet
+import com.setly.fitness.domain.exerciseGraph
+import com.setly.fitness.domain.settings.UnitSystem
+import com.setly.fitness.domain.settings.displayWeight
+import com.setly.fitness.domain.settings.graphUnit
+import com.setly.fitness.domain.settings.graphValue
+import com.setly.fitness.domain.trendLine
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import androidx.compose.ui.res.stringResource
-import com.setly.fitness.R
 import java.time.LocalDate
 import java.util.Locale
 import kotlin.math.hypot
@@ -204,22 +234,32 @@ internal fun GraphPlot(graph: ExerciseGraph, metric: GraphMetric, unit: String, 
     }
     val foreground = MaterialTheme.colorScheme.onSurface
     val grid = foreground.copy(alpha = .18f)
-    Canvas(Modifier.fillMaxWidth().height(260.dp).semantics {
-        contentDescription = metric.title + ", " + graph.series.joinToString { series ->
-            series.label + ": " + series.points.take(20).joinToString { "${it.date} ${formatValue(it.value)}" }
-        }
-    }.pointerInput(graph, bottom, top) {
-        detectTapGestures { tap ->
-            val width = (size.width - left - right).coerceAtLeast(1f)
-            val height = (size.height - upper - lower).coerceAtLeast(1f)
-            val nearest = graph.series.flatMap { series -> series.points.map { point ->
-                val x = left + (point.date.toEpochDay() - firstDay).toFloat() / days * width
-                val y = upper + (1 - (point.value - bottom) / (top - bottom)).toFloat() * height
-                Triple(series.label, point, hypot(tap.x - x, tap.y - y))
-            } }.minByOrNull { it.third }
-            selection = nearest?.let { "${it.first}|${it.second.date}" }
-        }
-    }) {
+    Canvas(
+        Modifier
+            .fillMaxWidth()
+            .height(260.dp)
+            .semantics {
+                contentDescription = metric.title + ", " + graph.series.joinToString { series ->
+                    series.label + ": " + series.points.take(20)
+                        .joinToString { "${it.date} ${formatValue(it.value)}" }
+                }
+            }
+            .pointerInput(graph, bottom, top) {
+                detectTapGestures { tap ->
+                    val width = (size.width - left - right).coerceAtLeast(1f)
+                    val height = (size.height - upper - lower).coerceAtLeast(1f)
+                    val nearest = graph.series.flatMap { series ->
+                        series.points.map { point ->
+                            val x =
+                                left + (point.date.toEpochDay() - firstDay).toFloat() / days * width
+                            val y =
+                                upper + (1 - (point.value - bottom) / (top - bottom)).toFloat() * height
+                            Triple(series.label, point, hypot(tap.x - x, tap.y - y))
+                        }
+                    }.minByOrNull { it.third }
+                    selection = nearest?.let { "${it.first}|${it.second.date}" }
+                }
+            }) {
         val width = (size.width - left - right).coerceAtLeast(1f)
         val height = (size.height - upper - lower).coerceAtLeast(1f)
         fun position(point: GraphPoint) = Offset(

@@ -34,6 +34,10 @@ internal data class DriveSyncRevision(
 
 data class DriveSyncState(val anchorId: String?, val revision: String?, val digest: String?)
 
+enum class DriveSyncStage { Checking, Preparing, Uploading, Downloading, Applying, Finishing, Complete }
+
+data class DriveSyncProgress(val stage: DriveSyncStage, val percent: Int)
+
 enum class DriveSyncChoice { Automatic, KeepDevice, UseNewestDrive }
 
 sealed interface DriveSyncResult {
@@ -45,8 +49,26 @@ sealed interface DriveSyncResult {
 internal class DriveWorkoutSync(private val drive: DriveWorkoutBackup, private val backup: WorkoutBackup) {
     suspend fun sync(
         state: DriveSyncState, choice: DriveSyncChoice = DriveSyncChoice.Automatic,
-        confirmedConflict: DriveSyncResult.Conflict? = null
+        confirmedConflict: DriveSyncResult.Conflict? = null,
+        onProgress: (DriveSyncProgress) -> Unit = {}
     ): DriveSyncResult {
+        var last = DriveSyncProgress(DriveSyncStage.Checking, 0)
+        fun report(stage: DriveSyncStage, percent: Int) {
+            val next = DriveSyncProgress(stage, maxOf(last.percent, percent))
+            if (next.stage != last.stage || next.percent - last.percent >= 5) {
+                last = next
+                onProgress(next)
+            }
+        }
+
+        fun transfer(stage: DriveSyncStage, start: Int, end: Int): (Long, Long) -> Unit =
+            { bytes, total ->
+                if (total > 0) report(
+                    stage,
+                    start + ((end - start) * (bytes.toDouble() / total).coerceIn(0.0, 1.0)).toInt()
+                )
+            }
+        onProgress(last)
         state.anchorId?.let(drive::verifySyncAccount)
         val revisions = drive.listSyncSnapshots().associateBy { it.key }
         if (revisions.isEmpty() && state.anchorId != null) {
@@ -57,12 +79,21 @@ internal class DriveWorkoutSync(private val drive: DriveWorkoutBackup, private v
         val heads = revisions.filterKeys { it !in referenced }
         require(revisions.isEmpty() || heads.isNotEmpty()) { "Invalid Drive sync history." }
 
+        report(DriveSyncStage.Preparing, 15)
         val local = backup.syncPayload()
+        report(DriveSyncStage.Preparing, 30)
         val digest = local.sha256()
         val anchor = state.anchorId ?: heads.values.firstOrNull()?.fileId
         fun publish(bytes: ByteArray, contentDigest: String, parents: Set<String>): DriveSyncResult.Synced {
             val revision = DriveSyncRevision("", contentDigest, parents, null)
-            val file = drive.uploadSyncSnapshot(bytes, revision.description())
+            val start = last.percent
+            report(DriveSyncStage.Uploading, start)
+            val file = drive.uploadSyncSnapshot(
+                bytes,
+                revision.description(),
+                transfer(DriveSyncStage.Uploading, start, 90)
+            )
+            report(DriveSyncStage.Finishing, 95)
             return DriveSyncResult.Synced(DriveSyncState(anchor ?: file, revision.key, contentDigest))
         }
 
@@ -74,13 +105,22 @@ internal class DriveWorkoutSync(private val drive: DriveWorkoutBackup, private v
         if (choice != DriveSyncChoice.Automatic) {
             // The choices were made after seeing these particular local and remote revisions.
             if (confirmedConflict != conflict) return conflict
+            report(DriveSyncStage.Preparing, 35)
             for (revision in heads.values) drive.archiveSyncSnapshot(revision.fileId)
             if (choice == DriveSyncChoice.KeepDevice) return publish(local, digest, heads.keys)
             val newest = heads.values.maxWith(compareBy<DriveSyncRevision> { it.modified }.thenBy { it.key })
-            val snapshot = drive.download(newest.fileId, backup, newest.digest)
+            report(DriveSyncStage.Downloading, 40)
+            val snapshot = drive.download(
+                newest.fileId,
+                backup,
+                newest.digest,
+                transfer(DriveSyncStage.Downloading, 40, 65)
+            )
+            report(DriveSyncStage.Applying, 65)
             drive.upload(backup)
             if (!backup.restoreForSync(snapshot, digest)) return DriveSyncResult.LocalChanged
             val restored = backup.syncPayload()
+            report(DriveSyncStage.Preparing, 75)
             return publish(restored, restored.sha256(), heads.keys)
         }
 
@@ -90,7 +130,14 @@ internal class DriveWorkoutSync(private val drive: DriveWorkoutBackup, private v
         }
         if (state.revision == head.key) return publish(local, digest, setOf(head.key))
         if (state.digest == digest && state.revision in revisions) {
-            val snapshot = drive.download(head.fileId, backup, head.digest)
+            report(DriveSyncStage.Downloading, 35)
+            val snapshot = drive.download(
+                head.fileId,
+                backup,
+                head.digest,
+                transfer(DriveSyncStage.Downloading, 35, 80)
+            )
+            report(DriveSyncStage.Applying, 85)
             if (!backup.restoreForSync(snapshot, digest)) return DriveSyncResult.LocalChanged
             return DriveSyncResult.Synced(DriveSyncState(existingAnchor, head.key, head.digest))
         }

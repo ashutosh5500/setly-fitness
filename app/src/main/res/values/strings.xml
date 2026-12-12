@@ -326,4 +326,12 @@
     <string name="update_ready_message">Restart Setly when you’re ready to install the update.</string>
     <string name="update_restart">Restart now</string>
     <string name="update_restart_error">Could not install the update. Try again when you’re ready to restart.</string>
+    <string name="drive_sync_checking">Checking Google Drive</string>
+    <string name="drive_sync_preparing">Preparing workout data</string>
+    <string name="drive_sync_uploading">Uploading</string>
+    <string name="drive_sync_downloading">Downloading</string>
+    <string name="drive_sync_applying">Applying changes</string>
+    <string name="drive_sync_finishing">Finishing sync</string>
+    <string name="drive_sync_complete">Sync complete</string>
+    <string name="drive_sync_progress">%1$s · %2$d%%</string>
 </resources>

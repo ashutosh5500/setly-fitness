@@ -1,6 +1,17 @@
 package com.setly.fitness.feature.log
 
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -19,9 +30,30 @@ import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -33,8 +65,21 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.setly.fitness.R
-import com.setly.fitness.domain.*
-import com.setly.fitness.domain.settings.*
+import com.setly.fitness.domain.Exercise
+import com.setly.fitness.domain.LogField
+import com.setly.fitness.domain.RoutineDay
+import com.setly.fitness.domain.RoutineExercise
+import com.setly.fitness.domain.RoutineGroup
+import com.setly.fitness.domain.RoutineStartMode
+import com.setly.fitness.domain.RoutineTarget
+import com.setly.fitness.domain.WorkoutSet
+import com.setly.fitness.domain.settings.UnitSystem
+import com.setly.fitness.domain.settings.displayDistance
+import com.setly.fitness.domain.settings.displayWeight
+import com.setly.fitness.domain.settings.editableNumber
+import com.setly.fitness.domain.settings.fieldLabel
+import com.setly.fitness.domain.settings.storedDistance
+import com.setly.fitness.domain.settings.storedWeight
 import com.setly.fitness.ui.theme.ScreenEdgePadding
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -81,7 +126,10 @@ internal fun RoutineScreen(
         model.startRoutineDay(target.id, date, defaultStartMode(target)) { first -> onOpenExercise(first) }
     }
 
-    Column(Modifier.fillMaxSize().padding(horizontal = ScreenEdgePadding, vertical = 8.dp),
+    Column(
+        Modifier
+            .fillMaxSize()
+            .padding(horizontal = ScreenEdgePadding, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (routineId == null) {
             RoutineHeading(stringResource(R.string.workout_routines))
@@ -120,7 +168,10 @@ internal fun RoutineScreen(
                 }
             }
             OutlinedButton(onClick = { dialog = "newDay" }, enabled = !busy,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp), shape = MaterialTheme.shapes.large) {
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 56.dp), shape = MaterialTheme.shapes.large
+            ) {
                 Icon(Icons.Filled.Add, contentDescription = null)
                 Spacer(Modifier.width(8.dp))
                 Text(stringResource(R.string.routine_add_day), style = MaterialTheme.typography.titleMedium)
@@ -139,13 +190,19 @@ internal fun RoutineScreen(
             ))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 OutlinedButton(onClick = { dialog = "chooseExercise" }, enabled = !busy,
-                    modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 48.dp)
+                ) {
                     Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
                     Text(stringResource(R.string.routine_add_exercise))
                 }
                 TextButton(onClick = { dialog = "addFromWorkout" }, enabled = !busy,
-                    modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 48.dp)
+                ) {
                     Text(stringResource(R.string.routine_add_from_workout))
                 }
             }
@@ -260,7 +317,9 @@ internal fun RoutineScreen(
                             for (choice in choices) {
                                 TextButton(
                                     enabled = !busy,
-                                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .heightIn(min = 48.dp),
                                     onClick = { model.moveExerciseToRoutineDay(entry.id, choice.id, close) }
                                 ) { Text(choice.name, Modifier.weight(1f)) }
                             }
@@ -348,7 +407,11 @@ private fun RoutineHeading(
     actions: List<Pair<Int, () -> Unit>> = emptyList()
 ) {
     var menu by remember { mutableStateOf(false) }
-    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically
+    ) {
         Text(title, Modifier.weight(1f), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
         if (actions.isNotEmpty() && menuDescription != null) Box {
             IconButton(onClick = { menu = true }, enabled = !busy) {
@@ -364,7 +427,11 @@ private fun RoutineHeading(
 }
 
 private fun LazyListScope.routineEmpty(title: Int, hint: Int) = item(key = "routine-empty") {
-    Column(Modifier.fillMaxWidth().padding(vertical = 24.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .padding(vertical = 24.dp), verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
         Text(stringResource(title), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
         Text(stringResource(hint), style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -373,7 +440,10 @@ private fun LazyListScope.routineEmpty(title: Int, hint: Int) = item(key = "rout
 
 @Composable
 private fun RoutinePrimaryAction(label: String, icon: ImageVector, enabled: Boolean, onClick: () -> Unit) {
-    Button(onClick, Modifier.fillMaxWidth().heightIn(min = 56.dp), enabled = enabled,
+    Button(
+        onClick, Modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp), enabled = enabled,
         shape = MaterialTheme.shapes.large) {
         Icon(icon, contentDescription = null)
         Spacer(Modifier.width(8.dp))
@@ -390,7 +460,10 @@ private fun RoutineLink(name: String, detail: String, enabled: Boolean = true, o
         shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surfaceContainer
     ) {
-        Row(Modifier.heightIn(min = 64.dp).padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 12.dp),
+        Row(
+            Modifier
+                .heightIn(min = 64.dp)
+                .padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 12.dp),
             verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
@@ -492,10 +565,15 @@ private fun RoutineStartDialog(
                 }
                 RoutineStartMode.entries.filter { hasInstructions || it != RoutineStartMode.TEMPLATE }.forEach { option ->
                     Row(
-                        Modifier.fillMaxWidth().heightIn(min = 48.dp).selectable(
-                            selected = mode == option, enabled = !busy, role = androidx.compose.ui.semantics.Role.RadioButton,
-                            onClick = { mode = option }
-                        ),
+                        Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .selectable(
+                                selected = mode == option,
+                                enabled = !busy,
+                                role = androidx.compose.ui.semantics.Role.RadioButton,
+                                onClick = { mode = option }
+                            ),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         RadioButton(selected = mode == option, onClick = null, enabled = !busy)
@@ -553,10 +631,15 @@ private fun RoutineTargetDialog(
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 TargetInput(stringResource(R.string.routine_target_sets), count, busy, false) { count = it }
                 Row(
-                    Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(
-                        value = bySet, enabled = !busy, role = androidx.compose.ui.semantics.Role.Checkbox,
-                        onValueChange = { bySet = it }
-                    ),
+                    Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .toggleable(
+                            value = bySet,
+                            enabled = !busy,
+                            role = androidx.compose.ui.semantics.Role.Checkbox,
+                            onValueChange = { bySet = it }
+                        ),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Checkbox(checked = bySet, onCheckedChange = null, enabled = !busy)
@@ -689,7 +772,10 @@ private fun RoutineDayCard(name: String, exercises: List<String>, busy: Boolean,
                 style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             if (onStart != null) FilledTonalButton(onClick = onStart, enabled = !busy,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+            ) {
                 Icon(Icons.Filled.PlayArrow, contentDescription = null)
                 Spacer(Modifier.width(8.dp))
                 Text(stringResource(R.string.routine_start_day, name))

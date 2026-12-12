@@ -1,15 +1,36 @@
 package com.setly.fitness.feature.log
 
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.setly.fitness.domain.*
-import com.setly.fitness.domain.settings.*
+import com.setly.fitness.domain.Exercise
+import com.setly.fitness.domain.ExerciseType
+import com.setly.fitness.domain.LogField
+import com.setly.fitness.domain.WorkoutSet
+import com.setly.fitness.domain.settings.UnitSystem
+import com.setly.fitness.domain.settings.displayDistance
+import com.setly.fitness.domain.settings.displayWeight
+import com.setly.fitness.domain.settings.distanceUnit
+import com.setly.fitness.domain.settings.editableNumber
+import com.setly.fitness.domain.settings.weightUnit
 import java.util.UUID
 
 @Composable

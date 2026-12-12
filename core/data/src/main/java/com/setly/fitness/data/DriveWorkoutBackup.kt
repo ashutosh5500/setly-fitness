@@ -60,10 +60,22 @@ class DriveWorkoutBackup(
         return uploadPayload(payload.toByteArray(), metadata)
     }
 
-    internal fun uploadSyncSnapshot(payload: ByteArray, description: String): String =
-        uploadPayload(payload, JSONObject().put("name", SYNC_NAME).put("description", description))
+    internal fun uploadSyncSnapshot(
+        payload: ByteArray,
+        description: String,
+        onBytes: (Long, Long) -> Unit
+    ): String =
+        uploadPayload(
+            payload,
+            JSONObject().put("name", SYNC_NAME).put("description", description),
+            onBytes
+        )
 
-    private fun uploadPayload(payload: ByteArray, metadata: JSONObject): String {
+    private fun uploadPayload(
+        payload: ByteArray,
+        metadata: JSONObject,
+        onBytes: ((Long, Long) -> Unit)? = null
+    ): String {
         val boundary = UUID.randomUUID().toString()
         metadata.put("parents", org.json.JSONArray().put("appDataFolder"))
         val header = "--$boundary\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n$metadata\r\n" +
@@ -77,7 +89,15 @@ class DriveWorkoutBackup(
             connection.setFixedLengthStreamingMode(prefix.size + payload.size + suffix.size)
             connection.outputStream.use {
                 it.write(prefix)
-                it.write(payload)
+                if (onBytes == null) it.write(payload) else {
+                    var written = 0
+                    while (written < payload.size) {
+                        val length = minOf(64 * 1024, payload.size - written)
+                        it.write(payload, written, length)
+                        written += length
+                        onBytes(written.toLong(), payload.size.toLong())
+                    }
+                }
                 it.write(suffix)
             }
             connection.requireSuccess()
@@ -129,7 +149,10 @@ class DriveWorkoutBackup(
         return versions.values.toList()
     }
 
-    suspend fun download(fileId: String, backup: WorkoutBackup, expectedDigest: String? = null): PreparedWorkoutBackup {
+    suspend fun download(
+        fileId: String, backup: WorkoutBackup, expectedDigest: String? = null,
+        onBytes: ((Long, Long) -> Unit)? = null
+    ): PreparedWorkoutBackup {
         val digest = expectedDigest?.let { java.security.MessageDigest.getInstance("SHA-256") }
         val snapshot = backup.inspect {
             val connection = connect("$FILES/${Uri.encode(fileId)}?alt=media")
@@ -137,7 +160,21 @@ class DriveWorkoutBackup(
                 connection.requireSuccess()
                 val content = connection.inputStream
                 val checked = if (digest != null) java.security.DigestInputStream(content, digest) else content
+                val total = connection.getHeaderField("Content-Length")?.toLongOrNull() ?: -1L
                 object : java.io.FilterInputStream(checked) {
+                    private var received = 0L
+
+                    override fun read(): Int = super.read().also { if (it >= 0) countBytes(1) }
+
+                    override fun read(buffer: ByteArray, offset: Int, length: Int): Int =
+                        super.read(buffer, offset, length).also { if (it > 0) countBytes(it) }
+
+                    private fun countBytes(count: Int) {
+                        if (onBytes == null || total <= 0) return
+                        received += count
+                        onBytes(received, total)
+                    }
+
                     override fun close() {
                         try { super.close() } finally { connection.disconnect() }
                     }

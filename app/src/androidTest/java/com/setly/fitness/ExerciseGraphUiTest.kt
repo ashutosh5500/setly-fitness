@@ -4,9 +4,15 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
-import com.setly.fitness.domain.*
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextReplacement
+import com.setly.fitness.domain.Exercise
+import com.setly.fitness.domain.ExerciseType
+import com.setly.fitness.domain.WorkoutSet
 import com.setly.fitness.feature.log.HistoryChart
 import com.setly.fitness.ui.theme.SetlyTheme
 import org.junit.Rule

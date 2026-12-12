@@ -3,7 +3,9 @@ package com.setly.fitness
 import androidx.room.Room
 import androidx.test.platform.app.InstrumentationRegistry
 import com.setly.fitness.data.DriveSyncChoice
+import com.setly.fitness.data.DriveSyncProgress
 import com.setly.fitness.data.DriveSyncResult
+import com.setly.fitness.data.DriveSyncStage
 import com.setly.fitness.data.DriveSyncState
 import com.setly.fitness.data.DriveWorkoutBackup
 import com.setly.fitness.data.DriveWorkoutSync
@@ -36,25 +38,48 @@ class DriveWorkoutSyncTest {
             val syncA = DriveWorkoutSync(DriveWorkoutBackup("test", files::open), WorkoutBackup(dbA))
             val syncB = DriveWorkoutSync(DriveWorkoutBackup("test", files::open), WorkoutBackup(dbB))
             val disconnected = DriveSyncState(null, null, null)
-            var stateA = (syncA.sync(disconnected) as DriveSyncResult.Synced).state
+            val upload = mutableListOf<DriveSyncProgress>()
+            var stateA =
+                (syncA.sync(disconnected, onProgress = upload::add) as DriveSyncResult.Synced).state
+            assertTrue(upload.any { it.stage == DriveSyncStage.Uploading && it.percent > 30 })
+            assertTrue(upload.zipWithNext().all { (first, next) -> next.percent >= first.percent })
             var stateB = (syncB.sync(disconnected) as DriveSyncResult.Synced).state
             assertEquals(stateA.revision, stateB.revision)
 
             val day = LocalDate.of(2026, 11, 29)
             a.saveWorkoutComment(day, "From A")
             stateA = (syncA.sync(stateA) as DriveSyncResult.Synced).state
-            stateB = (syncB.sync(stateB) as DriveSyncResult.Synced).state
+            val download = mutableListOf<DriveSyncProgress>()
+            stateB =
+                (syncB.sync(stateB, onProgress = download::add) as DriveSyncResult.Synced).state
+            assertEquals(
+                listOf(35),
+                download.filter { it.stage == DriveSyncStage.Downloading }.map { it.percent })
+            assertTrue(download.any { it.stage == DriveSyncStage.Applying })
             assertEquals("From A", b.workoutComment(day).first())
 
             b.saveWorkoutComment(day, "B edited offline")
             a.saveWorkoutComment(day, "A also edited")
             stateA = (syncA.sync(stateA) as DriveSyncResult.Synced).state
-            val conflict = syncB.sync(stateB) as DriveSyncResult.Conflict
+            val conflictProgress = mutableListOf<DriveSyncProgress>()
+            val conflict =
+                syncB.sync(stateB, onProgress = conflictProgress::add) as DriveSyncResult.Conflict
+            assertTrue(conflictProgress.all { it.percent < 100 })
             assertEquals("B edited offline", b.workoutComment(day).first())
             assertEquals("A also edited", a.workoutComment(day).first())
             assertTrue(files.backups.isEmpty())
 
-            stateB = (syncB.sync(stateB, DriveSyncChoice.UseNewestDrive, conflict) as DriveSyncResult.Synced).state
+            files.reportDownloadSize = true
+            val resolution = mutableListOf<DriveSyncProgress>()
+            stateB = (syncB.sync(
+                stateB,
+                DriveSyncChoice.UseNewestDrive,
+                conflict,
+                resolution::add
+            ) as DriveSyncResult.Synced).state
+            assertTrue(resolution.any { it.stage == DriveSyncStage.Downloading && it.percent > 40 })
+            assertTrue(
+                resolution.zipWithNext().all { (first, next) -> next.percent >= first.percent })
             assertEquals("A also edited", b.workoutComment(day).first())
             assertTrue(files.backups.any { "B edited offline" in it })
             assertTrue(files.backups.any { "A also edited" in it })
@@ -74,6 +99,7 @@ class DriveWorkoutSyncTest {
         private data class File(val id: String, val description: String, val payload: String)
         private val revisions = mutableListOf<File>()
         val backups = mutableListOf<String>()
+        var reportDownloadSize = false
 
         fun open(address: String): HttpURLConnection = object : HttpURLConnection(URL(address)) {
             private val sent = ByteArrayOutputStream()
@@ -112,6 +138,9 @@ class DriveWorkoutSyncTest {
                 }
                 return 200
             }
+            override fun getHeaderField(name: String): String? =
+                if (reportDownloadSize && name == "Content-Length") response.toByteArray().size.toString() else null
+
             override fun getInputStream() = response.byteInputStream()
         }
     }

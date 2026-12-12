@@ -1,7 +1,6 @@
 package com.setly.fitness.feature.settings
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -35,13 +34,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -53,8 +52,8 @@ import com.setly.fitness.domain.settings.displayWeight
 import com.setly.fitness.domain.settings.editableNumber
 import com.setly.fitness.domain.settings.storedWeight
 import com.setly.fitness.domain.settings.weightUnit
-import com.setly.fitness.ui.theme.ReferenceAccent
 import com.setly.fitness.feature.log.contentEntrance
+import com.setly.fitness.ui.theme.ReferenceAccent
 import java.time.DayOfWeek
 import java.time.format.TextStyle
 import java.util.Locale
@@ -79,6 +78,7 @@ fun SettingsScreen(
     onDeleteWorkoutHistory: (() -> Unit)? = null,
     driveSyncEnabled: Boolean = false,
     driveSyncStatus: String = "",
+    driveSyncProgress: com.setly.fitness.data.DriveSyncProgress? = null,
     onDriveSync: (() -> Unit)? = null,
     onDisableDriveSync: (() -> Unit)? = null
 ) {
@@ -255,6 +255,33 @@ fun SettingsScreen(
                             R.string.settings_enable_drive_sync
                         ),
                         driveSyncStatus, !busy && !exporting, onDriveSync)
+                }
+                driveSyncProgress?.let { sync ->
+                    val percent = sync.percent.coerceIn(0, 100)
+                    val status = stringResource(
+                        when (sync.stage) {
+                            com.setly.fitness.data.DriveSyncStage.Checking -> R.string.drive_sync_checking
+                            com.setly.fitness.data.DriveSyncStage.Preparing -> R.string.drive_sync_preparing
+                            com.setly.fitness.data.DriveSyncStage.Uploading -> R.string.drive_sync_uploading
+                            com.setly.fitness.data.DriveSyncStage.Downloading -> R.string.drive_sync_downloading
+                            com.setly.fitness.data.DriveSyncStage.Applying -> R.string.drive_sync_applying
+                            com.setly.fitness.data.DriveSyncStage.Finishing -> R.string.drive_sync_finishing
+                            com.setly.fitness.data.DriveSyncStage.Complete -> R.string.drive_sync_complete
+                        }
+                    )
+                    Column(
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 8.dp)
+                    ) {
+                        Text(stringResource(R.string.drive_sync_progress, status, percent))
+                        LinearProgressIndicator(
+                            progress = { percent / 100f },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 8.dp)
+                        )
+                    }
                 }
                 if (driveSyncEnabled && onDisableDriveSync != null) {
                     SettingRow(

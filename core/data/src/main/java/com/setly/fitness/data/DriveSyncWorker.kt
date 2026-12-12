@@ -10,6 +10,7 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import androidx.work.await
+import androidx.work.workDataOf
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import kotlinx.coroutines.CancellationException
@@ -21,6 +22,8 @@ import java.io.IOException
 import java.util.concurrent.TimeUnit
 
 const val DRIVE_SYNC_WORK = "setly-continuous-drive-sync"
+const val DRIVE_SYNC_PROGRESS_STAGE = "sync-stage"
+const val DRIVE_SYNC_PROGRESS_PERCENT = "sync-percent"
 const val DRIVE_SYNC_STATUS = "sync-status"
 private const val ANCHOR = "anchor"
 private const val REVISION = "revision"
@@ -32,14 +35,20 @@ fun driveSyncPreferences(context: Context) =
 
 suspend fun runDriveSync(
     context: Context, token: String, backup: WorkoutBackup, choice: DriveSyncChoice,
-    conflict: DriveSyncResult.Conflict? = null, background: Boolean = false
+    conflict: DriveSyncResult.Conflict? = null, background: Boolean = false,
+    onProgress: (DriveSyncProgress) -> Unit = {}
 ): DriveSyncResult = withContext(Dispatchers.IO) {
     syncLock.withLock {
         val prefs = driveSyncPreferences(context)
         val anchor = prefs.getString(ANCHOR, null)
         if (background && anchor == null) return@withLock DriveSyncResult.LocalChanged
         val state = DriveSyncState(anchor, prefs.getString(REVISION, null), prefs.getString(DIGEST, null))
-        val result = DriveWorkoutSync(DriveWorkoutBackup(token), backup).sync(state, choice, conflict)
+        val result = DriveWorkoutSync(DriveWorkoutBackup(token), backup).sync(
+            state,
+            choice,
+            conflict,
+            onProgress
+        )
         val update = prefs.edit()
         when (result) {
             is DriveSyncResult.Synced -> update.putString(ANCHOR, result.state.anchorId)
@@ -82,15 +91,40 @@ class DriveSyncWorker @AssistedInject constructor(
         val context = applicationContext
         val prefs = driveSyncPreferences(context)
         try {
+            setProgress(
+                workDataOf(
+                    DRIVE_SYNC_PROGRESS_STAGE to DriveSyncStage.Checking.name,
+                    DRIVE_SYNC_PROGRESS_PERCENT to 0
+                )
+            )
             val authorization = authorizeDriveBackup(context)
             val token = authorization.accessToken
             if (authorization.hasResolution() || token.isNullOrBlank() || DRIVE_BACKUP_SCOPE !in authorization.grantedScopes) {
                 prefs.edit().putString(DRIVE_SYNC_STATUS, "reconnect").apply()
                 return Result.failure()
             }
-            return when (runDriveSync(context, token, backup, DriveSyncChoice.Automatic, background = true)) {
+            return when (runDriveSync(
+                context, token, backup, DriveSyncChoice.Automatic, background = true,
+                onProgress = { progress ->
+                    setProgressAsync(
+                        workDataOf(
+                            DRIVE_SYNC_PROGRESS_STAGE to progress.stage.name,
+                            DRIVE_SYNC_PROGRESS_PERCENT to progress.percent
+                        )
+                    )
+                })) {
                 DriveSyncResult.LocalChanged -> Result.retry()
-                else -> Result.success()
+                is DriveSyncResult.Conflict -> Result.success()
+                is DriveSyncResult.Synced -> {
+                    setProgress(
+                        workDataOf(
+                            DRIVE_SYNC_PROGRESS_STAGE to DriveSyncStage.Complete.name,
+                            DRIVE_SYNC_PROGRESS_PERCENT to 100
+                        )
+                    )
+                    kotlinx.coroutines.delay(650)
+                    Result.success()
+                }
             }
         } catch (cancelled: CancellationException) {
             throw cancelled

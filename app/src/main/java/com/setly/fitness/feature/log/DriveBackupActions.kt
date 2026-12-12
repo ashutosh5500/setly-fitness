@@ -5,37 +5,49 @@ import android.content.SharedPreferences
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.runtime.*
+import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.foundation.layout.Column
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
-import com.google.android.gms.auth.api.identity.AuthorizationResult
-import com.google.android.gms.auth.api.identity.Identity
-import com.google.android.gms.common.api.ApiException
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
-import com.setly.fitness.data.DRIVE_BACKUP_WORK
+import com.google.android.gms.auth.api.identity.AuthorizationResult
+import com.google.android.gms.auth.api.identity.Identity
+import com.google.android.gms.common.api.ApiException
+import com.setly.fitness.data.DRIVE_BACKUP_SCOPE
 import com.setly.fitness.data.DRIVE_BACKUP_STATUS
+import com.setly.fitness.data.DRIVE_BACKUP_WORK
+import com.setly.fitness.data.DRIVE_SYNC_PROGRESS_PERCENT
+import com.setly.fitness.data.DRIVE_SYNC_PROGRESS_STAGE
+import com.setly.fitness.data.DRIVE_SYNC_STATUS
+import com.setly.fitness.data.DRIVE_SYNC_WORK
+import com.setly.fitness.data.DriveSyncChoice
+import com.setly.fitness.data.DriveSyncProgress
+import com.setly.fitness.data.DriveSyncResult
+import com.setly.fitness.data.DriveSyncStage
+import com.setly.fitness.data.authorizeDriveBackup
 import com.setly.fitness.data.driveBackupPreferences
+import com.setly.fitness.data.driveSyncPreferences
+import com.setly.fitness.data.scheduleDriveBackup
+import com.setly.fitness.data.stopDriveSync
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
-import com.setly.fitness.data.authorizeDriveBackup
-import com.setly.fitness.data.scheduleDriveBackup
-import com.setly.fitness.data.DRIVE_BACKUP_SCOPE
-import com.setly.fitness.data.DRIVE_SYNC_WORK
-import com.setly.fitness.data.DRIVE_SYNC_STATUS
-import com.setly.fitness.data.DriveSyncChoice
-import com.setly.fitness.data.DriveSyncResult
-import com.setly.fitness.data.driveSyncPreferences
-import com.setly.fitness.data.stopDriveSync
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.CancellationException
 
 private enum class DriveAction { UPLOAD, RESTORE, ENABLE_DAILY, SYNC, SYNC_KEEP, SYNC_REMOTE }
 
@@ -48,6 +60,7 @@ internal data class DriveBackupActions(
     val toggleDaily: () -> Unit,
     val syncEnabled: Boolean,
     val syncStatus: String,
+    val syncProgress: DriveSyncProgress?,
     val sync: () -> Unit,
     val disableSync: () -> Unit
 )
@@ -62,8 +75,17 @@ internal fun rememberDriveBackupActions(model: BackupViewModel, onNotice: (Strin
     val dailyEnabled = work.any { !it.state.isFinished }
     val scope = rememberCoroutineScope()
     val syncJobs = remember(manager) { manager.getWorkInfosForUniqueWorkFlow(DRIVE_SYNC_WORK) }
-    val syncEnabled = syncJobs.collectAsStateWithLifecycle(initialValue = emptyList<WorkInfo>())
-        .value.any { !it.state.isFinished }
+    val syncWork by syncJobs.collectAsStateWithLifecycle(initialValue = emptyList<WorkInfo>())
+    val syncEnabled = syncWork.any { !it.state.isFinished }
+    val manualProgress by model.syncProgress.collectAsStateWithLifecycle()
+    val scheduledProgress =
+        syncWork.firstOrNull { it.state == WorkInfo.State.RUNNING }?.progress?.let { data ->
+            val stage = DriveSyncStage.entries.firstOrNull {
+                it.name == data.getString(DRIVE_SYNC_PROGRESS_STAGE)
+            }
+                ?: DriveSyncStage.Checking
+            DriveSyncProgress(stage, data.getInt(DRIVE_SYNC_PROGRESS_PERCENT, 0))
+        }
     val syncPreferences = remember(context) { driveSyncPreferences(context.applicationContext) }
     var currentSyncStatus by remember(syncPreferences) { mutableStateOf(syncPreferences.getString(DRIVE_SYNC_STATUS, null)) }
     DisposableEffect(syncPreferences) {
@@ -211,6 +233,7 @@ internal fun rememberDriveBackupActions(model: BackupViewModel, onNotice: (Strin
         },
         syncEnabled = syncEnabled,
         syncStatus = syncStatus,
+        syncProgress = manualProgress ?: scheduledProgress,
         sync = { request = DriveAction.SYNC },
         disableSync = {
             scope.launch {

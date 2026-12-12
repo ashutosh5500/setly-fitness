@@ -1,14 +1,38 @@
 package com.setly.fitness.feature.log
 
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.VerticalDivider
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
@@ -17,14 +41,14 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.setly.fitness.domain.Exercise
 import com.setly.fitness.domain.MAX_GRID_REPS
-import com.setly.fitness.domain.RepMaxRecord
 import com.setly.fitness.domain.RepMaxFavourite
-import java.util.UUID
+import com.setly.fitness.domain.RepMaxRecord
 import com.setly.fitness.domain.repMaxCells
 import com.setly.fitness.domain.settings.UnitSystem
 import com.setly.fitness.domain.settings.displayWeight
 import com.setly.fitness.domain.settings.editableNumber
 import com.setly.fitness.domain.settings.weightUnit
+import java.util.UUID
 
 private val cellHeight = 56.dp
 
@@ -64,7 +88,11 @@ internal fun RepMaxGridScreen(model: WorkoutViewModel, exercises: List<Exercise>
         shown.associate { it.id to repMaxCells(grouped[it.id].orEmpty(), reps) }
     }
 
-    Column(Modifier.fillMaxSize().padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(
+        Modifier
+            .fillMaxSize()
+            .padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(enabled = appliedDefault && candidates.isNotEmpty(), onClick = { filterDialog = "exercise" }) { Text("Exercises") }
             OutlinedButton(enabled = appliedDefault && result?.isNotEmpty() == true, onClick = { filterDialog = "reps" }) { Text("Rep counts") }
@@ -74,7 +102,11 @@ internal fun RepMaxGridScreen(model: WorkoutViewModel, exercises: List<Exercise>
         else if (result.isEmpty()) Text("Log a completed weight-and-reps set to see your rep maxes.")
         else if (shown.isEmpty()) Text("No exercises match your selection.")
         else {
-            Row(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+            Row(
+                Modifier
+                    .weight(1f)
+                    .verticalScroll(rememberScrollState())
+            ) {
                 Column(Modifier.width(144.dp)) {
                     RepMaxLabel("Exercise", header = true)
                     for (exercise in shown) RepMaxLabel(exercise.name)
@@ -87,7 +119,11 @@ internal fun RepMaxGridScreen(model: WorkoutViewModel, exercises: List<Exercise>
                             for (exercise in shown) {
                                 val record = cells[exercise.id]?.get(columnIndex)
                                 if (record == null) RepMaxLabel("—")
-                                else TextButton(onClick = { detail = count to record }, modifier = Modifier.fillMaxWidth().height(cellHeight)) {
+                                else TextButton(
+                                    onClick = { detail = count to record }, modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(cellHeight)
+                                ) {
                                     Text(editableNumber(units.displayWeight(record.weightKg)), maxLines = 1)
                                 }
                             }
@@ -167,7 +203,9 @@ internal fun RepMaxGridScreen(model: WorkoutViewModel, exercises: List<Exercise>
 @Composable
 private fun RepMaxLabel(text: String, header: Boolean = false) {
     Surface(
-        modifier = Modifier.fillMaxWidth().height(cellHeight),
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(cellHeight),
         color = if (header) MaterialTheme.colorScheme.surfaceContainer else MaterialTheme.colorScheme.surface
     ) {
         Box(Modifier.padding(horizontal = 8.dp), contentAlignment = Alignment.CenterStart) {
@@ -195,9 +233,14 @@ private fun RepMaxExerciseDialog(
                 }
                 for (exercise in candidates) {
                     val selected = exercise.id in checked
-                    Row(Modifier.fillMaxWidth().toggleable(selected, role = Role.Checkbox) {
-                        checked = ArrayList(if (it) checked + exercise.id else checked - exercise.id)
-                    }.heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .toggleable(selected, role = Role.Checkbox) {
+                                checked =
+                                    ArrayList(if (it) checked + exercise.id else checked - exercise.id)
+                            }
+                            .heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
                         Checkbox(selected, onCheckedChange = null)
                         Text(exercise.name, Modifier.padding(start = 8.dp))
                     }
