@@ -36,6 +36,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -81,6 +83,9 @@ fun SettingsScreen(
     onDisableDriveSync: (() -> Unit)? = null
 ) {
     var dialog by rememberSaveable { mutableStateOf<String?>(null) }
+    val context = LocalContext.current
+    val uriHandler = LocalUriHandler.current
+    val privacyUrl = stringResource(R.string.settings_privacy_policy_url)
     var backupsOpen by rememberSaveable { mutableStateOf(false) }
     val sectionMotion = Modifier.contentEntrance(backupsOpen, 180) { _, opening -> if (opening) 1 else -1 }
     if (backupsOpen) {
@@ -139,6 +144,14 @@ fun SettingsScreen(
                 .padding(horizontal = 16.dp)) {
                 Text(stringResource(R.string.settings_title), Modifier.padding(vertical = 12.dp),
                     style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Bold)
+                SettingRow(stringResource(R.string.settings_privacy_policy), privacyUrl, true) {
+                    try {
+                        uriHandler.openUri(privacyUrl)
+                    } catch (_: IllegalArgumentException) {
+                        android.widget.Toast.makeText(context, R.string.settings_privacy_policy_open_error,
+                            android.widget.Toast.LENGTH_SHORT).show()
+                    }
+                }
                 StorageSummary(stringResource(R.string.storage_heading), stringResource(R.string.storage_on_device),
                     stringResource(R.string.storage_offline))
                 if (onBackup != null || onRestore != null || onDriveBackup != null || onDriveRestore != null) {
