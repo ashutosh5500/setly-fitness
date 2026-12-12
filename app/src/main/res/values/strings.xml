@@ -318,4 +318,12 @@
     <string name="settings_privacy_policy">Privacy policy</string>
     <string name="settings_privacy_policy_url" translatable="false">https://ashutosh5500.github.io/setly-fitness/privacy/</string>
     <string name="settings_privacy_policy_open_error">Could not open the privacy policy. Open it in your browser.</string>
+    <string name="update_available_title">Update available</string>
+    <string name="update_available_message">A new version of Setly is available. You can keep using the app while it downloads.</string>
+    <string name="update_start">Update</string>
+    <string name="update_later">Later</string>
+    <string name="update_ready_title">Update ready</string>
+    <string name="update_ready_message">Restart Setly when you’re ready to install the update.</string>
+    <string name="update_restart">Restart now</string>
+    <string name="update_restart_error">Could not install the update. Try again when you’re ready to restart.</string>
 </resources>

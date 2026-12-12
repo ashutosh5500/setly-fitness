@@ -50,6 +50,7 @@ class MainActivity : ComponentActivity() {
     private val model: WorkoutViewModel by viewModels()
     private val backupModel: BackupViewModel by viewModels()
 
+    private lateinit var playUpdatePrompt: PlayUpdatePrompt
     private var timerOpenRequested by mutableStateOf(false)
     private val notificationRefresh = MutableStateFlow(0)
     private val timerPermission =
@@ -61,6 +62,8 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        playUpdatePrompt = PlayUpdatePrompt(this, savedInstanceState?.getBundle("playUpdatePrompt"))
+        lifecycle.addObserver(playUpdatePrompt)
         val notifications = WorkoutTimerNotifications(this)
         if (savedInstanceState == null) timerOpenRequested =
             intent?.action == openWorkoutTimerAction
@@ -119,6 +122,7 @@ class MainActivity : ComponentActivity() {
                     )
 
                 }
+                if (current?.onboardingComplete == true && settingsError == null) playUpdatePrompt.Dialog()
                 settingsError?.let { message ->
                     AlertDialog(
                         onDismissRequest = { if (current != null) preferences.clearError() },
@@ -132,6 +136,11 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBundle("playUpdatePrompt", playUpdatePrompt.saveState())
     }
 
     override fun onNewIntent(intent: Intent) {
