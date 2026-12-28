@@ -78,7 +78,7 @@ internal fun WorkoutCalendar(
     choosingDestination: Boolean = false,
     showGuide: Boolean = false,
     guideBusy: Boolean = false,
-    weekStart: DayOfWeek = DayOfWeek.SUNDAY,
+    weekStart: DayOfWeek = DayOfWeek.MONDAY,
     onDismissGuide: () -> Unit = {},
     titleOverride: String? = null,
     setsForDay: ((LocalDate) -> Flow<List<WorkoutSet>>)? = null,

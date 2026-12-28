@@ -28,6 +28,8 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
@@ -169,6 +171,11 @@ class WorkoutViewModel @Inject internal constructor(
 
     internal fun trainingBreakdown(start: LocalDate?, end: LocalDate, category: String?, exerciseId: String?,
         byExercise: Boolean) = repository.trainingBreakdown(start, end, category, exerciseId, byExercise)
+
+    fun streak(today: LocalDate, settings: AppSettings) =
+        repository.trainingTotals(null, today, null, null)
+            .map { rows -> com.setly.fitness.domain.workoutStreak(rows.map { it.date }, today, settings) }
+            .flowOn(Dispatchers.Default)
 
     fun workoutCategories(category: String?, exerciseId: String?) = repository.workoutCategories(category, exerciseId)
     val history = selectedId.flatMapLatest { repository.history(it) }

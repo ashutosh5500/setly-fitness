@@ -13,6 +13,10 @@ import androidx.compose.ui.test.isDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -117,6 +121,13 @@ class WorkoutFlowTest {
             compose.onNodeWithText("62.5 kg × 8").assertDoesNotExist()
             compose.onNodeWithContentDescription("Previous Day").performClick()
             compose.waitUntil(5000) { compose.onAllNodesWithText("62.5 kg × 8").fetchSemanticsNodes().isNotEmpty() }
+            compose.onNodeWithText("week streak", substring = true).assertIsDisplayed()
+            compose.onRoot().performTouchInput { swipeLeft() }
+            compose.waitUntil(5000) { compose.onAllNodesWithText("No sets yet").fetchSemanticsNodes().isNotEmpty() }
+            compose.onNodeWithText("week streak", substring = true).assertIsDisplayed()
+            compose.onRoot().performTouchInput { swipeRight() }
+            compose.waitUntil(5000) { compose.onAllNodesWithText("62.5 kg × 8").fetchSemanticsNodes().isNotEmpty() }
+            compose.onNodeWithText("week streak", substring = true).assertIsDisplayed()
         } finally { db.close() }
     }
 

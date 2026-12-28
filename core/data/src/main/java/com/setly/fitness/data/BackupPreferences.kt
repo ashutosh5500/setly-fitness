@@ -13,6 +13,9 @@ internal fun AppSettings.toBackupJson(): JSONObject = JSONObject()
     .put("showCompletedSets", showCompletedSets)
     .put("keepScreenOn", keepScreenOn)
     .put("weightIncrementKg", weightIncrementKg)
+    .put("streakGoals", JSONObject().apply {
+        streakGoals.toSortedMap().forEach { (date, goal) -> put(date.toString(), goal) }
+    })
     .put("firstDayOfWeek", firstDayOfWeek.name)
     .put("workoutTimerAutoStart", workoutTimerAutoStart)
     .put("workoutTimerAutoStop", workoutTimerAutoStop)
@@ -40,6 +43,11 @@ internal fun JSONObject.toBackupSettings(): AppSettings {
         showCompletedSets = optBoolean("showCompletedSets", defaults.showCompletedSets),
         keepScreenOn = optBoolean("keepScreenOn", defaults.keepScreenOn),
         weightIncrementKg = increment,
+        streakGoals = optJSONObject("streakGoals")?.let { goals ->
+            goals.keys().asSequence().associate { key ->
+                java.time.LocalDate.parse(key) to goals.getInt(key).also { require(it in 2..6) }
+            }
+        }.orEmpty(),
         firstDayOfWeek = DayOfWeek.valueOf(optString("firstDayOfWeek", defaults.firstDayOfWeek.name)),
         workoutTimerAutoStart = optBoolean("workoutTimerAutoStart", defaults.workoutTimerAutoStart),
         workoutTimerAutoStop = optBoolean("workoutTimerAutoStop", defaults.workoutTimerAutoStop),

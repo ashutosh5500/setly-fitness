@@ -101,7 +101,7 @@ internal fun RoutineScreen(
     busy: Boolean,
     routineId: String?,
     dayId: String?,
-    weekStart: DayOfWeek = DayOfWeek.SUNDAY,
+    weekStart: DayOfWeek = DayOfWeek.MONDAY,
     onRoutine: (String?) -> Unit,
     onDay: (String?) -> Unit,
     onOpenExercise: (String) -> Unit

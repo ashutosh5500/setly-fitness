@@ -28,14 +28,14 @@ internal fun <T> Modifier.contentEntrance(
 ): Modifier {
     var previous by remember { mutableStateOf(target) }
     var travel by remember { mutableIntStateOf(0) }
-    val progress = remember { Animatable(1f) }
+    // The new content must start at its entrance position on the very first frame.
+    val progress = remember(target) { Animatable(if (previous == target) 1f else 0f) }
     val distance = with(LocalDensity.current) { 24.dp.toPx() } *
         if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1 else 1
     LaunchedEffect(target) {
         if (previous != target) {
             travel = direction(previous, target).coerceIn(-1, 1)
             previous = target
-            progress.snapTo(0f)
             progress.animateTo(1f, tween(if (travel == 0) 140 else duration))
         }
     }

@@ -15,7 +15,7 @@ data class AppSettings(
     val keepScreenOn: Boolean = false,
     val weightIncrementKg: Double = 2.5,
     val dismissedGuides: Set<String> = emptySet(),
-    val firstDayOfWeek: DayOfWeek = DayOfWeek.SUNDAY,
+    val firstDayOfWeek: DayOfWeek = DayOfWeek.MONDAY,
     val workoutTimerAutoStart: Boolean = false,
     val workoutTimerAutoStop: Boolean = false,
     val copyWorkoutTime: Boolean = false,
@@ -30,7 +30,8 @@ data class AppSettings(
     val showHomeCategoryColors: Boolean = false,
     val showHomeSetCounts: Boolean = false,
     val skipEmptyWorkoutDays: Boolean = false,
-    val confirmExit: Boolean = false
+    val confirmExit: Boolean = false,
+    val streakGoals: Map<java.time.LocalDate, Int> = emptyMap()
 )
 
 interface SettingsRepository {

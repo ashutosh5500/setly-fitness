@@ -131,7 +131,12 @@ fun WorkoutScreen(model: WorkoutViewModel, settings: AppSettings = AppSettings()
     var groupSeedId by rememberSaveable(dateText) { mutableStateOf<String?>(null) }
     val history = observedHistory.filter { it.exerciseId == selectedId }
     val selected = exercises.find { it.id == selectedId }
+    var streakCandidate by rememberSaveable { mutableStateOf<String?>(null) }
+    var celebratedWeek by rememberSaveable { mutableStateOf<String?>(null) }
     fun onSetLogged(exerciseId: String): String? {
+        if (date == LocalDate.now() && loadedSets != null && sets.none { it.completed }) {
+            streakCandidate = date.toString()
+        }
         val group = workoutGroups.firstOrNull { exerciseId in it.exerciseIds }
         val logged = sets.map { it.exerciseId }.toSet()
         val available = exercises.filterNot { it.archived }.map { it.id }.toSet()
@@ -595,8 +600,15 @@ fun WorkoutScreen(model: WorkoutViewModel, settings: AppSettings = AppSettings()
                 "home" -> {
                     val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
                     var drag by remember { mutableFloatStateOf(0f) }
+                    // Keep the history subscription alive across day changes and lazy item disposal.
+                    val today = rememberStreakToday()
+                    val streakFlow = remember(model, today, settings.firstDayOfWeek, settings.streakGoals) {
+                        model.streak(today, settings)
+                    }
+                    val streak by streakFlow.collectAsStateWithLifecycle(initialValue = null)
                     val totalsFlow = remember(model, date) { model.trainingTotals(date, date, null, null) }
-                    val totals by key(date) { totalsFlow.collectAsStateWithLifecycle(initialValue = emptyList()) }
+                    val totals by key(date) { totalsFlow.collectAsStateWithLifecycle(initialValue = null) }
+                    val ready = loadedSets != null && totals != null && streak != null
                     Column(Modifier
                         .fillMaxSize()
                         .pointerInput(dateText, settings.skipEmptyWorkoutDays, rtl) {
@@ -615,8 +627,8 @@ fun WorkoutScreen(model: WorkoutViewModel, settings: AppSettings = AppSettings()
                             )
                         }) {
                         var lastReadyDate by remember { mutableStateOf(date) }
-                        if (loadedSets != null) androidx.compose.runtime.SideEffect { lastReadyDate = date }
-                        val visibleDate = if (loadedSets == null) lastReadyDate else date
+                        if (ready) androidx.compose.runtime.SideEffect { lastReadyDate = date }
+                        val visibleDate = if (ready) date else lastReadyDate
                         TodayHeader(visibleDate, directionalDayChange,
                             { directionalDayChange = true; model.moveDate(-1, settings.skipEmptyWorkoutDays) },
                             { directionalDayChange = true; model.moveDate(1, settings.skipEmptyWorkoutDays) }, { calendar = true })
@@ -624,12 +636,12 @@ fun WorkoutScreen(model: WorkoutViewModel, settings: AppSettings = AppSettings()
                             Modifier
                                 .weight(1f)
                                 .fillMaxWidth()
-                                .holdDayWhileLoading(loadedSets != null)
+                                .holdDayWhileLoading(ready)
                                 .contentEntrance(
                                     visibleDate,
                                     200
                                 ) { old, new -> if (directionalDayChange) new.compareTo(old) else 0 }) {
-                        if (loadedSets != null) workoutTiming?.let { WorkoutElapsed(it) { timingDialogDay = dateText } }
+                        if (ready) workoutTiming?.let { WorkoutElapsed(it) { timingDialogDay = dateText } }
                         val setsByExercise = remember(sets) { sets.groupBy { it.exerciseId } }
                         val header: @Composable () -> Unit = {
                             Column(
@@ -637,13 +649,20 @@ fun WorkoutScreen(model: WorkoutViewModel, settings: AppSettings = AppSettings()
                                     .fillMaxWidth()
                                     .padding(horizontal = ScreenEdgePadding, vertical = 8.dp),
                                 verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                if (sets.isNotEmpty()) TodaySummary(sets.size, setsByExercise.size, totals.firstOrNull(), settings.unitSystem)
+                                WeeklyStreakCard(
+                                    requireNotNull(streak), today, visibleDate, settings, settingsBusy || busy, onSettingsChange,
+                                    streakCandidate, celebratedWeek
+                                ) { earnedWeek ->
+                                    streakCandidate = null
+                                    if (earnedWeek != null) celebratedWeek = earnedWeek
+                                }
+                                if (sets.isNotEmpty()) TodaySummary(sets.size, setsByExercise.size, totals?.firstOrNull(), settings.unitSystem)
                                 comment?.takeIf { it.isNotBlank() }?.let { text ->
                                     WorkoutCommentPreview(text, onClick = { editingComment = true })
                                 }
                             }
                         }
-                        if (loadedSets == null) {
+                        if (!ready) {
                             Spacer(Modifier.weight(1f))
                         } else if (sets.isEmpty()) {
                             LazyColumn(Modifier.weight(1f)) {
@@ -701,7 +720,9 @@ fun WorkoutScreen(model: WorkoutViewModel, settings: AppSettings = AppSettings()
                                 }
                             }
                         }
-                        if (loadedSets != null) TodayActions(busy, openLibrary) { transfer = WorkoutTransfer.COPY_TO_CURRENT }
+                        }
+                        TodayActions(busy, { if (ready) openLibrary() }) {
+                            if (ready) transfer = WorkoutTransfer.COPY_TO_CURRENT
                         }
                         toolbar()
                     }

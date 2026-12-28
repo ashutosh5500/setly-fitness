@@ -37,6 +37,7 @@ class DataStoreSettingsRepository(private val store: DataStore<Preferences>) : S
             preferences[completion] = updated.showCompletedSets
             preferences[awake] = updated.keepScreenOn
             preferences[increment] = updated.weightIncrementKg
+            preferences[streakGoals] = updated.streakGoals.map { (date, goal) -> "$date=$goal" }.toSet()
             preferences[guides] = updated.dismissedGuides
             preferences[weekStart] = updated.firstDayOfWeek.name
             preferences[timerAutoStart] = updated.workoutTimerAutoStart
@@ -65,8 +66,11 @@ class DataStoreSettingsRepository(private val store: DataStore<Preferences>) : S
         showCompletedSets = preferences[completion] ?: false,
         keepScreenOn = preferences[awake] ?: false,
         weightIncrementKg = preferences[increment]?.takeIf { it.isFinite() && it > 0 } ?: 2.5,
+        streakGoals = preferences[streakGoals].orEmpty().associate {
+            java.time.LocalDate.parse(it.substringBefore('=')) to it.substringAfter('=').toInt()
+        },
         dismissedGuides = preferences[guides].orEmpty(),
-        firstDayOfWeek = DayOfWeek.entries.firstOrNull { it.name == preferences[weekStart] } ?: DayOfWeek.SUNDAY,
+        firstDayOfWeek = DayOfWeek.entries.firstOrNull { it.name == preferences[weekStart] } ?: AppSettings().firstDayOfWeek,
         workoutTimerAutoStart = preferences[timerAutoStart] ?: false,
         workoutTimerAutoStop = preferences[timerAutoStop] ?: false,
         copyWorkoutTime = preferences[copyTime] ?: false,
@@ -90,6 +94,7 @@ class DataStoreSettingsRepository(private val store: DataStore<Preferences>) : S
         val onboarding = booleanPreferencesKey("onboarding_complete")
         val completion = booleanPreferencesKey("show_completed_sets")
         val awake = booleanPreferencesKey("keep_screen_on")
+        val streakGoals = stringSetPreferencesKey("weekly_streak_goals")
         val guides = stringSetPreferencesKey("dismissed_guides")
         val weekStart = stringPreferencesKey("first_day_of_week")
         val increment = doublePreferencesKey("weight_increment_kg")
